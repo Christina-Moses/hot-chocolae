@@ -40,11 +40,11 @@ export default function HowToPlay({ onClose }: { onClose: () => void }) {
         ))}
       </ol>
       <div className="mt-3 rounded-xl bg-white/60 px-3 py-2 text-sm">
-        <p className="pointer-coarse:hidden">
+        <p className="touch:hidden">
           <Key>WASD</Key> or arrow keys to walk · <Key>E</Key> or <Key>Space</Key> to interact · <Key>P</Key> to jot a line down · <Key>J</Key> for the journal
         </p>
-        <p className="hidden pointer-coarse:block">
-          Walk with the pad on the left. When an arrow bounces, tap the <Key>!</Key> button.
+        <p className="hidden touch:block">
+          Walk with the pad on the left. When an arrow bounces, tap the <Key>E</Key> button.
         </p>
       </div>
       <label className="mt-3 flex items-start gap-2 text-sm">

@@ -97,7 +97,7 @@ export default function Hud() {
           }}
         >
           <PixelIcon name="journal" scale={2} />
-          Journal <span className="text-snow-shadow pointer-coarse:hidden">(J)</span>
+          Journal <span className="text-snow-shadow touch:hidden">(J)</span>
           {unmarked > 0 && (
             <span key={run.notes.length} className="pop-in rounded-md bg-lantern px-1.5 text-night">
               {unmarked}<span className="sr-only"> unsorted notes</span>

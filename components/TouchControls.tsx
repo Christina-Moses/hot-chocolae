@@ -68,13 +68,13 @@ function DPad() {
   );
 }
 
-/** A pad and an action button, only where a finger is the main pointer. */
+/** A pad and an action button, only where a finger is the only pointer. */
 export default function TouchControls() {
   const nearby = useGameStore((state) => state.nearby);
   const interact = useGameStore((state) => state.interact);
   return (
     <div
-      className="pointer-events-none absolute inset-x-0 bottom-0 z-10 hidden items-end justify-between p-4 font-pixel pointer-coarse:flex"
+      className="pointer-events-none absolute inset-x-0 bottom-0 z-10 hidden items-end justify-between p-4 font-pixel touch:flex"
       onContextMenu={(event) => event.preventDefault()}
     >
       <div aria-hidden><DPad /></div>
@@ -83,9 +83,9 @@ export default function TouchControls() {
         disabled={!nearby}
         aria-label={nearby ? `${nearby.action}: ${nearby.name}` : "Nothing nearby"}
         onClick={interact}
-        className="btn pointer-events-auto mb-6 size-20 touch-manipulation rounded-full! border-cocoa bg-lantern p-0! text-3xl text-night"
+        className="touch-key pointer-events-auto mr-2 mb-10"
       >
-        !
+        E
       </button>
     </div>
   );

@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { useGameStore, type Screen } from "@/lib/store";
+import { useTouchScreen } from "@/lib/useTouchScreen";
 import ChatBox from "./ChatBox";
 import DayCard from "./DayCard";
 import EveStory from "./EveStory";
@@ -95,6 +96,7 @@ export default function Game() {
   const closePanel = useGameStore((state) => state.closePanel);
 
   useEffect(loadSaved, [loadSaved]);
+  useTouchScreen();
 
   return (
     <main className="fixed inset-0 overflow-hidden bg-night select-none">

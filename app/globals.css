@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* Set by useTouchScreen. Stricter than pointer-coarse, which some laptops match. */
+@custom-variant touch (&:where([data-touch] *));
+
 /* The palette from GAME_SPEC.md. Keep in step with lib/palette.ts. */
 @theme {
   --color-night: #1b2340;
@@ -161,6 +164,36 @@ body {
   animation: book-snow 14s linear infinite;
 }
 
+/* The same key as on a keyboard, for a thumb. */
+@utility touch-key {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 3px solid var(--color-cocoa);
+  border-radius: 999px;
+  background: var(--color-cream);
+  color: var(--color-cocoa);
+  font-size: 1.4rem;
+  touch-action: manipulation;
+  box-shadow: 0 3px 0 rgb(27 35 64 / 0.5);
+  transition: opacity 200ms, background 200ms;
+
+  &:disabled {
+    opacity: 0.55;
+  }
+
+  &:not(:disabled) {
+    background: #ffe6b8;
+    animation: soft-glow 1.8s ease-in-out infinite;
+  }
+
+  &:active {
+    transform: translateY(2px);
+  }
+}
+
 @utility btn {
   cursor: pointer;
   border-width: 4px;
@@ -211,7 +244,7 @@ body {
   &:hover {
     background: color-mix(in srgb, var(--color-dusk) 80%, var(--color-snow));
   }
-  @media (pointer: coarse) {
+  :root[data-touch] & {
     min-height: 44px;
   }
 }
@@ -321,6 +354,15 @@ body {
   }
 }
 
+@keyframes soft-glow {
+  0%, 100% {
+    box-shadow: 0 3px 0 rgb(27 35 64 / 0.5), 0 0 6px 2px rgb(255 197 107 / 0.45);
+  }
+  50% {
+    box-shadow: 0 3px 0 rgb(27 35 64 / 0.5), 0 0 16px 7px rgb(255 197 107 / 0.8);
+  }
+}
+
 @keyframes pop-in {
   from {
     transform: translateY(12px) scale(0.94);
@@ -359,6 +401,7 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .book-snow,
+  .touch-key,
   .pop-in,
   .heart-in,
   .wobble,

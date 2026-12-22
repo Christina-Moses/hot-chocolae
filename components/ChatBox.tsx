@@ -104,7 +104,7 @@ export default function ChatBox() {
                   onClick={() => void choose(choice)}
                   className="reply-choice"
                 >
-                  <span aria-hidden className="font-digits font-bold text-cocoa-light pointer-coarse:hidden">{i + 1}</span>
+                  <span aria-hidden className="font-digits font-bold text-cocoa-light touch:hidden">{i + 1}</span>
                   <span>{choice.text}</span>
                 </button>
               </li>
