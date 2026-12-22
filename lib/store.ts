@@ -15,6 +15,8 @@ import { EMPTY_SAVE, loadSave, writeSave, type Save } from "./storage";
 
 export const MESSAGES_PER_CHAT = 3;
 export const SPILL_MAX = 100;
+/** Even an instant reply takes a moment to type. */
+const TYPING_MS = 700;
 /** The id the village uses for whoever the player is shopping for. */
 export const TARGET_ID = "target";
 
@@ -300,9 +302,9 @@ export const useGameStore = create<GameState>()((set, get) => ({
     set({ chat: waiting });
 
     const known = run.hints.map((hint) => hint.id);
-    const fromAi = save.offlineOnly
+    const asking = save.offlineOnly
       ? null
-      : await askChat({
+      : askChat({
           seed: run.seed,
           level: level.id,
           place,
@@ -315,6 +317,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
           skating: run.skating,
           warmedUp,
         });
+    const [fromAi] = await Promise.all([asking, new Promise((resolve) => setTimeout(resolve, TYPING_MS))]);
     // The answer is only for the conversation that asked.
     if (get().chat !== waiting) return;
     const answer =
@@ -452,8 +455,8 @@ export const useGameStore = create<GameState>()((set, get) => ({
     set({
       save,
       toast: save.marshmallow
-        ? { title: "Marshmallow mode", text: "It’s snowing marshmallows. Better wear a scarf.", icon: "mug" }
-        : { title: "Marshmallow mode is off", text: "Back to ordinary snow.", icon: "snowflake" },
+        ? { title: "The Cocoa Code", text: "Marshmallow mode is on. Better wear a scarf.", icon: "mug" }
+        : { title: "The Cocoa Code", text: "Marshmallow mode is off. Back to ordinary snow.", icon: "snowflake" },
     });
   },
 

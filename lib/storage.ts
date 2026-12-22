@@ -10,7 +10,7 @@ const saveSchema = z.object({
   muted: z.boolean().default(true),
   /** Never ask the AI. */
   offlineOnly: z.boolean().default(false),
-  /** The Konami code's reward. */
+  /** The Cocoa Code's reward. */
   marshmallow: z.boolean().default(false),
   /** Opens every level, for testing. */
   devUnlock: z.boolean().default(false),

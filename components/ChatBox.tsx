@@ -53,7 +53,12 @@ export default function ChatBox() {
           {chat.playerLine && <p className="mt-1 truncate text-sm text-cocoa-light">You: {chat.playerLine}</p>}
           <p key={`${chat.messagesLeft}-${waiting}`} aria-live="polite" className="pop-in mt-1 min-h-12 text-lg leading-snug">
             {waiting ? (
-              <span className="animate-pulse text-cocoa-light">{level.name} is thinking…</span>
+              <span className="text-cocoa-light">
+                {level.name} is typing
+                {[0, 1, 2].map((i) => (
+                  <span key={i} className="typing-dot" style={{ animationDelay: `${i * 160}ms` }}>.</span>
+                ))}
+              </span>
             ) : (
               chat.reply ?? (run.skating ? `${level.name} glides along beside you.` : level.arrival)
             )}

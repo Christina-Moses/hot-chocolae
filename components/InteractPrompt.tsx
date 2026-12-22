@@ -8,7 +8,7 @@ export default function InteractPrompt() {
   const message = useGameStore((state) => state.message);
 
   return (
-    <div aria-live="polite" className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center p-4 sm:p-6">
+    <div aria-live="polite" className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center p-4 sm:p-6 max-sm:pointer-coarse:bottom-40">
       {nearby && (
         <div key={`${nearby.id}-${message}`} className="panel-cream pop-in max-w-md px-5 py-3 text-center">
           <p className="font-pixel text-lg leading-tight text-cocoa">{nearby.name}</p>
@@ -16,7 +16,7 @@ export default function InteractPrompt() {
             <p className="mt-1 text-night">{message}</p>
           ) : (
             <p className="mt-1 flex items-center justify-center gap-2 text-night">
-              <kbd className="rounded-md border-2 border-cocoa bg-lantern px-2 font-pixel text-sm">E</kbd>
+              <kbd className="rounded-md border-2 border-cocoa bg-lantern px-2 font-pixel text-sm pointer-coarse:hidden">E</kbd>
               {nearby.action}
             </p>
           )}

@@ -147,7 +147,7 @@ Hard to find, genuinely useful, and tracked on the title screen ("Eggs: x/7").
 6. **Hypothetical loophole:** asking in hypotheticals ("If you were stranded on an island, what three things would you bring?") counts as indirect. Mention it nowhere in the UI; players discover it.
 7. **Sécrétte's order:** read the café menu board, then mention her exact usual order to her. She warms up and gives longer, more open replies for the rest of the run.
 
-**Secret cosmetic:** the Konami code (↑↑↓↓←→←→BA) on the title screen turns on "Marshmallow mode": snowflakes become tiny marshmallows and the player gets a scarf. It doesn't count as an egg.
+**Secret cosmetic:** The Cocoa Code (↑↑↓↓←→←→BA) on the title screen turns on "Marshmallow mode": snowflakes become tiny marshmallows and the player gets a scarf. It doesn't count as an egg. Typing "cocoa" on the title screen opens every level, for testing.
 
 ---
 
@@ -207,7 +207,7 @@ The game uses the offline engine automatically when the AI fails, and the HUD sh
 1. **Village (walkable):** project structure, palette, fonts, code-drawn sprites, the tile map, movement, camera, collisions, snow, interact prompts and an empty HUD. Deploy to Vercel.
 2. **Full loop offline:** store, days and time slots, target schedule, dialogue box, the offline engine, Spill meter, journal, the market, Christmas morning, unwrapping, results, Play again, best score. **The whole game must be playable offline by the end of this phase.**
 3. **AI:** `/api/chat` and `/api/judge` with Groq, the Gemini fallback, Zod validation, the gift-name guard and the retries.
-4. **Secret level and eggs:** Sécrétte, the level lock and unlock, all 7 eggs, the Konami code, and the eggs counter.
+4. **Secret level and eggs:** Sécrétte, the level lock and unlock, all 7 eggs, The Cocoa Code, and the eggs counter.
 5. **Polish:** title screen, transitions, time-of-day tint, sounds, mobile controls, How to play, loading states ("Mistelle is typing…").
 6. **Optional:** Noëlle as level 2.
 

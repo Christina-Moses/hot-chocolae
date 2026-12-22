@@ -1,8 +1,8 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect } from "react";
-import { useGameStore } from "@/lib/store";
+import { useEffect, useState } from "react";
+import { useGameStore, type Screen } from "@/lib/store";
 import ChatBox from "./ChatBox";
 import DayCard from "./DayCard";
 import EveStory from "./EveStory";
@@ -18,6 +18,7 @@ import Results from "./Results";
 import Spilled from "./Spilled";
 import TitleScreen from "./TitleScreen";
 import Toast from "./Toast";
+import TouchControls from "./TouchControls";
 import Unwrapping from "./Unwrapping";
 import VillagerBox from "./VillagerBox";
 
@@ -40,7 +41,12 @@ function Village() {
   return (
     <>
       <Hud />
-      {panel ? PANELS[panel] : <InteractPrompt />}
+      {panel ? PANELS[panel] : (
+        <>
+          <InteractPrompt />
+          <TouchControls />
+        </>
+      )}
       <DayCard />
     </>
   );
@@ -54,10 +60,34 @@ const SCREENS = {
   results: <Results />,
 };
 
+/** Matches the length of the fade-away animation. */
+const FADE_MS = 450;
+
+/** Shows the current screen, with the one before it fading away on top. */
+function Screens({ inert }: { inert: boolean }) {
+  const screen = useGameStore((state) => state.screen);
+  const [layers, setLayers] = useState<{ now: Screen; leaving: Screen | null }>({ now: screen, leaving: null });
+  if (layers.now !== screen) setLayers({ now: screen, leaving: layers.now });
+
+  useEffect(() => {
+    if (!layers.leaving) return;
+    const timer = setTimeout(() => setLayers(({ now }) => ({ now, leaving: null })), FADE_MS);
+    return () => clearTimeout(timer);
+  }, [layers]);
+
+  return (
+    <>
+      <div key={layers.now} inert={inert}>{SCREENS[layers.now]}</div>
+      {layers.leaving && (
+        <div key={layers.leaving} inert className="fade-away">{SCREENS[layers.leaving]}</div>
+      )}
+    </>
+  );
+}
+
 export default function Game() {
   const ready = useGameStore((state) => state.ready);
   const loadSaved = useGameStore((state) => state.loadSaved);
-  const screen = useGameStore((state) => state.screen);
   const telling = useGameStore((state) => state.panel === "story");
 
   useEffect(loadSaved, [loadSaved]);
@@ -67,7 +97,7 @@ export default function Game() {
       <VillageCanvas />
       {ready ? (
         <>
-          <div inert={telling}>{SCREENS[screen]}</div>
+          <Screens inert={telling} />
           {telling && <EveStory />}
           <Toast />
         </>

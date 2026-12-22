@@ -55,6 +55,8 @@ export interface Villager extends Spot {
   awayLine: string;
   christmasLine: string;
   texture: string;
+  /** Where they may stroll. Kept clear of the spots that other things need. */
+  roam?: Rect;
 }
 
 export interface Light {
@@ -190,6 +192,7 @@ export const VILLAGERS: Villager[] = [
     christmasLine: "“Merry Christmas! Market’s open. Follow your nose, then your heart.”",
     line: "“Mind the ice, love. And save room for a cinnamon bun.”",
     x: 200, y: 166, arrowX: 200, arrowY: 146,
+    roam: { x: 184, y: 146, w: 32, h: 36 },
   },
   {
     id: "pip", texture: "pip", name: "Pip", action: "Say hello",
@@ -198,6 +201,7 @@ export const VILLAGERS: Villager[] = [
     christmasLine: "“It’s CHRISTMAS! Go go go! The market’s got everything!”",
     line: "“This sled is the fastest in the whole village. Probably the world.”",
     x: 280, y: 174, arrowX: 280, arrowY: 156,
+    roam: { x: 274, y: 150, w: 10, h: 42 },
   },
   {
     id: "wren", texture: "wren", name: "Wren", action: "Say hello",
@@ -206,6 +210,7 @@ export const VILLAGERS: Villager[] = [
     christmasLine: "“Merry Christmas. Last delivery of the year is yours to make. Try the market.”",
     line: "“Forty-one parcels today, and every one of them rattles.”",
     x: 128, y: 200, arrowX: 128, arrowY: 180,
+    roam: { x: 128, y: 198, w: 34, h: 18 },
   },
 ];
 
@@ -289,7 +294,7 @@ const EVE_STANDS: Record<string, { x: number; y: number }> = {
 
 export const VILLAGERS_ON_EVE: Villager[] = VILLAGERS.map((villager) => {
   const { x, y } = EVE_STANDS[villager.id];
-  return { ...villager, x, y, arrowX: x, arrowY: y - 20 };
+  return { ...villager, x, y, arrowX: x, arrowY: y - 20, roam: undefined };
 });
 
 const INTERACT_RADIUS = 20;
