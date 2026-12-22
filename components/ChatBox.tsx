@@ -7,8 +7,8 @@ import { lineToJot, MESSAGES_PER_CHAT, SPILL_MAX, useGameStore } from "@/lib/sto
 import Button from "./Button";
 import ContinueButton from "./ContinueButton";
 import Dialog from "./Dialog";
-import JotButton from "./JotButton";
 import { Portrait } from "./PixelArt";
+import SpokenLine from "./SpokenLine";
 import { useSpeech } from "./useSpeech";
 
 export default function ChatBox() {
@@ -71,20 +71,17 @@ export default function ChatBox() {
           </div>
           {run.skating && <p className="text-sm text-pine">Skating side by side. It’s easier to talk like this.</p>}
           {chat.playerLine && <p className="mt-1 line-clamp-2 text-sm text-cocoa-light">You: {chat.playerLine}</p>}
-          <p key={`${chat.messagesLeft}-${waiting}-${speech.index}`} aria-live="polite" className="pop-in mt-1 min-h-14 text-lg leading-snug">
-            {waiting ? (
-              <span className="text-cocoa-light">
-                {level.name} is typing
-                {[0, 1, 2].map((i) => (
-                  <span key={i} className="typing-dot" style={{ animationDelay: `${i * 160}ms` }}>.</span>
-                ))}
-              </span>
-            ) : (
-              speech.line
-            )}
-          </p>
-          {!waiting && canJot && (
-            <div className="mt-1"><JotButton jotting={lineToJot(speech.line, level.name, chat.clue)} /></div>
+          {waiting ? (
+            <p aria-live="polite" className="mt-1 min-h-14 text-lg leading-snug text-cocoa-light">
+              {level.name} is typing
+              {[0, 1, 2].map((i) => (
+                <span key={i} className="typing-dot" style={{ animationDelay: `${i * 160}ms` }}>.</span>
+              ))}
+            </p>
+          ) : canJot ? (
+            <SpokenLine lineKey={`${chat.messagesLeft}-${speech.index}`} jotting={lineToJot(speech.line, level.name, chat.clue)} />
+          ) : (
+            <p aria-live="polite" className="mt-1 min-h-14 text-lg leading-snug">{speech.line}</p>
           )}
         </div>
       </div>

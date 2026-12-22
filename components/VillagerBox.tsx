@@ -6,8 +6,8 @@ import { lineToJot, SPILL_MAX, useGameStore } from "@/lib/store";
 import Button from "./Button";
 import ContinueButton from "./ContinueButton";
 import Dialog from "./Dialog";
-import JotButton from "./JotButton";
 import { Portrait } from "./PixelArt";
+import SpokenLine from "./SpokenLine";
 import { useSpeech } from "./useSpeech";
 
 export default function VillagerBox() {
@@ -27,8 +27,7 @@ export default function VillagerBox() {
         <Portrait character={villager.texture} />
         <div>
           <h2 className="font-pixel text-xl text-cocoa">{villager.name}</h2>
-          <p key={`${talk.line}-${speech.index}`} aria-live="polite" className="pop-in mt-1 min-h-14 text-lg leading-snug">{speech.line}</p>
-          <div className="mt-1"><JotButton jotting={lineToJot(speech.line, villager.name, talk.clue)} /></div>
+          <SpokenLine lineKey={`${talk.line}-${speech.index}`} jotting={lineToJot(speech.line, villager.name, talk.clue)} />
         </div>
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
