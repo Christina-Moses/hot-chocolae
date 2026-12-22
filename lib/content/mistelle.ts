@@ -12,6 +12,7 @@ export const MISTELLE: Level = {
   spillRate: 1,
   openness: 1,
   prologue: [
+    { icon: "heart", text: "Every Christmas I want to give gifts that show I really listen… but asking ruins the surprise. This year, I’ll just pay attention." },
     { icon: "snowflake", text: "Five days to Christmas. Marshmallow Hollow smells of cinnamon, and everybody seems to have a parcel under one arm. Everybody but you." },
     { icon: "portrait", text: "Mistelle has been your best friend for as long as you can remember. This year you want to find her the perfect gift, without her ever knowing you were looking." },
     { icon: "coin", text: "You have 30 gold and five days to listen. On Christmas morning, you’ll choose one gift from the market." },

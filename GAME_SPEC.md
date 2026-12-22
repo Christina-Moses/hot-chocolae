@@ -96,7 +96,7 @@ Three scripted villagers (no AI) wander the square: Old Bram the baker, Pip the 
 
 ## Core loop
 
-1. **Title screen:** logo, level select (locked levels show a padlock), best scores, eggs found (for example "Eggs: 2/7"), a How to play panel. **Prologue:** choosing a level opens a short visual-novel prologue (4 panels for Mistelle, 3 for Sécrétte) with Continue and Skip. It ends with the tip: "Talk about her life, not about gifts."
+1. **Title screen:** logo, level select (locked levels show a padlock), best scores, eggs found (for example "Eggs: 2/7"), a How to play panel. **Prologue:** choosing a level opens a short visual-novel prologue (5 panels for Mistelle, 3 for Sécrétte) with Continue and Skip. It ends with the tip: "Talk about her life, not about gifts."
 2. **Each day** has three time slots: Morning, Afternoon and Evening (shown as a little clock in the HUD). Walking is free. Talking to the target uses one slot and gives you **3 messages**. Gossiping with a villager uses one slot.
 3. **The target appears in different places at different times** (a simple schedule per level). Finding them is part of the game.
 4. **Chat:** a dialogue box opens with their portrait. They speak one line at a time, with a Continue button. You pick one of **3 replies** (see Guided conversations), or type your own when the AI is on. Clue lines look exactly like ordinary ones.

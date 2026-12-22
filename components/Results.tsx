@@ -52,6 +52,7 @@ export default function Results() {
       <div className="panel-cream w-full max-w-2xl p-5 text-night">
         <h2 className="text-center font-pixel text-3xl text-cocoa">Merry Christmas, {level.name}</h2>
         <div className="mt-3"><Hearts count={outcome.hearts} scale={4} /></div>
+        <p className="mt-2 text-center font-pixel text-sm text-cocoa-light">The best gifts come from listening, not asking.</p>
         <p className="mt-2 text-center">
           {outcome.hearts > outcome.previousBest ? "A new best!" : `Best so far: ${save.best[level.id]} of 5 hearts`}
           {" · "}Eggs: {eggsFound(save).length}/{EGG_TOTAL}
