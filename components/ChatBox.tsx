@@ -3,10 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import { MESSAGE_MAX } from "@/lib/aiContract";
 import { getLevel } from "@/lib/levels";
-import { MESSAGES_PER_CHAT, SPILL_MAX, useGameStore } from "@/lib/store";
+import { lineToJot, MESSAGES_PER_CHAT, SPILL_MAX, useGameStore } from "@/lib/store";
 import Button from "./Button";
 import ContinueButton from "./ContinueButton";
 import Dialog from "./Dialog";
+import JotButton from "./JotButton";
 import { Portrait } from "./PixelArt";
 import { useSpeech } from "./useSpeech";
 
@@ -48,6 +49,8 @@ export default function ChatBox() {
   }, [listening, over, chat, choose]);
 
   if (!level || !run || !chat) return null;
+  // The skating greeting is not something anybody said.
+  const canJot = chat.reply !== null || !run.skating;
   const started = chat.playerLine !== null;
 
   return (
@@ -80,8 +83,8 @@ export default function ChatBox() {
               speech.line
             )}
           </p>
-          {chat.foundHint && speech.done && (
-            <p role="status" className="pop-in mt-1 font-pixel text-pine">+ New hint in your journal</p>
+          {!waiting && canJot && (
+            <div className="mt-1"><JotButton jotting={lineToJot(speech.line, level.name, chat.clue)} /></div>
           )}
         </div>
       </div>

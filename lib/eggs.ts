@@ -4,7 +4,7 @@ import { gossipTopic } from "./offline";
 import { makeProfile } from "./profile";
 import { pick, type Random } from "./random";
 import type { Save } from "./storage";
-import type { Hint, Run } from "./store";
+import type { Jotting, Run } from "./store";
 
 export const EGGS = {
   tea: { name: "Hold the tea", effect: "Holding the teapot three times lowers the Spill mug by 30, once per run." },
@@ -30,19 +30,20 @@ export interface Discovery {
   run: Run;
   /** What the player reads. */
   message: string;
+  /** The part worth writing down. */
+  jotting?: Jotting;
   egg?: EggId;
 }
 
-function addHint(run: Run, hint: Pick<Hint, "id" | "text" | "isHerring" | "source" | "mark">): Run {
-  return { ...run, hints: [...run.hints, { ...hint, day: run.day, slot: run.slot }] };
-}
+const withTold = (run: Run, id: string): Run => (run.told.includes(id) ? run : { ...run, told: [...run.told, id] });
 
-/** A real interest the player has not heard about yet, written into the journal as it is shown. */
+/** A real interest the player has not heard about yet, in words they can write down as shown. */
 function realHint(run: Run, source: string, describe: (topic: Interest) => string, random: Random) {
-  const topic = gossipTopic(makeProfile(run.seed, getLevel(run.levelId)), run.hints.map((hint) => hint.id), random);
+  const topic = gossipTopic(makeProfile(run.seed, getLevel(run.levelId)), run.told, random);
   if (!topic) return null;
   const text = describe(topic);
-  return { text, run: addHint(run, { id: topic.id, text, isHerring: false, source, mark: null }) };
+  const jotting: Jotting = { text, source, topicId: topic.id, isHerring: false };
+  return { text, jotting, run: withTold(run, topic.id) };
 }
 
 function holdTeapot(run: Run, holds: number): Discovery {
@@ -65,7 +66,7 @@ function greetSnowman(run: Run, random: Random): Discovery {
   const { name } = getLevel(run.levelId);
   const found = realHint(run, "the snowman", (topic) => topic.clue, random);
   if (!found) return { run, message: `He overheard ${name} today, but you already know all of it.`, egg: "snowman" };
-  return { run: found.run, message: `The snowman heard everything. About ${name}: ${found.text}`, egg: "snowman" };
+  return { run: found.run, message: `The snowman heard everything. About ${name}: ${found.text}`, jotting: found.jotting, egg: "snowman" };
 }
 
 function peekThroughWindow(run: Run, random: Random): Discovery {
@@ -80,7 +81,7 @@ function peekThroughWindow(run: Run, random: Random): Discovery {
     random,
   );
   if (!found) return { run, message: "A cosy, cluttered room. Nothing in it surprises you any more.", egg: "window" };
-  return { run: found.run, message: found.text, egg: "window" };
+  return { run: found.run, message: found.text, jotting: found.jotting, egg: "window" };
 }
 
 function checkMail(run: Run, random: Random): Discovery {
@@ -88,16 +89,19 @@ function checkMail(run: Run, random: Random): Discovery {
   if (run.eggs.includes("mail")) return { run, message: "You put the catalogue back. You were never here." };
   const level = getLevel(run.levelId);
   const { herrings } = makeProfile(run.seed, level);
-  const markOf = (id: string) => run.hints.find((hint) => hint.id === id)?.mark;
-  const unsolved = herrings.filter((herring) => markOf(herring.id) !== "herring");
+  const solved = (id: string) => run.notes.some((note) => note.topicId === id && note.mark === "herring");
+  const unsolved = herrings.filter((herring) => !solved(herring.id));
   const herring = pick(unsolved.length ? unsolved : herrings, random);
-  const known = run.hints.some((hint) => hint.id === herring.id);
+  // Anything already written about it is sorted for you.
+  const written = run.notes.some((note) => note.topicId === herring.id);
   const page = `Not this. ${level.name} ${herring.label}.`;
   return {
-    run: known
-      ? { ...run, hints: run.hints.map((hint) => (hint.id === herring.id ? { ...hint, mark: "herring" } : hint)) }
-      : addHint(run, { id: herring.id, text: page, isHerring: true, source: "a stray catalogue", mark: "herring" }),
-    message: `A gift catalogue, put in the wrong box. One page is crossed out: “${page}” You mark it as a herring.`,
+    run: {
+      ...withTold(run, herring.id),
+      notes: run.notes.map((note) => (note.topicId === herring.id ? { ...note, mark: "herring" as const } : note)),
+    },
+    message: `A gift catalogue, put in the wrong box. One page is crossed out: “${page}”${written ? " You mark your note as a herring." : ""}`,
+    jotting: { text: page, source: "a stray catalogue", topicId: herring.id, isHerring: true, mark: "herring" },
     egg: "mail",
   };
 }

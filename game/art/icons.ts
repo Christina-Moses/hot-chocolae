@@ -71,6 +71,17 @@ export const ICONS = {
     "..yyyyyy.",
     "...yyyy..",
   ],
+  pencil: [
+    "......rr.",
+    ".....yrrr",
+    "....yyyr.",
+    "...yyyO..",
+    "..yyyO...",
+    ".eyyO....",
+    ".eeO.....",
+    "nee......",
+    "nn.......",
+  ],
   coin: [
     "...lll...",
     ".llyyyll.",

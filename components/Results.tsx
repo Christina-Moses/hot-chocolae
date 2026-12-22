@@ -3,15 +3,16 @@
 import { EGG_TOTAL, eggsFound } from "@/lib/eggs";
 import { getLevel, LEVELS } from "@/lib/levels";
 import { bestGift, isPerfectGift, makeProfile } from "@/lib/profile";
-import { useGameStore, type Hint } from "@/lib/store";
+import { useGameStore, type Note } from "@/lib/store";
 import Button from "./Button";
 import Hearts from "./Hearts";
 import { PixelIcon } from "./PixelArt";
 
-function verdict(hint: Hint | undefined): string {
-  if (!hint) return "You never heard about it";
-  if (hint.mark === null) return "You heard it, but left it unsorted";
-  const right = (hint.mark === "herring") === hint.isHerring;
+function verdict(notes: Note[], told: boolean): string {
+  if (!notes.length) return told ? "It came up, but you didn’t jot it down" : "You never heard about it";
+  const sorted = notes.filter((note) => note.mark);
+  if (!sorted.length) return "You jotted it down, but left it unsorted";
+  const right = sorted.every((note) => (note.mark === "herring") === note.isHerring);
   return right ? "You called it" : "You marked it the wrong way round";
 }
 
@@ -30,7 +31,7 @@ export default function Results() {
   const opened = Object.values(LEVELS).some(
     ({ unlock }) => unlock?.levelId === level.id && outcome.hearts >= unlock.hearts && outcome.previousBest < unlock.hearts,
   );
-  const hintFor = (id: string) => run.hints.find((hint) => hint.id === id);
+  const notesOn = (id: string) => run.notes.filter((note) => note.topicId === id);
 
   const list = (title: string, topics: { id: string; label: string }[]) => (
     <div>
@@ -39,7 +40,7 @@ export default function Results() {
         {topics.map((topic) => (
           <li key={topic.id} className="rounded-lg bg-white/60 px-3 py-1.5 leading-tight">
             <span className="inline-block font-bold first-letter:uppercase">{topic.label}</span>
-            <span className="block text-sm text-cocoa-light">{verdict(hintFor(topic.id))}</span>
+            <span className="block text-sm text-cocoa-light">{verdict(notesOn(topic.id), run.told.includes(topic.id))}</span>
           </li>
         ))}
       </ul>

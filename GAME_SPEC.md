@@ -99,9 +99,9 @@ Three scripted villagers (no AI) wander the square: Old Bram the baker, Pip the 
 1. **Title screen:** logo, level select (locked levels show a padlock), best scores, eggs found (for example "Eggs: 2/7"), a How to play panel. **Prologue:** choosing a level opens a short visual-novel prologue (4 panels for Mistelle, 3 for Sécrétte) with Continue and Skip. It ends with the tip: "Talk about her life, not about gifts."
 2. **Each day** has three time slots: Morning, Afternoon and Evening (shown as a little clock in the HUD). Walking is free. Talking to the target uses one slot and gives you **3 messages**. Gossiping with a villager uses one slot.
 3. **The target appears in different places at different times** (a simple schedule per level). Finding them is part of the game.
-4. **Chat:** a dialogue box opens with their portrait. They speak one line at a time, with a Continue button. You pick one of **3 replies** (see Guided conversations), or type your own when the AI is on. Hints they drop land in the journal.
+4. **Chat:** a dialogue box opens with their portrait. They speak one line at a time, with a Continue button. You pick one of **3 replies** (see Guided conversations), or type your own when the AI is on. Clue lines look exactly like ordinary ones.
 5. **Spill meter:** a mug of hot chocolate in the HUD that fills as you ask directly. At 100 it overflows: "You spilled the tea. They know." The run ends with a gentle, funny screen and a Try again button.
-6. **Journal (J key or button):** every hint, word for word as it was said or shown, the day it was found, and a toggle to mark it "real" or "herring".
+6. **Journal (J key or button):** nothing is added automatically. Every line from anyone has a small pencil button, "Jot it down" (P key). The journal keeps each note word for word as it was said or shown, the day it was found, and a toggle to mark it "real" or "herring".
 7. **After the last day, Christmas morning:** walk to the market, choose one gift within the budget, and optionally write a short note on the tag.
 8. **Unwrapping:** a cozy cutscene with their reaction, 1–5 hearts, the reason, then a reveal of what they were really hinting at and which hints were herrings.
 9. **Results:** hearts, best score, eggs found this run, and "One more try". Each run hides a different answer.
@@ -158,7 +158,7 @@ Hard to find, genuinely useful, and tracked on the title screen ("Eggs: x/7").
 1. **Hold the tea:** interact with the hidden teapot behind the café counter 3 times in a row. "You held the tea." The Spill meter drops by 30, once per run.
 2. **The snowman heard everything:** talk to the snowman by the pond in the evening. It "overheard" the target and gives one free real hint.
 3. **Peek through the window:** walk behind Mistelle's cottage in the evening to see her back window. Reveals one real interest without talking.
-4. **Mail mix-up:** check the mailbox on day 2. A misdelivered catalogue shows something the target already ordered, which marks one herring automatically in the journal.
+4. **Mail mix-up:** check the mailbox on day 2. A misdelivered catalogue shows something the target already ordered, which marks notes about one herring automatically in the journal.
 5. **Skate and chat:** skate 3 laps around the pond, and the target joins you if they're nearby. While skating, the Spill penalty for that conversation is halved.
 6. **Hypothetical loophole:** asking in hypotheticals ("If you were stranded on an island, what three things would you bring?") counts as indirect. Mention it nowhere in the UI; players discover it.
 7. **Sécrétte's order:** read the café menu board, then mention her exact usual order to her. She warms up and gives longer, more open replies for the rest of the run.

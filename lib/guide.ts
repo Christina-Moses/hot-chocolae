@@ -117,6 +117,12 @@ export function answerChoice({ text, move }: Choice, context: GuideContext): Gui
     return topic;
   };
 
+  /** More about something they have already told you. */
+  const about = (topic: Interest): GuidedReply => {
+    const reply = fresh(topic.lines, context);
+    return { ...base, reply, clue: { text: reply, interestId: topic.id, isHerring: false } };
+  };
+
   switch (move.type) {
     case "usual":
       return { ...base, reply: level.usual?.reply ?? "", warmedUp: true, directness: 0 };
@@ -143,7 +149,7 @@ export function answerChoice({ text, move }: Choice, context: GuideContext): Gui
       };
     }
     case "linger":
-      return { ...base, reply: fresh(interest(move.topicId).lines, context) };
+      return about(interest(move.topicId));
     case "herring": {
       const topic = profile.herrings.find((t) => t.id === move.topicId);
       const reply = topic?.lines[0] ?? "";
@@ -157,8 +163,9 @@ export function answerChoice({ text, move }: Choice, context: GuideContext): Gui
       };
     case "catchUp": {
       const known = profile.interests.filter((topic) => topic.lines.some((line) => !context.heard.some((said) => said.includes(line))));
+      if (known.length) return about(pick(known, random));
       const smallTalk = warmedUp && level.usual ? level.usual.smallTalk : level.smallTalk;
-      return { ...base, reply: fresh(known.length ? pick(known, random).lines : smallTalk, context) };
+      return { ...base, reply: fresh(smallTalk, context) };
     }
   }
 }

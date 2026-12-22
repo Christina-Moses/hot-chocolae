@@ -12,7 +12,8 @@ const MARKS: { mark: Mark; label: string; on: string }[] = [
 
 export default function Journal() {
   const run = useGameStore((state) => state.run);
-  const markHint = useGameStore((state) => state.markHint);
+  const markNote = useGameStore((state) => state.markNote);
+  const jot = useGameStore((state) => state.jot);
   const closePanel = useGameStore((state) => state.closePanel);
   if (!run) return null;
 
@@ -22,18 +23,18 @@ export default function Journal() {
         <h2 className="font-pixel text-2xl text-cocoa">Journal</h2>
         <Button tone="plain" onClick={closePanel}>Close</Button>
       </div>
-      {run.hints.length === 0 ? (
-        <p className="py-8 text-center">Nothing yet. Go and have a chat about something small.</p>
+      {run.notes.length === 0 ? (
+        <p className="py-8 text-center">Nothing yet. When somebody says something worth remembering, tap the pencil to jot it down.</p>
       ) : (
         <>
           <p className="mt-1 text-sm text-cocoa">Real passion, or a red herring? Your marks are just for you.</p>
           <ul className="mt-3 space-y-2">
-            {run.hints.map((hint) => (
-              <li key={hint.id} className="flex flex-wrap items-center gap-2 rounded-xl border-2 border-cocoa/40 bg-white/60 p-3">
+            {run.notes.map((note) => (
+              <li key={`${note.source}: ${note.text}`} className="flex flex-wrap items-center gap-2 rounded-xl border-2 border-cocoa/40 bg-white/60 p-3">
                 <div className="min-w-0 flex-1 basis-56">
-                  <p className="leading-snug">{hint.text}</p>
+                  <p className="leading-snug">{note.text}</p>
                   <p className="text-sm text-cocoa-light">
-                    Day {hint.day}, {SLOT_LABELS[hint.slot].toLowerCase()} · from {hint.source}
+                    Day {note.day}, {SLOT_LABELS[note.slot].toLowerCase()} · from {note.source}
                   </p>
                 </div>
                 <div className="flex gap-1">
@@ -41,13 +42,21 @@ export default function Journal() {
                     <button
                       key={mark}
                       type="button"
-                      aria-pressed={hint.mark === mark}
-                      onClick={() => markHint(hint.id, mark)}
-                      className={`rounded-lg border-2 border-cocoa px-2.5 py-1 font-pixel text-sm ${hint.mark === mark ? on : "bg-cream text-cocoa"}`}
+                      aria-pressed={note.mark === mark}
+                      onClick={() => markNote(note, mark)}
+                      className={`rounded-lg border-2 border-cocoa px-2.5 py-1 font-pixel text-sm ${note.mark === mark ? on : "bg-cream text-cocoa"}`}
                     >
                       {label}
                     </button>
                   ))}
+                  <button
+                    type="button"
+                    aria-label="Rub out this note"
+                    onClick={() => jot(note)}
+                    className="rounded-lg border-2 border-cocoa bg-cream px-2 py-1 font-pixel text-sm text-cocoa"
+                  >
+                    ✕
+                  </button>
                 </div>
               </li>
             ))}

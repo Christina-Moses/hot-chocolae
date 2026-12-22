@@ -35,7 +35,7 @@ export default function Hud() {
 
   if (!run) return null;
   const level = getLevel(run.levelId);
-  const unmarked = run.hints.filter((hint) => hint.mark === null).length;
+  const unmarked = run.notes.filter((note) => !note.mark).length;
 
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-2 p-3 font-pixel text-cream sm:p-4">
@@ -99,8 +99,8 @@ export default function Hud() {
           <PixelIcon name="journal" scale={2} />
           Journal <span className="text-snow-shadow pointer-coarse:hidden">(J)</span>
           {unmarked > 0 && (
-            <span key={run.hints.length} className="pop-in rounded-md bg-lantern px-1.5 text-night">
-              {unmarked}<span className="sr-only"> unsorted hints</span>
+            <span key={run.notes.length} className="pop-in rounded-md bg-lantern px-1.5 text-night">
+              {unmarked}<span className="sr-only"> unsorted notes</span>
             </span>
           )}
         </button>

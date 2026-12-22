@@ -1,11 +1,13 @@
 "use client";
 
 import { useGameStore } from "@/lib/store";
+import JotButton from "./JotButton";
 
 /** Says what is within reach, and shows a place's line once the player interacts. */
 export default function InteractPrompt() {
   const nearby = useGameStore((state) => state.nearby);
   const message = useGameStore((state) => state.message);
+  const jotting = useGameStore((state) => state.jotting);
 
   return (
     <div aria-live="polite" className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center p-4 sm:p-6 max-sm:pointer-coarse:bottom-40">
@@ -13,7 +15,10 @@ export default function InteractPrompt() {
         <div key={`${nearby.id}-${message}`} className="panel-cream pop-in max-w-md px-5 py-3 text-center">
           <p className="font-pixel text-lg leading-tight text-cocoa">{nearby.name}</p>
           {message ? (
-            <p className="mt-1 text-night">{message}</p>
+            <>
+              <p className="mt-1 text-night">{message}</p>
+              {jotting && <div className="mt-2"><JotButton jotting={jotting} /></div>}
+            </>
           ) : (
             <p className="mt-1 flex items-center justify-center gap-2 text-night">
               <kbd className="rounded-md border-2 border-cocoa bg-lantern px-2 font-pixel text-sm pointer-coarse:hidden">E</kbd>

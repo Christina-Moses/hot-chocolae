@@ -32,14 +32,22 @@ export interface Nearby {
   action: string;
 }
 
-export interface Hint {
-  id: string;
+/** Something that was said or seen, which the player may write down. */
+export interface Jotting {
+  /** Exactly as it was said or shown. */
   text: string;
+  source: string;
+  /** What it gives away, if anything. The player only learns this at the end. */
+  topicId: string | null;
   isHerring: boolean;
+  /** Set when it comes already sorted. */
+  mark?: Mark;
+}
+
+/** A line in the journal. */
+export interface Note extends Jotting {
   day: number;
   slot: TimeSlot;
-  source: string;
-  mark: Mark | null;
 }
 
 export interface Run {
@@ -50,7 +58,10 @@ export interface Run {
   christmas: boolean;
   /** 0-100. The mug overflows at 100. */
   spill: number;
-  hints: Hint[];
+  /** Topics that have come up, whether or not they were written down. */
+  told: string[];
+  /** What the player chose to write down. */
+  notes: Note[];
   /** Everything the player and the target have said to each other. */
   heard: string[];
   /** The latest messages, oldest first, so the AI remembers earlier chats. */
@@ -82,9 +93,9 @@ interface Chat {
   reply: string | null;
   waiting: boolean;
   mood: Mood;
-  /** The latest reply was a new hint. */
-  foundHint: boolean;
-  /** Any reply in this conversation was. */
+  /** What the latest reply gave away. Never shown as such. */
+  clue: Clue | null;
+  /** Any reply in this conversation gave away something new. */
   hinted: boolean;
   /** The real interest they opened up about, if any. */
   revealed: string | null;
@@ -97,6 +108,7 @@ interface Chat {
 interface VillagerTalk {
   id: string;
   line: string;
+  clue: Clue | null;
   /** True once gossip has been shared, which uses up the time slot. */
   gossiped: boolean;
 }
@@ -121,6 +133,8 @@ interface GameState {
   nearby: Nearby | null;
   /** A place's line, shown until the player walks away. */
   message: string | null;
+  /** The part of the message worth writing down, if any. */
+  jotting: Jotting | null;
   /** How often the player has used the nearby spot without leaving it. */
   timesInARow: number;
   toast: ToastMessage | null;
@@ -141,7 +155,9 @@ interface GameState {
   gossip: () => void;
   leaveVillager: () => void;
   wait: () => void;
-  markHint: (id: string, mark: Mark) => void;
+  /** Writes something down, or rubs it out again. */
+  jot: (jotting: Jotting) => void;
+  markNote: (note: Note, mark: Mark) => void;
   giveGift: (giftId: string, note: string) => Promise<void>;
   showResults: () => void;
   openStory: () => void;
@@ -161,19 +177,15 @@ function nextSlot(run: Run): Run {
   return { ...run, day, slot: "morning", skating: false, christmas: day > getLevel(run.levelId).days };
 }
 
-function withClue(run: Run, clue: Clue, source: string): Run {
-  if (run.hints.some((hint) => hint.id === clue.interestId)) return run;
-  const hint: Hint = {
-    id: clue.interestId,
-    text: clue.text,
-    isHerring: clue.isHerring,
-    day: run.day,
-    slot: run.slot,
-    source,
-    mark: null,
-  };
-  return { ...run, hints: [...run.hints, hint] };
-}
+const withTold = (run: Run, topicId: string): Run =>
+  run.told.includes(topicId) ? run : { ...run, told: [...run.told, topicId] };
+
+const sameNote = (a: Jotting, b: Jotting) => a.text === b.text && a.source === b.source;
+
+/** A line from someone, ready to be written down. */
+export const lineToJot = (text: string, source: string, clue: Clue | null): Jotting => ({
+  text, source, topicId: clue?.interestId ?? null, isHerring: clue?.isHerring ?? false,
+});
 
 const withSpill = (run: Run, amount: number): Run => ({
   ...run,
@@ -208,7 +220,7 @@ function guideContext(run: Run, place: PlaceId, revealed: string | null, isFirst
     level,
     profile: makeProfile(run.seed, level),
     place,
-    known: run.hints.map((hint) => hint.id),
+    known: run.told,
     heard: run.heard,
     thread: run.thread,
     revealed,
@@ -224,7 +236,7 @@ const canType = (save: Save) => !save.offlineOnly && !aiIsResting();
 function newChat(run: Run, place: PlaceId, save: Save): Chat {
   return {
     messagesLeft: MESSAGES_PER_CHAT, playerLine: null, reply: null, waiting: false, mood: "happy",
-    foundHint: false, hinted: false, revealed: null,
+    clue: null, hinted: false, revealed: null,
     choices: makeChoices(guideContext(run, place, null, true)),
     canType: canType(save),
   };
@@ -232,7 +244,7 @@ function newChat(run: Run, place: PlaceId, save: Save): Chat {
 
 /** Shows what the player said, and that an answer is on its way. */
 const listening = (chat: Chat, playerLine: string): Chat => ({
-  ...chat, messagesLeft: chat.messagesLeft - 1, playerLine, reply: null, waiting: true, foundHint: false,
+  ...chat, messagesLeft: chat.messagesLeft - 1, playerLine, reply: null, waiting: true, clue: null,
 });
 
 const pause = () => new Promise<void>((resolve) => setTimeout(resolve, TYPING_MS));
@@ -265,9 +277,9 @@ function finishTurn(run: Run, save: Save, turn: Turn): Partial<GameState> {
       { from: "target" as const, text: answer.reply },
     ].slice(-HISTORY_MAX),
   };
-  if (answer.clue) next = withClue(next, answer.clue, level.name);
-  const foundHint = next.hints.length > run.hints.length;
-  const revealed = foundHint && answer.clue && !answer.clue.isHerring ? answer.clue.interestId : waiting.revealed;
+  if (answer.clue) next = withTold(next, answer.clue.interestId);
+  const isNews = next.told.length > run.told.length;
+  const revealed = isNews && answer.clue && !answer.clue.isHerring ? answer.clue.interestId : waiting.revealed;
   const egg: EggId | null = justWarmedUp ? "order" : directness === 1 ? "hypothetical" : null;
   const stillTyping = canType(save);
   return {
@@ -278,8 +290,8 @@ function finishTurn(run: Run, save: Save, turn: Turn): Partial<GameState> {
       reply: answer.reply,
       waiting: false,
       mood: answer.mood,
-      foundHint,
-      hinted: waiting.hinted || foundHint,
+      clue: answer.clue,
+      hinted: waiting.hinted || isNews,
       revealed,
       choices: waiting.messagesLeft > 0 ? makeChoices(guideContext(next, place, revealed, false)) : [],
       canType: stillTyping,
@@ -300,12 +312,13 @@ export const useGameStore = create<GameState>()((set, get) => ({
   save: EMPTY_SAVE,
   nearby: null,
   message: null,
+  jotting: null,
   timesInARow: 0,
   toast: null,
 
   setReady: (ready) => set({ ready }),
   loadSaved: () => set({ save: loadSave() }),
-  setNearby: (nearby) => set({ nearby, message: null, timesInARow: 0 }),
+  setNearby: (nearby) => set({ nearby, message: null, jotting: null, timesInARow: 0 }),
 
   startRun: (levelId) =>
     set((state) => ({
@@ -322,7 +335,8 @@ export const useGameStore = create<GameState>()((set, get) => ({
         slot: "morning",
         christmas: false,
         spill: 0,
-        hints: [],
+        told: [],
+        notes: [],
         heard: [],
         history: [],
         thread: null,
@@ -360,14 +374,14 @@ export const useGameStore = create<GameState>()((set, get) => ({
       const line = run.christmas
         ? villager.christmasLine
         : `${villager.line} ${(where ? villager.sighting : villager.awayLine).replace("{name}", level.name).replace("{place}", where?.sighting ?? "")}`;
-      set({ panel: "villager", message: null, villager: { id: villager.id, line, gossiped: false } });
+      set({ panel: "villager", message: null, villager: { id: villager.id, line, clue: null, gossiped: false } });
       return;
     }
     const timesInARow = get().timesInARow + 1;
     const discovery = explore(nearby.id, run, timesInARow, Math.random);
     if (discovery) {
-      const { message, egg } = discovery;
-      set({ message, timesInARow, ...(egg ? withEgg(discovery.run, save, egg) : { run: discovery.run }) });
+      const { message, egg, jotting = null } = discovery;
+      set({ message, jotting, timesInARow, ...(egg ? withEgg(discovery.run, save, egg) : { run: discovery.run }) });
       return;
     }
     set({ message: PLACES.find((place) => place.id === nearby.id)?.line ?? null });
@@ -410,7 +424,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
     const waiting = listening(chat, message);
     set({ chat: waiting });
 
-    const known = run.hints.map((hint) => hint.id);
+    const known = run.told;
     const asking = save.offlineOnly
       ? null
       : askChat({
@@ -455,17 +469,16 @@ export const useGameStore = create<GameState>()((set, get) => ({
     const { run, villager } = get();
     if (!run || !villager || run.christmas || run.gossiped.includes(villager.id)) return;
     const level = getLevel(run.levelId);
-    const topic = gossipTopic(makeProfile(run.seed, level), run.hints.map((hint) => hint.id), Math.random);
+    const topic = gossipTopic(makeProfile(run.seed, level), run.told, Math.random);
     if (!topic) {
-      set({ villager: { ...villager, line: `You already know ${level.name} better than I do!` } });
+      set({ villager: { ...villager, line: `You already know ${level.name} better than I do!`, clue: null } });
       return;
     }
-    const teller = VILLAGERS.find((v) => v.id === villager.id)?.name ?? "A villager";
     const clue: Clue = { text: topic.gossip, interestId: topic.id, isHerring: false };
-    const next = withClue(withSpill(run, gossipSpill(level)), clue, teller);
+    const next = withTold(withSpill(run, gossipSpill(level)), topic.id);
     set({
       run: { ...next, gossiped: [...next.gossiped, villager.id] },
-      villager: { ...villager, line: topic.gossip, gossiped: true },
+      villager: { ...villager, line: topic.gossip, clue, gossiped: true },
     });
   },
 
@@ -480,12 +493,21 @@ export const useGameStore = create<GameState>()((set, get) => ({
     if (run && !run.christmas && screen === "village" && !panel) set(endSlot(run));
   },
 
-  markHint: (id, mark) =>
+  jot: (jotting) =>
+    set(({ run }) => {
+      if (!run) return {};
+      const notes = run.notes.some((note) => sameNote(note, jotting))
+        ? run.notes.filter((note) => !sameNote(note, jotting))
+        : [...run.notes, { ...jotting, day: run.day, slot: run.slot }];
+      return { run: { ...run, notes } };
+    }),
+
+  markNote: (marked, mark) =>
     set(({ run }) => ({
       run: run && {
         ...run,
-        hints: run.hints.map((hint) =>
-          hint.id === id ? { ...hint, mark: hint.mark === mark ? null : mark } : hint,
+        notes: run.notes.map((note) =>
+          sameNote(note, marked) ? { ...note, mark: note.mark === mark ? undefined : mark } : note,
         ),
       },
     })),

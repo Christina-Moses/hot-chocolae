@@ -11,7 +11,7 @@ const STEPS: { icon: IconName; title: string; text: string }[] = [
   { icon: "sun", title: "Find them", text: "The person you’re shopping for moves around all day. The villagers know where to look." },
   { icon: "letter", title: "Chat about small things", text: "You can say three things, then time moves on. Ask about their life, then follow up on what they tell you." },
   { icon: "mug", title: "Don’t spill the tea", text: "Small talk is safe. Asking about wishes fills the Spill mug, and so does gossip. If it overflows, the surprise is ruined." },
-  { icon: "journal", title: "Sort your hints", text: "Some are real passions. Some are red herrings: things they already own, or can’t stand." },
+  { icon: "journal", title: "Jot things down", text: "Tap the pencil beside anything worth remembering, then sort it in your journal. Some things are real passions. Some are red herrings: things they already own, or can’t stand." },
   { icon: "present", title: "Choose one gift", text: "On Christmas morning, go to the market. The best gifts match more than one thing they love, and a tag that mentions a hint helps." },
 ];
 
@@ -41,7 +41,7 @@ export default function HowToPlay({ onClose }: { onClose: () => void }) {
       </ol>
       <div className="mt-3 rounded-xl bg-white/60 px-3 py-2 text-sm">
         <p className="pointer-coarse:hidden">
-          <Key>WASD</Key> or arrow keys to walk · <Key>E</Key> or <Key>Space</Key> to interact · <Key>J</Key> for the journal
+          <Key>WASD</Key> or arrow keys to walk · <Key>E</Key> or <Key>Space</Key> to interact · <Key>P</Key> to jot a line down · <Key>J</Key> for the journal
         </p>
         <p className="hidden pointer-coarse:block">
           Walk with the pad on the left. When an arrow bounces, tap the <Key>!</Key> button.
