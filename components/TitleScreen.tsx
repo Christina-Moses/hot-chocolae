@@ -1,0 +1,85 @@
+"use client";
+
+import { useState } from "react";
+import { LEVELS, rupees } from "@/lib/levels";
+import { EGG_TOTAL, useGameStore } from "@/lib/store";
+import Button from "./Button";
+import Dialog from "./Dialog";
+import Hearts from "./Hearts";
+import Logo from "./Logo";
+import { PixelIcon, Portrait } from "./PixelArt";
+
+export default function TitleScreen() {
+  const save = useGameStore((state) => state.save);
+  const startRun = useGameStore((state) => state.startRun);
+  const [helpOpen, setHelpOpen] = useState(false);
+
+  return (
+    <section aria-label="Title screen" className="screen bg-night/70!">
+      <div className="flex w-full max-w-xl flex-col items-center gap-6">
+        <Logo />
+        <ul className="w-full space-y-3">
+          {Object.values(LEVELS).map((level) => (
+            <li key={level.id}>
+              <button
+                type="button"
+                autoFocus
+                onClick={() => startRun(level.id)}
+                className="btn flex w-full items-center gap-4 border-cocoa bg-cream p-3 text-left text-night"
+              >
+                <Portrait character={level.sprite} scale={4} />
+                <span className="flex-1">
+                  <span className="block font-pixel text-2xl text-cocoa">{level.name}</span>
+                  <span className="block font-sans text-sm">
+                    {level.relation} · {level.days} days · {rupees(level.budget)}
+                  </span>
+                </span>
+                {save.best[level.id] ? (
+                  <span className="text-center font-sans text-xs">Best<Hearts count={save.best[level.id]} scale={2} /></span>
+                ) : (
+                  <span className="text-xl text-cranberry">Play</span>
+                )}
+              </button>
+            </li>
+          ))}
+          <li className="panel-dusk flex items-center gap-4 p-3 opacity-80">
+            <div className="flex size-18 items-center justify-center rounded-xl border-4 border-night bg-ice">
+              <PixelIcon name="lock" />
+            </div>
+            <div>
+              <p className="font-pixel text-2xl">???</p>
+              <p className="text-sm text-snow-shadow">A frosted door. It won’t budge yet.</p>
+            </div>
+          </li>
+        </ul>
+        <div className="flex items-center gap-4">
+          <Button tone="dusk" onClick={() => setHelpOpen(true)}>How to play</Button>
+          <p className="font-pixel text-lg text-lantern">Eggs: <span className="font-digits font-bold">{save.eggs.length}/{EGG_TOTAL}</span></p>
+        </div>
+      </div>
+
+      {helpOpen && (
+        <Dialog label="How to play" onClose={() => setHelpOpen(false)} className="max-w-lg">
+          <h2 className="font-pixel text-2xl text-cocoa">How to play</h2>
+          <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
+            {[
+              ["Walk", "Arrow keys or WASD"],
+              ["Interact", "E or Space, when an arrow bounces"],
+              ["Journal", "J"],
+              ["Chat", "You get three messages, then the day moves on. The person you’re shopping for moves around, so ask the villagers where to look."],
+              ["Gossip", "Each villager has one good hint. It takes time, and it fills the Spill mug."],
+              ["Spill", "Small talk is safe. Asking about wishes isn’t. If the mug overflows, the surprise is ruined."],
+              ["Gift", "The best gifts match more than one thing they love. A tag that mentions a hint helps."],
+            ].map(([term, meaning]) => (
+              <div key={term} className="contents">
+                <dt className="font-pixel text-cocoa">{term}</dt>
+                <dd>{meaning}</dd>
+              </div>
+            ))}
+          </dl>
+          <Button className="mt-5 w-full" onClick={() => setHelpOpen(false)}>Got it</Button>
+        </Dialog>
+      )}
+    </section>
+  );
+}

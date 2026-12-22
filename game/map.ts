@@ -28,6 +28,9 @@ export interface Prop {
   fades?: boolean;
 }
 
+export type PlaceId =
+  | "square" | "cafe" | "cottage" | "bookshop" | "pond" | "post" | "market" | "library";
+
 export interface Spot {
   id: string;
   name: string;
@@ -40,7 +43,16 @@ export interface Spot {
   arrowY: number;
 }
 
+export interface Place extends Spot {
+  id: PlaceId;
+  /** Finishes "I saw her ..." */
+  sighting: string;
+}
+
 export interface Villager extends Spot {
+  /** How they mention where the target is. */
+  sighting: string;
+  christmasLine: string;
   texture: string;
 }
 
@@ -172,67 +184,95 @@ export const PLAYER_START = { x: 240, y: 214 };
 export const VILLAGERS: Villager[] = [
   {
     id: "bram", texture: "bram", name: "Old Bram", action: "Say hello",
+    sighting: "“Looking for {name}? Saw her {place}, not five minutes ago.”",
+    christmasLine: "“Merry Christmas! Market’s open. Follow your nose, then your heart.”",
     line: "“Mind the ice, love. And save room for a cinnamon bun.”",
     x: 200, y: 166, arrowX: 200, arrowY: 146,
   },
   {
     id: "pip", texture: "pip", name: "Pip", action: "Say hello",
+    sighting: "“{name}’s {place}! I waved and she waved back with BOTH hands!”",
+    christmasLine: "“It’s CHRISTMAS! Go go go! The market’s got everything!”",
     line: "“This sled is the fastest in the whole village. Probably the world.”",
     x: 280, y: 174, arrowX: 280, arrowY: 156,
   },
   {
     id: "wren", texture: "wren", name: "Wren", action: "Say hello",
+    sighting: "“{name} went by just now. She’s {place}, if you’re after her.”",
+    christmasLine: "“Merry Christmas. Last delivery of the year is yours to make. Try the market.”",
     line: "“Forty-one parcels today, and every one of them rattles.”",
     x: 128, y: 200, arrowX: 128, arrowY: 180,
   },
 ];
 
-export const PLACES: Spot[] = [
+export const PLACES: Place[] = [
   {
     id: "square", name: "Town square", action: "Admire the tree",
+    sighting: "by the big tree",
     line: "The lights blink on and off, never quite in time with each other.",
     x: 240, y: 197, arrowX: 240, arrowY: 166,
   },
   {
     id: "cafe", name: "Hot Chocolae Café", action: "Look inside",
+    sighting: "outside the café",
     line: "Warm air, cinnamon, and a menu board you could read all evening.",
     x: 232, y: 102, arrowX: 232, arrowY: 72,
   },
   {
     id: "cottage", name: "Mistelle’s cottage", action: "Knock",
+    sighting: "at home, on her doorstep",
     line: "No answer yet. The balcony plants look like they’re doing their best.",
     x: 72, y: 102, arrowX: 72, arrowY: 74,
   },
   {
     id: "bookshop", name: "Bookshop & records", action: "Peer in",
+    sighting: "by the bookshop",
     line: "Someone left a record spinning between the shelves.",
     x: 368, y: 102, arrowX: 368, arrowY: 74,
   },
   {
     id: "pond", name: "Frozen pond", action: "Test the ice",
+    sighting: "down by the pond",
     line: "It creaks politely, and holds.",
     x: 104, y: 230, arrowX: 104, arrowY: 250,
   },
   {
     id: "post", name: "Post office", action: "Look in",
+    sighting: "near the post office",
     line: "Parcels are stacked right up to the window.",
     x: 72, y: 198, arrowX: 72, arrowY: 170,
   },
   {
     id: "market", name: "Christmas market", action: "Browse",
-    line: "Ribbons, tins and tiny bells. The stalls are still setting up.",
+    sighting: "poking around the market",
+    line: "Ribbons, tins and tiny bells. Everything smells of oranges.",
     x: 368, y: 278, arrowX: 368, arrowY: 236,
   },
   {
     id: "library", name: "Library & co-working", action: "Try the door",
+    sighting: "outside the library",
     line: "Closed for now, though a lamp is still on upstairs.",
     x: 408, y: 198, arrowX: 408, arrowY: 168,
   },
 ];
 
+/** Where the target stands when they are at each place. */
+export const TARGET_STANDS: Record<PlaceId, { x: number; y: number }> = {
+  square: { x: 268, y: 206 },
+  cafe: { x: 204, y: 108 },
+  cottage: { x: 96, y: 108 },
+  bookshop: { x: 342, y: 108 },
+  pond: { x: 134, y: 226 },
+  post: { x: 94, y: 208 },
+  market: { x: 342, y: 284 },
+  library: { x: 380, y: 206 },
+};
+
 const INTERACT_RADIUS = 20;
 
-export function nearestSpot(x: number, y: number): Spot | null {
+export function nearestSpot(x: number, y: number, target: Spot | null): Spot | null {
+  // The person you came to see always wins over the scenery beside them.
+  if (target && Math.hypot(target.x - x, target.y - y) < INTERACT_RADIUS) return target;
   let best: Spot | null = null;
   let bestDistance = INTERACT_RADIUS;
   for (const spot of [...VILLAGERS, ...PLACES]) {
@@ -271,10 +311,19 @@ export function canStand(x: number, y: number): boolean {
   );
 }
 
+type Point = { x: number; y: number };
+
+const bumps = (x: number, y: number, person: Point) =>
+  Math.abs(x - person.x) < 11 && Math.abs(y - person.y) < 5;
+
 /** Moves one axis at a time so walking diagonally into a wall slides along it. */
-export function step(x: number, y: number, dx: number, dy: number): { x: number; y: number } {
-  const nextX = canStand(x + dx, y) ? x + dx : x;
-  const nextY = canStand(nextX, y + dy) ? y + dy : y;
+export function step(x: number, y: number, dx: number, dy: number, target: Point | null): Point {
+  // The target can turn up right where the player is standing. Let them step apart.
+  const person = target && !bumps(x, y, target) ? target : null;
+  const free = (toX: number, toY: number) =>
+    canStand(toX, toY) && !(person && bumps(toX, toY, person));
+  const nextX = free(x + dx, y) ? x + dx : x;
+  const nextY = free(nextX, y + dy) ? y + dy : y;
   return { x: nextX, y: nextY };
 }
 

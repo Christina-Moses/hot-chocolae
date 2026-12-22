@@ -1,41 +1,77 @@
 "use client";
 
+import { useEffect } from "react";
 import type { IconName } from "@/game/art/icons";
-import { useGameStore, type TimeSlot } from "@/lib/store";
-import PixelIcon from "./PixelIcon";
+import { TIME_SLOTS, type TimeSlot } from "@/lib/content/types";
+import { getLevel } from "@/lib/levels";
+import { useGameStore } from "@/lib/store";
+import { PixelIcon } from "./PixelArt";
+import SpillMug from "./SpillMug";
 
-const SLOTS: { id: TimeSlot; label: string; icon: IconName }[] = [
-  { id: "morning", label: "Morning", icon: "sun" },
-  { id: "afternoon", label: "Afternoon", icon: "cloud" },
-  { id: "evening", label: "Evening", icon: "moon" },
-];
+export const SLOT_LABELS: Record<TimeSlot, string> = {
+  morning: "Morning",
+  afternoon: "Afternoon",
+  evening: "Evening",
+};
+const SLOT_ICONS: Record<TimeSlot, IconName> = { morning: "sun", afternoon: "cloud", evening: "moon" };
 
-/** The frame of the HUD. The clock, meter and journal come to life in Phase 2. */
 export default function Hud() {
-  const day = useGameStore((state) => state.day);
-  const timeSlot = useGameStore((state) => state.timeSlot);
-  const spill = useGameStore((state) => state.spill);
-  const hintCount = useGameStore((state) => state.hintCount);
-  const now = SLOTS.findIndex((slot) => slot.id === timeSlot);
+  const run = useGameStore((state) => state.run);
+  const wait = useGameStore((state) => state.wait);
+  const toggleJournal = useGameStore((state) => state.toggleJournal);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const typing = event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement;
+      if (event.key.toLowerCase() === "j" && !typing && !event.repeat && !event.ctrlKey && !event.metaKey) {
+        toggleJournal();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [toggleJournal]);
+
+  if (!run) return null;
+  const level = getLevel(run.levelId);
+  const unmarked = run.hints.filter((hint) => hint.mark === null).length;
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between gap-2 p-3 font-pixel text-cream sm:p-4">
-      <section aria-label="Day and time" className="panel-dusk flex items-center gap-3 px-3 py-2">
-        <PixelIcon name={SLOTS[now].icon} />
-        <div>
-          <p className="text-lg leading-tight">Day {day}</p>
-          <p className="text-sm leading-tight text-lantern">{SLOTS[now].label}</p>
-        </div>
-        <div aria-hidden className="flex flex-col gap-1">
-          {SLOTS.map((slot, i) => (
-            <span key={slot.id} className={`size-1.5 ${i === now ? "bg-lantern" : "bg-night"}`} />
-          ))}
-        </div>
-      </section>
+    <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-2 p-3 font-pixel text-cream sm:p-4">
+      <div className="flex flex-col items-start gap-2">
+        <section aria-label="Day and time" className="panel-dusk flex items-center gap-3 px-3 py-2">
+          <PixelIcon name={SLOT_ICONS[run.slot]} />
+          <div>
+            <p className="text-lg leading-tight">
+              {run.christmas ? "Christmas" : <>Day <span className="font-digits font-bold">{run.day}</span><span className="text-sm text-snow-shadow"> of <span className="font-digits font-bold">{level.days}</span></span></>}
+            </p>
+            <p className="text-sm leading-tight text-lantern">{SLOT_LABELS[run.slot]}</p>
+          </div>
+          <div aria-hidden className="flex flex-col gap-1">
+            {TIME_SLOTS.map((slot) => (
+              <span key={slot} className={`size-1.5 ${slot === run.slot ? "bg-lantern" : "bg-night"}`} />
+            ))}
+          </div>
+        </section>
+        {run.christmas ? (
+          <p className="panel-dusk max-w-44 px-3 py-2 text-sm leading-tight">Go to the market and choose {level.name}’s gift</p>
+        ) : (
+          <button
+            type="button"
+            title="Skip to the next part of the day"
+            className="hud-button px-3 py-1.5 text-sm"
+            onClick={(event) => {
+              event.currentTarget.blur(); // so Space goes back to the village
+              wait();
+            }}
+          >
+            Let time pass
+          </button>
+        )}
+      </div>
 
       <div className="flex flex-col items-end gap-2">
         <section aria-label="Spill meter" className="panel-dusk flex items-center gap-3 px-3 py-2">
-          <PixelIcon name="mug" />
+          <SpillMug spill={run.spill} />
           <div>
             <p className="text-sm leading-tight">Spill</p>
             <div
@@ -43,17 +79,29 @@ export default function Hud() {
               aria-label="Spill"
               aria-valuemin={0}
               aria-valuemax={100}
-              aria-valuenow={spill}
-              className="mt-1 h-3 w-20 border-2 border-night bg-night sm:w-28"
+              aria-valuenow={run.spill}
+              className="mt-1 h-3 w-16 border-2 border-night bg-night sm:w-28"
             >
-              <div className="h-full bg-cranberry" style={{ width: `${spill}%` }} />
+              <div className="h-full bg-cranberry transition-[width] duration-500" style={{ width: `${run.spill}%` }} />
             </div>
           </div>
         </section>
-        <section aria-label="Journal" className="panel-dusk flex items-center gap-2 px-3 py-2 text-sm">
+        <button
+          type="button"
+          className="hud-button flex items-center gap-2 px-3 py-2 text-sm"
+          onClick={(event) => {
+            event.currentTarget.blur();
+            toggleJournal();
+          }}
+        >
           <PixelIcon name="journal" scale={2} />
-          {hintCount} {hintCount === 1 ? "hint" : "hints"}
-        </section>
+          Journal <span className="text-snow-shadow">(J)</span>
+          {unmarked > 0 && (
+            <span key={run.hints.length} className="pop-in rounded-md bg-lantern px-1.5 text-night">
+              {unmarked}<span className="sr-only"> unsorted hints</span>
+            </span>
+          )}
+        </button>
       </div>
     </div>
   );

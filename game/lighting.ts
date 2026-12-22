@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import type { TimeSlot } from "@/lib/store";
+import type { TimeSlot } from "@/lib/content/types";
 import { LIGHTS, WORLD_H, WORLD_W } from "./map";
 
 type Rgb = [number, number, number];

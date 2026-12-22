@@ -1,12 +1,14 @@
 import * as Phaser from "phaser";
-import { useGameStore } from "@/lib/store";
+import type { TimeSlot } from "@/lib/content/types";
+import { getLevel, targetPlace } from "@/lib/levels";
+import { TARGET_ID, useGameStore, type Run } from "@/lib/store";
 import type { Direction } from "./art/characters";
 import { TREE_BULBS } from "./art/scenery";
 import { createTextures } from "./art/textures";
 import { paintLightMap } from "./lighting";
 import {
   BIG_TREE, CHIMNEYS, COTTAGE, PLAYER_START, PROPS, VILLAGERS, WORLD_H, WORLD_W,
-  isBehindCottage, isPathTile, nearestSpot, pondDistance, step, TILE,
+  TARGET_STANDS, isBehindCottage, isPathTile, nearestSpot, pondDistance, step, TILE,
   type Prop, type Spot,
 } from "./map";
 
@@ -31,6 +33,10 @@ export class VillageScene extends Phaser.Scene {
   private backWindow!: Phaser.GameObjects.Image;
   private spot: Spot | null = null;
   private villagers: { spot: Spot; image: Phaser.GameObjects.Image }[] = [];
+  private target: { spot: Spot; image: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image } | null = null;
+  /** The run and light last drawn, to notice when the store moves on. */
+  private shownRun: Run | null = null;
+  private shownLight: TimeSlot = "evening";
   private fading: { prop: Prop; image: Phaser.GameObjects.Image; extras: Phaser.GameObjects.Image[] }[] = [];
 
   constructor() {
@@ -39,7 +45,7 @@ export class VillageScene extends Phaser.Scene {
 
   create(): void {
     createTextures(this.textures);
-    paintLightMap(this.textures, useGameStore.getState().timeSlot);
+    paintLightMap(this.textures, this.shownLight);
 
     this.add.image(0, 0, "ground").setOrigin(0).setDepth(DEPTH.ground);
     this.addProps();
@@ -58,7 +64,7 @@ export class VillageScene extends Phaser.Scene {
     this.keys = keyboard.addKeys("UP,DOWN,LEFT,RIGHT,W,A,S,D,E,SPACE", false) as typeof this.keys;
     // Events rather than per-frame checks, so a tap shorter than a frame still counts.
     const interact = () => {
-      if (this.spot) useGameStore.getState().setMessage(this.spot.line);
+      if (this.spot) useGameStore.getState().interact();
     };
     this.keys.E.on("down", interact);
     this.keys.SPACE.on("down", interact);
@@ -69,7 +75,9 @@ export class VillageScene extends Phaser.Scene {
 
   update(time: number, delta: number): void {
     // A long pause (a hidden tab) should not become one giant step through a wall.
-    this.walk(Math.min(delta, 50));
+    const { run, screen, panel } = useGameStore.getState();
+    this.followRun(run, screen === "title");
+    this.walk(screen === "village" && !panel ? Math.min(delta, 50) : 0);
     this.fadeWhatHidesThePlayer();
     this.updatePrompt(time);
     this.placeCamera();
@@ -162,12 +170,47 @@ export class VillageScene extends Phaser.Scene {
 
   // --------------------------------------------------------- every frame
 
+  /** Catches the village up with the story: the light, and where the target is. */
+  private followRun(run: Run | null, onTitle: boolean): void {
+    const light = onTitle || !run ? "evening" : run.slot;
+    if (light !== this.shownLight) {
+      this.shownLight = light;
+      paintLightMap(this.textures, light);
+    }
+    if (run === this.shownRun) return;
+    const previous = this.shownRun;
+    this.shownRun = run;
+    if (run && run.seed !== previous?.seed) {
+      this.pos = { ...PLAYER_START };
+      this.facing = "down";
+    }
+    if (
+      run && run.seed === previous?.seed && run.day === previous.day && run.slot === previous.slot
+    ) return;
+    this.placeTarget(run);
+  }
+
+  private placeTarget(run: Run | null): void {
+    this.target?.image.destroy();
+    this.target?.shadow.destroy();
+    this.target = null;
+    // On Christmas morning they are at home, waiting.
+    if (!run || run.christmas) return;
+    const level = getLevel(run.levelId);
+    const { x, y } = TARGET_STANDS[targetPlace(level, run.day, run.slot)];
+    this.target = {
+      spot: { id: TARGET_ID, name: level.name, action: "Chat", line: "", x, y, arrowX: x, arrowY: y - 20 },
+      shadow: this.add.image(x, y, "shadow").setAlpha(0.25).setDepth(DEPTH.shadow),
+      image: this.add.image(x, y, level.sprite, "down-0").setOrigin(0.5, 1).setDepth(y),
+    };
+  }
+
   private walk(delta: number): void {
     const { UP, DOWN, LEFT, RIGHT, W, A, S, D } = this.keys;
     const right = Number(RIGHT.isDown || D.isDown) - Number(LEFT.isDown || A.isDown);
     const down = Number(DOWN.isDown || S.isDown) - Number(UP.isDown || W.isDown);
 
-    if (right || down) {
+    if (delta > 0 && (right || down)) {
       // Keep facing the same way when a diagonal still includes it.
       const facings: Direction[] = [];
       if (right) facings.push(right > 0 ? "right" : "left");
@@ -175,7 +218,7 @@ export class VillageScene extends Phaser.Scene {
       if (!facings.includes(this.facing)) this.facing = facings[0];
 
       const distance = (WALK_SPEED * delta) / 1000 / Math.hypot(right, down);
-      const next = step(this.pos.x, this.pos.y, right * distance, down * distance);
+      const next = step(this.pos.x, this.pos.y, right * distance, down * distance, this.target?.spot ?? null);
       const moved = Math.hypot(next.x - this.pos.x, next.y - this.pos.y);
       this.pos = next;
       const before = Math.floor(this.walked / STEP_LENGTH);
@@ -231,14 +274,15 @@ export class VillageScene extends Phaser.Scene {
 
   private updatePrompt(time: number): void {
     const store = useGameStore.getState();
-    const spot = nearestSpot(this.pos.x, this.pos.y);
+    const playing = store.screen === "village";
+    const spot = playing ? nearestSpot(this.pos.x, this.pos.y, this.target?.spot ?? null) : null;
 
     if (spot !== this.spot) {
       this.spot = spot;
       this.arrow.setVisible(spot !== null);
       store.setNearby(spot && { id: spot.id, name: spot.name, action: spot.action });
-      for (const villager of this.villagers) {
-        villager.image.setFrame(`${villager.spot === spot ? this.directionTo(villager.spot) : "down"}-0`);
+      for (const person of this.target ? [...this.villagers, this.target] : this.villagers) {
+        person.image.setFrame(`${person.spot === spot ? this.directionTo(person.spot) : "down"}-0`);
       }
     }
     if (!spot) return;

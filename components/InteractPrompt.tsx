@@ -2,7 +2,7 @@
 
 import { useGameStore } from "@/lib/store";
 
-/** Says what is within reach, then shows its line once the player interacts. */
+/** Says what is within reach, and shows a place's line once the player interacts. */
 export default function InteractPrompt() {
   const nearby = useGameStore((state) => state.nearby);
   const message = useGameStore((state) => state.message);
