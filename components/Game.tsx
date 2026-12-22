@@ -13,9 +13,11 @@ import Intro from "./Intro";
 import Journal from "./Journal";
 import Logo from "./Logo";
 import Market from "./Market";
+import Menu from "./Menu";
 import Results from "./Results";
 import Spilled from "./Spilled";
 import TitleScreen from "./TitleScreen";
+import Toast from "./Toast";
 import Unwrapping from "./Unwrapping";
 import VillagerBox from "./VillagerBox";
 
@@ -28,6 +30,7 @@ const PANELS = {
   villager: <VillagerBox />,
   journal: <Journal />,
   market: <Market />,
+  menu: <Menu />,
   gathering: <Gathering />,
   story: null, // drawn over every screen, below
 };
@@ -66,6 +69,7 @@ export default function Game() {
         <>
           <div inert={telling}>{SCREENS[screen]}</div>
           {telling && <EveStory />}
+          <Toast />
         </>
       ) : (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-8 bg-night p-6">

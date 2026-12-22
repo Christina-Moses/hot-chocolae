@@ -1,10 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { LEVELS, rupees } from "@/lib/levels";
-import { EGG_TOTAL, useGameStore } from "@/lib/store";
+import { EGG_TOTAL, eggsFound } from "@/lib/eggs";
+import { isUnlocked, LEVELS, rupees } from "@/lib/levels";
+import { useGameStore } from "@/lib/store";
+import { useSecretCodes } from "@/lib/useSecretCodes";
 import Button from "./Button";
 import Dialog from "./Dialog";
+import EggList from "./EggList";
 import Hearts from "./Hearts";
 import Logo from "./Logo";
 import MuteButton from "./MuteButton";
@@ -16,53 +19,60 @@ export default function TitleScreen() {
   const openStory = useGameStore((state) => state.openStory);
   const toggleOfflineOnly = useGameStore((state) => state.toggleOfflineOnly);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [eggsOpen, setEggsOpen] = useState(false);
+  useSecretCodes();
 
   return (
     <section aria-label="Title screen" className="screen bg-night/70!">
       <div className="flex w-full max-w-xl flex-col items-center gap-6">
         <Logo />
         <ul className="w-full space-y-3">
-          {Object.values(LEVELS).map((level) => (
+          {Object.values(LEVELS).map((level, i) => (
             <li key={level.id}>
-              <button
-                type="button"
-                autoFocus
-                onClick={() => startRun(level.id)}
-                className="btn flex w-full items-center gap-4 border-cocoa bg-cream p-3 text-left text-night"
-              >
-                <Portrait character={level.sprite} scale={4} />
-                <span className="flex-1">
-                  <span className="block font-pixel text-2xl text-cocoa">{level.name}</span>
-                  <span className="block font-sans text-sm">
-                    {level.relation} · {level.days} days · {rupees(level.budget)}
+              {isUnlocked(level, save) ? (
+                <button
+                  type="button"
+                  autoFocus={i === 0}
+                  onClick={() => startRun(level.id)}
+                  className="btn flex w-full items-center gap-4 border-cocoa bg-cream p-3 text-left text-night"
+                >
+                  <Portrait character={level.sprite} scale={4} />
+                  <span className="flex-1">
+                    <span className="block font-pixel text-2xl text-cocoa">{level.name}</span>
+                    <span className="block font-sans text-sm">
+                      {level.relation} · {level.days} days · {rupees(level.budget)}
+                    </span>
                   </span>
-                </span>
-                {save.best[level.id] ? (
-                  <span className="text-center font-sans text-xs">Best<Hearts count={save.best[level.id]} scale={2} /></span>
-                ) : (
-                  <span className="text-xl text-cranberry">Play</span>
-                )}
-              </button>
+                  {save.best[level.id] ? (
+                    <span className="text-center font-sans text-xs">Best<Hearts count={save.best[level.id]} scale={2} /></span>
+                  ) : (
+                    <span className="text-xl text-cranberry">Play</span>
+                  )}
+                </button>
+              ) : (
+                <div className="panel-dusk flex items-center gap-4 p-3">
+                  <PixelIcon name="frostedDoor" scale={4} />
+                  <div className="flex-1">
+                    <p className="font-pixel text-2xl">???</p>
+                    <p className="text-sm text-snow-shadow">A frosted door with a keyhole. A truly good gift might thaw it.</p>
+                  </div>
+                  <PixelIcon name="lock" />
+                </div>
+              )}
             </li>
           ))}
-          <li className="panel-dusk flex items-center gap-4 p-3 opacity-80">
-            <div className="flex size-18 items-center justify-center rounded-xl border-4 border-night bg-ice">
-              <PixelIcon name="lock" />
-            </div>
-            <div>
-              <p className="font-pixel text-2xl">???</p>
-              <p className="text-sm text-snow-shadow">A frosted door. It won’t budge yet.</p>
-            </div>
-          </li>
         </ul>
         <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-3">
           <Button tone="dusk" onClick={() => setHelpOpen(true)}>How to play</Button>
           <Button tone="dusk" onClick={openStory}>Christmas Eve story</Button>
           <MuteButton />
-          <p className="font-pixel text-lg text-lantern">Eggs: <span className="font-digits font-bold">{save.eggs.length}/{EGG_TOTAL}</span></p>
+          <Button tone="dusk" className="text-lantern!" onClick={() => setEggsOpen(true)}>
+            Eggs: <span className="font-digits font-bold">{eggsFound(save).length}/{EGG_TOTAL}</span>
+          </Button>
         </div>
       </div>
 
+      {eggsOpen && <EggList onClose={() => setEggsOpen(false)} />}
       {helpOpen && (
         <Dialog label="How to play" onClose={() => setHelpOpen(false)} className="max-w-lg">
           <h2 className="font-pixel text-2xl text-cocoa">How to play</h2>

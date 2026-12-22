@@ -10,7 +10,7 @@ export default function InteractPrompt() {
   return (
     <div aria-live="polite" className="pointer-events-none absolute inset-x-0 bottom-0 flex justify-center p-4 sm:p-6">
       {nearby && (
-        <div key={`${nearby.id}-${message !== null}`} className="panel-cream pop-in max-w-md px-5 py-3 text-center">
+        <div key={`${nearby.id}-${message}`} className="panel-cream pop-in max-w-md px-5 py-3 text-center">
           <p className="font-pixel text-lg leading-tight text-cocoa">{nearby.name}</p>
           {message ? (
             <p className="mt-1 text-night">{message}</p>

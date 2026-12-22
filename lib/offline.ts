@@ -30,12 +30,14 @@ export interface Judgement {
 }
 
 const SPILL_BY_DIRECTNESS: Record<Directness, number> = { 0: 0, 1: 4, 2: 14, 3: 35 };
-/** Gossip travels. */
-export const GOSSIP_SPILL = 15;
+const GOSSIP_SPILL = 15;
 
 export function spillFor(directness: Directness, level: Level, skating = false): number {
   return Math.round(SPILL_BY_DIRECTNESS[directness] * level.spillRate * (skating ? 0.5 : 1));
 }
+
+/** Gossip travels. */
+export const gossipSpill = (level: Level) => Math.round(GOSSIP_SPILL * level.spillRate);
 
 const normalise = (text: string) => text.toLowerCase().replace(/[’‘`]/g, "'");
 
@@ -74,6 +76,15 @@ const GREETING = /^\s*(hi+|hey+|hello+|yo|good (morning|afternoon|evening)|morni
 const OPEN_QUESTION =
   /\?|\b(how|what|where|why|tell me|been up to|lately|weekend|today|yesterday|plans?|hobby|hobbies|free time|relax|busy|day)\b/;
 
+/** How freely anyone talks once they have warmed up. */
+const WARM_OPENNESS = 1.5;
+
+/** Does this message get their usual order exactly right? */
+export function namesUsual(message: string, level: Level): boolean {
+  const text = normalise(message);
+  return level.usual !== undefined && level.usual.mustMention.every((words) => text.includes(words));
+}
+
 export interface PlanContext {
   level: Level;
   profile: Profile;
@@ -82,6 +93,8 @@ export interface PlanContext {
   known: readonly string[];
   /** Whether this conversation has already turned up a hint. */
   hintedThisChat: boolean;
+  /** Whether the player has won over someone reserved. */
+  warmedUp: boolean;
   random: Random;
 }
 
@@ -99,7 +112,7 @@ export interface ReplyPlan {
  * this, so hints arrive at the same pace whichever one is talking.
  */
 export function planReply(message: string, context: PlanContext): ReplyPlan {
-  const { profile, place, known, hintedThisChat, random } = context;
+  const { level, profile, place, known, hintedThisChat, warmedUp, random } = context;
   const directness = scoreDirectness(message);
   const isOpen = OPEN_QUESTION.test(normalise(message));
   if (directness === 3) return { directness, raised: [], volunteer: null, isOpen };
@@ -114,7 +127,8 @@ export function planReply(message: string, context: PlanContext): ReplyPlan {
   // they are standing in comes to mind first.
   const untold = secrets.filter((topic) => !known.includes(topic.id));
   const nearby = profile.interests.filter((topic) => topic.places.includes(place) && untold.includes(topic));
-  const willing = (directness > 0 ? 0.5 : isOpen ? 0.2 : 0) + (nearby.length ? 0.15 : 0);
+  const chance = (directness > 0 ? 0.5 : isOpen ? 0.2 : 0) + (nearby.length ? 0.15 : 0);
+  const willing = chance * (warmedUp ? WARM_OPENNESS : level.openness);
   if (untold.length && random() < willing) plan.volunteer = pick(nearby.length ? nearby : untold, random);
   return plan;
 }
@@ -122,14 +136,20 @@ export function planReply(message: string, context: PlanContext): ReplyPlan {
 export interface ChatContext extends PlanContext {
   /** Lines already said this run, so they are not repeated while others remain. */
   heard: readonly string[];
+  /** This is the message that won them over. */
+  justWarmedUp: boolean;
 }
 
 export function offlineChat(message: string, context: ChatContext): ChatReply {
-  const { level, profile, known, heard, random } = context;
+  const { level, profile, known, heard, warmedUp, justWarmedUp, random } = context;
   const say = (lines: readonly string[]) => {
     const fresh = lines.filter((line) => !heard.some((said) => said.includes(line)));
     return pick(fresh.length ? fresh : lines, random);
   };
+  if (justWarmedUp && level.usual) {
+    return { reply: level.usual.reply, directness: 0, clue: null, mood: "happy" };
+  }
+
   const dud = level.interests.find((topic) => mentions(message, topic));
   const plan = planReply(message, context);
   const { directness, raised, isOpen } = plan;
@@ -140,7 +160,8 @@ export function offlineChat(message: string, context: ChatContext): ChatReply {
 
   const isNew = (topic: Topic) => !known.includes(topic.id);
   const tell = (topic: Topic): ChatReply => {
-    const line = say(topic.lines);
+    let line = say(topic.lines);
+    if (warmedUp) line = `${line} ${say(topic.lines.filter((other) => other !== line))}`;
     return {
       reply: directness === 2 ? `${pick(level.teases, random)} ${line}` : line,
       directness,
@@ -166,7 +187,8 @@ export function offlineChat(message: string, context: ChatContext): ChatReply {
   if (more.length && (directness > 0 || isOpen) && random() < 0.5) return tell(pick(more, random));
 
   // 4. Just being cozy.
-  const lines = GREETING.test(normalise(message)) ? level.greetings : level.smallTalk;
+  const smallTalk = warmedUp && level.usual ? level.usual.smallTalk : level.smallTalk;
+  const lines = GREETING.test(normalise(message)) ? level.greetings : smallTalk;
   return { reply: say(lines), directness, clue: null, mood: "happy" };
 }
 

@@ -94,9 +94,15 @@ const beanie = (wool: string, band: string): Overlay => ({
 
 const LOOKS: Record<string, Look> = {
   player: {
-    // No scarf: that is what Marshmallow mode adds later.
+    // No scarf: that is what Marshmallow mode adds.
     slots: { H: "C", h: "n", K: "2", S: "P", T: "p", t: "P", L: "d", B: "C" },
     all: { ...beanie("r", "e"), 0: ".......ee......." },
+  },
+  playerScarf: {
+    slots: { H: "C", h: "n", K: "2", S: "r", T: "p", t: "P", L: "d", B: "C" },
+    all: { ...beanie("r", "e"), 0: ".......ee......." },
+    down: { 10: "        rr      ", 11: "        rr      ", 12: "        RR      " },
+    left: { 9: "           rrr  ", 10: "            RrR " },
   },
   mistelle: {
     slots: { H: "C", h: "n", K: "3", S: "e", T: "r", t: "R", L: "d", B: "c" },

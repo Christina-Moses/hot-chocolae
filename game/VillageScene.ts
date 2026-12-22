@@ -8,13 +8,14 @@ import { createTextures } from "./art/textures";
 import { paintLightMap } from "./lighting";
 import {
   BIG_TREE, CHIMNEYS, COTTAGE, PLAYER_START, PROPS, VILLAGERS, VILLAGERS_ON_EVE, WORLD_H, WORLD_W,
-  TARGET_STANDS, isBehindCottage, isPathTile, nearestSpot, pondDistance, step, TILE,
+  POND, TARGET_STANDS, isBehindCottage, isPathTile, nearestSpot, pondDistance, step, TILE,
   type Prop, type Spot, type Villager,
 } from "./map";
 
 const WALK_SPEED = 62; // art pixels per second
 const STEP_LENGTH = 9; // art pixels between footprints
 const FOOTPRINT_LIFE = 5000;
+const LAPS = 3;
 
 /** Things on the ground are sorted by where they stand; these layers are not. */
 const DEPTH = { ground: -1000, footprint: -900, shadow: -800, smoke: 900, light: 1000, bulb: 1050, snow: 1100, prompt: 1200 };
@@ -27,6 +28,10 @@ export class VillageScene extends Phaser.Scene {
   private facing: Direction = "down";
   private walked = 0;
   private leftFoot = false;
+  /** How far round the pond the player has skated, in radians. Turning back undoes it. */
+  private skated = 0;
+  private flakes: Phaser.GameObjects.Particles.ParticleEmitter[] = [];
+  private marshmallow = false;
   private player!: Phaser.GameObjects.Image;
   private playerShadow!: Phaser.GameObjects.Image;
   private arrow!: Phaser.GameObjects.Image;
@@ -52,7 +57,9 @@ export class VillageScene extends Phaser.Scene {
     this.add.image(0, 0, "ground").setOrigin(0).setDepth(DEPTH.ground);
     this.addProps();
     this.addPeople();
-    this.addWeather();
+    this.marshmallow = useGameStore.getState().save.marshmallow;
+    this.addSnowfall();
+    this.addSmoke();
     this.add
       .image(0, 0, "lightMap")
       .setOrigin(0)
@@ -77,7 +84,11 @@ export class VillageScene extends Phaser.Scene {
 
   update(time: number, delta: number): void {
     // A long pause (a hidden tab) should not become one giant step through a wall.
-    const { run, screen, panel } = useGameStore.getState();
+    const { run, screen, panel, save } = useGameStore.getState();
+    if (save.marshmallow !== this.marshmallow) {
+      this.marshmallow = save.marshmallow;
+      this.addSnowfall();
+    }
     this.followRun(run, screen === "title");
     this.walk(screen === "village" && !panel ? Math.min(delta, 50) : 0);
     this.fadeWhatHidesThePlayer();
@@ -136,10 +147,12 @@ export class VillageScene extends Phaser.Scene {
     this.player = this.add.image(0, 0, "player", "down-0").setOrigin(0.5, 1);
   }
 
-  private addWeather(): void {
+  /** Starts the snow, replacing any that is already falling. */
+  private addSnowfall(): void {
+    this.flakes.forEach((flakes) => flakes.destroy());
     const fall = (texture: string, speed: [number, number], frequency: number, alpha: number) => {
       const lifespan = ((WORLD_H + 20) / speed[0]) * 1000;
-      this.add
+      return this.add
         .particles(0, 0, texture, {
           x: { min: -40, max: WORLD_W + 40 },
           y: -8,
@@ -153,9 +166,12 @@ export class VillageScene extends Phaser.Scene {
         })
         .setDepth(DEPTH.snow);
     };
-    fall("flakeSmall", [16, 26], 55, 0.75);
-    fall("flakeBig", [26, 38], 260, 0.9);
+    this.flakes = this.marshmallow
+      ? [fall("marshmallowSmall", [16, 26], 90, 0.9), fall("marshmallowBig", [26, 38], 260, 1)]
+      : [fall("flakeSmall", [16, 26], 55, 0.75), fall("flakeBig", [26, 38], 260, 0.9)];
+  }
 
+  private addSmoke(): void {
     for (const [x, y] of CHIMNEYS) {
       this.add
         .particles(x, y, "smoke", {
@@ -188,7 +204,11 @@ export class VillageScene extends Phaser.Scene {
     }
     if (
       run && run.seed === previous?.seed && run.day === previous.day && run.slot === previous.slot
-    ) return;
+    ) {
+      if (run.skating && !previous.skating) this.joinOnIce();
+      return;
+    }
+    this.skated = 0;
     this.placeTarget(run);
 
     const isEve = run !== null && isChristmasEve(getLevel(run.levelId), run.day, run.slot);
@@ -218,12 +238,40 @@ export class VillageScene extends Phaser.Scene {
     // On Christmas morning they are at home, waiting.
     if (!run || run.christmas) return;
     const level = getLevel(run.levelId);
-    const { x, y } = TARGET_STANDS[targetPlace(level, run.day, run.slot)];
+    const place = targetPlace(level, run.day, run.slot);
+    if (!place) return;
+    const { x, y } = TARGET_STANDS[place];
     this.target = {
       spot: { id: TARGET_ID, name: level.name, action: "Chat", line: "", x, y, arrowX: x, arrowY: y - 20 },
       shadow: this.add.image(x, y, "shadow").setAlpha(0.25).setDepth(DEPTH.shadow),
       image: this.add.image(x, y, level.sprite, "down-0").setOrigin(0.5, 1).setDepth(y),
     };
+  }
+
+  /** The target glides over to the player, on whichever side is further from the bank. */
+  private joinOnIce(): void {
+    if (!this.target || !this.shownRun) return;
+    if (targetPlace(getLevel(this.shownRun.levelId), this.shownRun.day, this.shownRun.slot) !== "pond") return;
+    const { spot, image, shadow } = this.target;
+    const x = Math.round(this.pos.x) + (this.pos.x > POND.x ? -14 : 14);
+    const y = Math.round(this.pos.y);
+    Object.assign(spot, { x, y, arrowX: x, arrowY: y - 20 });
+    image.setPosition(x, y).setDepth(y);
+    shadow.setPosition(x, y);
+  }
+
+  /** Adds up the way round the pond, for as long as the player stays on the ice. */
+  private countLaps(from: { x: number; y: number }): void {
+    const { x, y } = this.pos;
+    const away = pondDistance(x, y);
+    if (away >= 1) this.skated = 0;
+    // Spinning on the spot in the middle is not a lap.
+    if (away >= 1 || away < 0.3) return;
+    const turn = Math.atan2(y - POND.y, x - POND.x) - Math.atan2(from.y - POND.y, from.x - POND.x);
+    this.skated += Phaser.Math.Angle.Wrap(turn);
+    if (Math.abs(this.skated) < LAPS * Math.PI * 2) return;
+    this.skated = 0;
+    useGameStore.getState().finishLaps();
   }
 
   private walk(delta: number): void {
@@ -242,7 +290,9 @@ export class VillageScene extends Phaser.Scene {
       const people = this.target ? [...this.crowd, this.target.spot] : this.crowd;
       const next = step(this.pos.x, this.pos.y, right * distance, down * distance, people);
       const moved = Math.hypot(next.x - this.pos.x, next.y - this.pos.y);
+      const from = this.pos;
       this.pos = next;
+      this.countLaps(from);
       const before = Math.floor(this.walked / STEP_LENGTH);
       this.walked = moved > 0 ? this.walked + moved : 0;
       if (moved > 0 && Math.floor(this.walked / STEP_LENGTH) > before) this.leaveFootprint();
@@ -253,7 +303,9 @@ export class VillageScene extends Phaser.Scene {
     const frame = this.walked > 0 ? 1 + (Math.floor(this.walked / STEP_LENGTH) % 2) : 0;
     const x = Math.round(this.pos.x);
     const y = Math.round(this.pos.y);
-    this.player.setFrame(`${this.facing}-${frame}`).setPosition(x, y).setDepth(this.pos.y);
+    this.player
+      .setTexture(this.marshmallow ? "playerScarf" : "player", `${this.facing}-${frame}`)
+      .setPosition(x, y).setDepth(this.pos.y);
     this.playerShadow.setPosition(x, y);
   }
 

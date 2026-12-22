@@ -50,8 +50,9 @@ export interface Place extends Spot {
 }
 
 export interface Villager extends Spot {
-  /** How they mention where the target is. */
+  /** How they mention where the target is, and that they have gone home. */
   sighting: string;
+  awayLine: string;
   christmasLine: string;
   texture: string;
 }
@@ -185,6 +186,7 @@ export const VILLAGERS: Villager[] = [
   {
     id: "bram", texture: "bram", name: "Old Bram", action: "Say hello",
     sighting: "“Looking for {name}? Saw her {place}, not five minutes ago.”",
+    awayLine: "“{name}? Home by now. Goes in at dusk and draws the curtains.”",
     christmasLine: "“Merry Christmas! Market’s open. Follow your nose, then your heart.”",
     line: "“Mind the ice, love. And save room for a cinnamon bun.”",
     x: 200, y: 166, arrowX: 200, arrowY: 146,
@@ -192,6 +194,7 @@ export const VILLAGERS: Villager[] = [
   {
     id: "pip", texture: "pip", name: "Pip", action: "Say hello",
     sighting: "“{name}’s {place}! I waved and she waved back with BOTH hands!”",
+    awayLine: "“{name}’s gone home! I said goodnight and she said, “Goodnight, Philip.” That’s not even my name!”",
     christmasLine: "“It’s CHRISTMAS! Go go go! The market’s got everything!”",
     line: "“This sled is the fastest in the whole village. Probably the world.”",
     x: 280, y: 174, arrowX: 280, arrowY: 156,
@@ -199,6 +202,7 @@ export const VILLAGERS: Villager[] = [
   {
     id: "wren", texture: "wren", name: "Wren", action: "Say hello",
     sighting: "“{name} went by just now. She’s {place}, if you’re after her.”",
+    awayLine: "“You’ve missed {name}. Home at six, every evening. I set my clock by her.”",
     christmasLine: "“Merry Christmas. Last delivery of the year is yours to make. Try the market.”",
     line: "“Forty-one parcels today, and every one of them rattles.”",
     x: 128, y: 200, arrowX: 128, arrowY: 180,
@@ -213,7 +217,7 @@ export const PLACES: Place[] = [
     x: 240, y: 197, arrowX: 240, arrowY: 166,
   },
   {
-    id: "cafe", name: "Hot Chocolae Café", action: "Look inside",
+    id: "cafe", name: "Hot Chocolae Café", action: "Read the menu board",
     sighting: "outside the café",
     line: "Warm air, cinnamon, and a menu board you could read all evening.",
     x: 232, y: 102, arrowX: 232, arrowY: 72,
@@ -249,11 +253,19 @@ export const PLACES: Place[] = [
     x: 368, y: 278, arrowX: 368, arrowY: 236,
   },
   {
-    id: "library", name: "Library & co-working", action: "Try the door",
+    id: "library", name: "Library & co-working", action: "Look in",
     sighting: "outside the library",
-    line: "Closed for now, though a lamp is still on upstairs.",
+    line: "Long tables, green lamps, and somebody has sharpened every pencil.",
     x: 408, y: 198, arrowX: 408, arrowY: 168,
   },
+];
+
+/** Places that keep something to themselves. What they do is in lib/eggs.ts. */
+export const SECRET_SPOTS: Spot[] = [
+  { id: "teapot", name: "A forgotten teapot", action: "Hold it", line: "", x: 286, y: 78, arrowX: 284, arrowY: 66 },
+  { id: "snowman", name: "Snowman", action: "Say hello", line: "", x: 170, y: 250, arrowX: 170, arrowY: 218 },
+  { id: "mailbox", name: "Mailbox", action: "Check the post", line: "", x: 110, y: 196, arrowX: 106, arrowY: 170 },
+  { id: "window", name: "Mistelle’s back window", action: "Peek in", line: "", x: 72, y: 60, arrowX: 72, arrowY: 40 },
 ];
 
 /** Where the target stands when they are at each place. */
@@ -292,7 +304,7 @@ export function nearestSpot(
   if (target && Math.hypot(target.x - x, target.y - y) < INTERACT_RADIUS) return target;
   let best: Spot | null = null;
   let bestDistance = INTERACT_RADIUS;
-  for (const spot of [...villagers, ...PLACES]) {
+  for (const spot of [...villagers, ...PLACES, ...SECRET_SPOTS]) {
     const distance = Math.hypot(spot.x - x, spot.y - y);
     if (distance < bestDistance) {
       best = spot;

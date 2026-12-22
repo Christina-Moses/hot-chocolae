@@ -1,11 +1,13 @@
 import { create } from "zustand";
+import type { IconName } from "@/game/art/icons";
 import { PLACES, VILLAGERS } from "@/game/map";
 import { askChat, askJudge } from "./aiClient";
 import { HISTORY_MAX, type ChatRequest } from "./aiContract";
 import { TIME_SLOTS, type TimeSlot } from "./content/types";
+import { EGG_TOTAL, EGGS, eggsFound, explore, type EggId } from "./eggs";
 import { getLevel, isChristmasEve, targetPlace } from "./levels";
 import {
-  GOSSIP_SPILL, gossipTopic, judge, offlineChat, spillFor,
+  gossipSpill, gossipTopic, judge, namesUsual, offlineChat, spillFor,
   type Clue, type Judgement, type Mood,
 } from "./offline";
 import { makeProfile, newSeed } from "./profile";
@@ -13,12 +15,11 @@ import { EMPTY_SAVE, loadSave, writeSave, type Save } from "./storage";
 
 export const MESSAGES_PER_CHAT = 3;
 export const SPILL_MAX = 100;
-export const EGG_TOTAL = 7;
 /** The id the village uses for whoever the player is shopping for. */
 export const TARGET_ID = "target";
 
 export type Screen = "title" | "village" | "spilled" | "unwrapping" | "results";
-export type Panel = "intro" | "chat" | "villager" | "journal" | "market" | "gathering" | "story";
+export type Panel = "intro" | "chat" | "villager" | "journal" | "market" | "gathering" | "story" | "menu";
 export type Mark = "real" | "herring";
 
 /** What the player could interact with right now. */
@@ -53,6 +54,20 @@ export interface Run {
   history: ChatRequest["history"];
   /** Villagers who have already shared what they know. */
   gossiped: string[];
+  /** Eggs found this run. Most only work once. */
+  eggs: EggId[];
+  /** Whether the café's menu board has been read. */
+  readMenu: boolean;
+  /** Whether someone reserved has been won over. */
+  warmedUp: boolean;
+  /** The player skated enough laps this time slot. */
+  skating: boolean;
+}
+
+export interface ToastMessage {
+  title: string;
+  text: string;
+  icon: IconName;
 }
 
 interface Chat {
@@ -95,6 +110,9 @@ interface GameState {
   nearby: Nearby | null;
   /** A place's line, shown until the player walks away. */
   message: string | null;
+  /** How often the player has used the nearby spot without leaving it. */
+  timesInARow: number;
+  toast: ToastMessage | null;
 
   setReady: (ready: boolean) => void;
   loadSaved: () => void;
@@ -115,13 +133,18 @@ interface GameState {
   openStory: () => void;
   toggleMute: () => void;
   toggleOfflineOnly: () => void;
+  toggleMarshmallow: () => void;
+  toggleDevUnlock: () => void;
+  /** The player has skated enough laps of the pond. */
+  finishLaps: () => void;
+  clearToast: () => void;
 }
 
 function nextSlot(run: Run): Run {
   const later = TIME_SLOTS[TIME_SLOTS.indexOf(run.slot) + 1];
-  if (later) return { ...run, slot: later };
+  if (later) return { ...run, slot: later, skating: false };
   const day = run.day + 1;
-  return { ...run, day, slot: "morning", christmas: day > getLevel(run.levelId).days };
+  return { ...run, day, slot: "morning", skating: false, christmas: day > getLevel(run.levelId).days };
 }
 
 function withClue(run: Run, clue: Clue, source: string): Run {
@@ -152,6 +175,23 @@ function endSlot(run: Run): Partial<GameState> {
   return { ...cleared, run: next, panel: isEve ? "gathering" : null };
 }
 
+/** Records an egg. It is only announced the first time ever. */
+function withEgg(run: Run, save: Save, id: EggId): Pick<GameState, "run" | "save"> & { toast?: ToastMessage } {
+  const nextRun = run.eggs.includes(id) ? run : { ...run, eggs: [...run.eggs, id] };
+  if (save.eggs.includes(id)) return { run: nextRun, save };
+  const nextSave = { ...save, eggs: [...save.eggs, id] };
+  writeSave(nextSave);
+  return {
+    run: nextRun,
+    save: nextSave,
+    toast: { title: `Egg found: ${EGGS[id].name}`, text: `That’s ${eggsFound(nextSave).length} of ${EGG_TOTAL}.`, icon: "egg" },
+  };
+}
+
+const newChat = (): Chat => ({
+  messagesLeft: MESSAGES_PER_CHAT, playerLine: null, reply: null, waiting: false, mood: "happy", foundHint: false, hinted: false,
+});
+
 /** Shared between the Phaser scene (via getState) and the React overlay (via the hook). */
 export const useGameStore = create<GameState>()((set, get) => ({
   ready: false,
@@ -165,10 +205,12 @@ export const useGameStore = create<GameState>()((set, get) => ({
   save: EMPTY_SAVE,
   nearby: null,
   message: null,
+  timesInARow: 0,
+  toast: null,
 
   setReady: (ready) => set({ ready }),
   loadSaved: () => set({ save: loadSave() }),
-  setNearby: (nearby) => set({ nearby, message: null }),
+  setNearby: (nearby) => set({ nearby, message: null, timesInARow: 0 }),
 
   startRun: (levelId) =>
     set((state) => ({
@@ -189,25 +231,29 @@ export const useGameStore = create<GameState>()((set, get) => ({
         heard: [],
         history: [],
         gossiped: [],
+        eggs: [],
+        readMenu: false,
+        warmedUp: false,
+        skating: false,
       },
     })),
 
   goToTitle: () => set({ screen: "title", panel: null }),
 
   interact: () => {
-    const { screen, panel, run, nearby } = get();
+    const { screen, panel, run, nearby, save } = get();
     if (screen !== "village" || panel || !run || !nearby) return;
 
     if (nearby.id === TARGET_ID) {
-      set({
-        panel: "chat",
-        message: null,
-        chat: { messagesLeft: MESSAGES_PER_CHAT, playerLine: null, reply: null, waiting: false, mood: "happy", foundHint: false, hinted: false },
-      });
+      set({ panel: "chat", message: null, chat: newChat() });
       return;
     }
     if (nearby.id === "market") {
       set({ panel: "market", message: null });
+      return;
+    }
+    if (nearby.id === "cafe") {
+      set({ panel: "menu", message: null, run: { ...run, readMenu: true } });
       return;
     }
     const villager = VILLAGERS.find((v) => v.id === nearby.id);
@@ -216,8 +262,15 @@ export const useGameStore = create<GameState>()((set, get) => ({
       const where = PLACES.find((p) => p.id === targetPlace(level, run.day, run.slot));
       const line = run.christmas
         ? villager.christmasLine
-        : `${villager.line} ${villager.sighting.replace("{name}", level.name).replace("{place}", where?.sighting ?? "")}`;
+        : `${villager.line} ${(where ? villager.sighting : villager.awayLine).replace("{name}", level.name).replace("{place}", where?.sighting ?? "")}`;
       set({ panel: "villager", message: null, villager: { id: villager.id, line, gossiped: false } });
+      return;
+    }
+    const timesInARow = get().timesInARow + 1;
+    const discovery = explore(nearby.id, run, timesInARow, Math.random);
+    if (discovery) {
+      const { message, egg } = discovery;
+      set({ message, timesInARow, ...(egg ? withEgg(discovery.run, save, egg) : { run: discovery.run }) });
       return;
     }
     set({ message: PLACES.find((place) => place.id === nearby.id)?.line ?? null });
@@ -237,11 +290,15 @@ export const useGameStore = create<GameState>()((set, get) => ({
     const message = text.trim();
     if (!run || !chat || !message || chat.waiting || chat.messagesLeft === 0 || run.spill >= SPILL_MAX) return;
     const level = getLevel(run.levelId);
+    const place = targetPlace(level, run.day, run.slot);
+    if (!place) return;
+    // The order only counts for someone who has read it on the board.
+    const justWarmedUp = !run.warmedUp && run.readMenu && namesUsual(message, level);
+    const warmedUp = run.warmedUp || justWarmedUp;
     const messagesLeft = chat.messagesLeft - 1;
     const waiting: Chat = { ...chat, messagesLeft, playerLine: message, reply: null, waiting: true, foundHint: false };
     set({ chat: waiting });
 
-    const place = targetPlace(level, run.day, run.slot);
     const known = run.hints.map((hint) => hint.id);
     const fromAi = save.offlineOnly
       ? null
@@ -255,6 +312,8 @@ export const useGameStore = create<GameState>()((set, get) => ({
           message,
           known,
           hintedThisChat: chat.hinted,
+          skating: run.skating,
+          warmedUp,
         });
     // The answer is only for the conversation that asked.
     if (get().chat !== waiting) return;
@@ -267,12 +326,17 @@ export const useGameStore = create<GameState>()((set, get) => ({
         known,
         heard: run.heard,
         hintedThisChat: chat.hinted,
+        warmedUp,
+        justWarmedUp,
         random: Math.random,
       });
 
-    let next: Run = withSpill(run, spillFor(answer.directness, level));
+    // Getting the order right is a kindness, not a question.
+    const directness = justWarmedUp ? 0 : answer.directness;
+    let next: Run = withSpill(run, spillFor(directness, level, run.skating));
     next = {
       ...next,
+      warmedUp,
       heard: [...next.heard, answer.reply],
       history: [
         ...next.history,
@@ -282,8 +346,9 @@ export const useGameStore = create<GameState>()((set, get) => ({
     };
     if (answer.clue) next = withClue(next, answer.clue, level.name);
     const foundHint = next.hints.length > run.hints.length;
+    const egg: EggId | null = justWarmedUp ? "order" : directness === 1 ? "hypothetical" : null;
     set({
-      run: next,
+      ...(egg ? withEgg(next, get().save, egg) : { run: next }),
       offline: fromAi === null,
       chat: {
         messagesLeft,
@@ -315,7 +380,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
     }
     const teller = VILLAGERS.find((v) => v.id === villager.id)?.name ?? "A villager";
     const clue: Clue = { text: topic.clue, interestId: topic.id, isHerring: false };
-    const next = withClue(withSpill(run, GOSSIP_SPILL), clue, teller);
+    const next = withClue(withSpill(run, gossipSpill(level)), clue, teller);
     set({
       run: { ...next, gossiped: [...next.gossiped, villager.id] },
       villager: { ...villager, line: `“${topic.gossip}”`, gossiped: true },
@@ -380,6 +445,40 @@ export const useGameStore = create<GameState>()((set, get) => ({
     writeSave(save);
     set({ save });
   },
+
+  toggleMarshmallow: () => {
+    const save = { ...get().save, marshmallow: !get().save.marshmallow };
+    writeSave(save);
+    set({
+      save,
+      toast: save.marshmallow
+        ? { title: "Marshmallow mode", text: "It’s snowing marshmallows. Better wear a scarf.", icon: "mug" }
+        : { title: "Marshmallow mode is off", text: "Back to ordinary snow.", icon: "snowflake" },
+    });
+  },
+
+  toggleDevUnlock: () => {
+    const save = { ...get().save, devUnlock: !get().save.devUnlock };
+    writeSave(save);
+    set({
+      save,
+      toast: { title: `Dev unlock ${save.devUnlock ? "on" : "off"}`, text: save.devUnlock ? "Every level is open." : "Levels follow your best scores again.", icon: "lock" },
+    });
+  },
+
+  finishLaps: () => {
+    const { run, save, screen, panel } = get();
+    if (!run || run.christmas || run.skating || screen !== "village" || panel) return;
+    const level = getLevel(run.levelId);
+    const joins = targetPlace(level, run.day, run.slot) === "pond";
+    set({
+      toast: { title: "Three laps!", text: joins ? `${level.name} skates over to join you.` : "Better with company, though.", icon: "snowflake" },
+      ...withEgg({ ...run, skating: true }, save, "skate"),
+      ...(joins ? { panel: "chat", message: null, chat: newChat() } : {}),
+    });
+  },
+
+  clearToast: () => set({ toast: null }),
 
   toggleMute: () => {
     const save = { ...get().save, muted: !get().save.muted };

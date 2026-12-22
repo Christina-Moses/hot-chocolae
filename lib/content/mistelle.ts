@@ -10,6 +10,10 @@ export const MISTELLE: Level = {
   days: 5,
   budget: 3000,
   spillRate: 1,
+  openness: 1,
+  arrival: "Mistelle looks up and waves.",
+  unwrapping: "Mistelle turns the box over, shakes it, and holds it up to one ear.",
+  spilled: "Mistelle is already practising a surprised face. It’s very sweet, and not at all convincing.",
   schedule: [
     { morning: "cafe", afternoon: "square", evening: "cottage" },
     { morning: "post", afternoon: "bookshop", evening: "pond" },

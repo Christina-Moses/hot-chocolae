@@ -27,7 +27,13 @@ function systemPrompt(request: Request, level: Level, profile: Profile, plan: Re
 Who you are: ${level.personality}
 Right now: day ${request.day} of ${level.days} before Christmas, ${request.timeOfDay}, at the ${place}.${
     request.skating ? "\nYou are skating on the pond together, relaxed and happy." : ""
-  }${request.warmedUp ? "\nThe player noticed something specific about you. You have warmed up: be more open, and talk a little longer." : ""}
+  }${
+    !level.usual
+      ? ""
+      : request.warmedUp
+        ? `\nThe player noticed your usual café order (${level.usual.order}). It touched you. You have warmed up: be more open, and talk a little longer.`
+        : "\nYou barely know the player. Answer in one or two very short, dry sentences."
+  }
 
 The player secretly wants to work out what gift would suit you. You do not know that.
 
@@ -90,6 +96,7 @@ export async function aiChat(request: Request, level: Level, deadline: AbortSign
     place: request.place,
     known: request.known,
     hintedThisChat: request.hintedThisChat,
+    warmedUp: request.warmedUp,
     random: Math.random,
   });
 

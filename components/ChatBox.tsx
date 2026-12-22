@@ -49,12 +49,13 @@ export default function ChatBox() {
               ))}
             </div>
           </div>
+          {run.skating && <p className="text-sm text-pine">Skating side by side. It’s easier to talk like this.</p>}
           {chat.playerLine && <p className="mt-1 truncate text-sm text-cocoa-light">You: {chat.playerLine}</p>}
           <p key={`${chat.messagesLeft}-${waiting}`} aria-live="polite" className="pop-in mt-1 min-h-12 text-lg leading-snug">
             {waiting ? (
               <span className="animate-pulse text-cocoa-light">{level.name} is thinking…</span>
             ) : (
-              chat.reply ?? `${level.name} looks up and waves.`
+              chat.reply ?? (run.skating ? `${level.name} glides along beside you.` : level.arrival)
             )}
           </p>
           {chat.foundHint && (

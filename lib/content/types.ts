@@ -53,8 +53,27 @@ export interface Level {
   budget: number;
   /** Multiplies every rise of the Spill meter. */
   spillRate: number;
-  /** Where to find them: one row per day, in slot order. */
-  schedule: Record<TimeSlot, PlaceId>[];
+  /** Multiplies how likely they are to let something slip. */
+  openness: number;
+  /** Locked until this result is earned. Left out for levels that start open. */
+  unlock?: { levelId: string; hearts: number };
+  /** Extra advice before the first day. */
+  tip?: string;
+  /** What they do when you walk up, when handed the box, and when they work it out. */
+  arrival: string;
+  unwrapping: string;
+  spilled: string;
+  /** Where to find them: one row per day, in slot order. Null means out of sight at home. */
+  schedule: Record<TimeSlot, PlaceId | null>[];
+  /** Someone reserved, who warms up when you mention what they always order. */
+  usual?: {
+    order: string;
+    /** Every one of these must be in the message. */
+    mustMention: string[];
+    reply: string;
+    /** Replaces their small talk from then on. */
+    smallTalk: string[];
+  };
   interests: Interest[];
   herrings: Topic[];
   gifts: Gift[];

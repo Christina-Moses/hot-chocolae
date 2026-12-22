@@ -22,6 +22,7 @@ export default function Intro() {
       </div>
       <ul className="mt-4 list-disc space-y-1.5 pl-5">
         <li>Find {level.name} in the village and chat about everyday things. What {level.name} loves will slip out.</li>
+        {level.tip && <li>{level.tip}</li>}
         <li>Don’t ask outright. Every pointed question fills the Spill mug.</li>
         <li>Not every hint is a good idea. Sort them in your journal.</li>
         <li>On Christmas morning, choose one gift from the market. You have {rupees(level.budget)}.</li>

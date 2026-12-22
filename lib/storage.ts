@@ -10,10 +10,16 @@ const saveSchema = z.object({
   muted: z.boolean().default(true),
   /** Never ask the AI. */
   offlineOnly: z.boolean().default(false),
+  /** The Konami code's reward. */
+  marshmallow: z.boolean().default(false),
+  /** Opens every level, for testing. */
+  devUnlock: z.boolean().default(false),
 });
 
 export type Save = z.infer<typeof saveSchema>;
-export const EMPTY_SAVE: Save = { best: {}, eggs: [], muted: true, offlineOnly: false };
+export const EMPTY_SAVE: Save = {
+  best: {}, eggs: [], muted: true, offlineOnly: false, marshmallow: false, devUnlock: false,
+};
 
 export function loadSave(): Save {
   try {

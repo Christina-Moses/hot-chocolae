@@ -32,7 +32,7 @@ export default function Unwrapping() {
         ) : (
           <>
             <div className="wobble mt-6"><PixelIcon name="present" scale={8} /></div>
-            <p className="mt-5 text-lg">{level.name} turns the box over, shakes it, and holds it up to one ear.</p>
+            <p className="mt-5 text-lg">{level.unwrapping}</p>
             {/* The verdict may still be on its way. */}
             <Button autoFocus className="mt-5" aria-disabled={open} onClick={() => setOpen(true)}>
               {open ? "Undoing the ribbon…" : "Go on, open it"}

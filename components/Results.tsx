@@ -1,8 +1,9 @@
 "use client";
 
-import { getLevel } from "@/lib/levels";
+import { EGG_TOTAL, eggsFound } from "@/lib/eggs";
+import { getLevel, LEVELS } from "@/lib/levels";
 import { bestGift, isPerfectGift, makeProfile } from "@/lib/profile";
-import { EGG_TOTAL, useGameStore, type Hint } from "@/lib/store";
+import { useGameStore, type Hint } from "@/lib/store";
 import Button from "./Button";
 import Hearts from "./Hearts";
 import { PixelIcon } from "./PixelArt";
@@ -26,6 +27,9 @@ export default function Results() {
   const given = level.gifts.find((gift) => gift.id === outcome.giftId);
   const perfect = given !== undefined && isPerfectGift(profile, level, given);
   const best = perfect ? given : bestGift(profile, level);
+  const opened = Object.values(LEVELS).some(
+    ({ unlock }) => unlock?.levelId === level.id && outcome.hearts >= unlock.hearts && outcome.previousBest < unlock.hearts,
+  );
   const hintFor = (id: string) => run.hints.find((hint) => hint.id === id);
 
   const list = (title: string, topics: { id: string; label: string }[]) => (
@@ -49,8 +53,15 @@ export default function Results() {
         <div className="mt-3"><Hearts count={outcome.hearts} scale={4} /></div>
         <p className="mt-2 text-center">
           {outcome.hearts > outcome.previousBest ? "A new best!" : `Best so far: ${save.best[level.id]} of 5 hearts`}
-          {" · "}Eggs: {save.eggs.length}/{EGG_TOTAL}
+          {" · "}Eggs: {eggsFound(save).length}/{EGG_TOTAL}
+          {run.eggs.length > 0 && ` (${run.eggs.length} this run)`}
         </p>
+        {opened && (
+          <p role="status" className="pop-in mx-auto mt-3 flex w-fit items-center gap-3 rounded-lg bg-dusk px-4 py-2 font-pixel text-cream">
+            <PixelIcon name="frostedDoor" scale={2} />
+            Somewhere, a frosted door clicks open. Try the title screen.
+          </p>
+        )}
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           {list(`${level.name} was hinting at`, profile.interests)}
           <div className="space-y-4">

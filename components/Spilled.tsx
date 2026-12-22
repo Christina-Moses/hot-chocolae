@@ -17,7 +17,7 @@ export default function Spilled() {
         <SpillMug spill={100} scale={10} />
         <h2 className="mt-6 font-pixel text-4xl text-lantern">You spilled the tea. They know.</h2>
         <p className="mt-3 text-lg">
-          {level.name} is already practising a surprised face. It’s very sweet, and not at all convincing.
+          {level.spilled}
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-2">
           <Button autoFocus onClick={() => startRun(run.levelId)}>Try again</Button>
