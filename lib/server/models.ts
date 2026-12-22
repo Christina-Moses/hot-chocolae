@@ -68,18 +68,27 @@ function gemini(apiKey: string, model: string): Ask {
 }
 
 function groq(apiKey: string, model: string): Ask {
+  // Strict schemas and quick thinking are the best fit, but not every model has them.
+  let strict = true;
+
   return async (prompt, schema, deadline) => {
+    const jsonSchema = z.toJSONSchema(schema);
+    const system = strict
+      ? prompt.system
+      : `${prompt.system}\n\nAnswer with one JSON object that fits this schema:\n${JSON.stringify(jsonSchema)}`;
     const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
       body: JSON.stringify({
         model,
-        response_format: { type: "json_object" },
+        ...(strict
+          ? {
+              response_format: { type: "json_schema", json_schema: { name: "answer", strict: true, schema: jsonSchema } },
+              reasoning_effort: "low",
+            }
+          : { response_format: { type: "json_object" } }),
         messages: [
-          {
-            role: "system",
-            content: `${prompt.system}\n\nAnswer with one JSON object that fits this schema:\n${JSON.stringify(z.toJSONSchema(schema))}`,
-          },
+          { role: "system", content: system },
           ...prompt.turns.map(({ from, text }) => ({
             role: from === "player" ? "user" : "assistant",
             content: text,
@@ -90,21 +99,21 @@ function groq(apiKey: string, model: string): Ask {
     }).catch(() => {
       throw new ModelError("no answer in time", false);
     });
-    if (!response.ok) throw new ModelError(`status ${response.status}`, false);
+    if (response.status === 400 && strict) {
+      strict = false;
+      throw new ModelError("status 400, retrying without a strict schema", true);
+    }
+    if (!response.ok) throw new ModelError(`status ${response.status}`, worthRetrying(response.status));
     const body = await response.json().catch(() => null);
     return body?.choices?.[0]?.message?.content ?? "";
   };
 }
 
-/** Every configured model in the order to try, with how many chances each gets. */
-const models: { name: string; ask: Ask; attempts: number }[] = [];
+/** Every configured model, in the order to try them. */
+const models: { name: string; ask: Ask }[] = [];
 const { GEMINI_API_KEY, GEMINI_MODEL, GROQ_API_KEY, GROQ_MODEL } = process.env;
-if (GEMINI_API_KEY && GEMINI_MODEL) {
-  models.push({ name: "gemini", ask: gemini(GEMINI_API_KEY, GEMINI_MODEL), attempts: 2 });
-}
-if (GROQ_API_KEY && GROQ_MODEL) {
-  models.push({ name: "groq", ask: groq(GROQ_API_KEY, GROQ_MODEL), attempts: 1 });
-}
+if (GROQ_API_KEY && GROQ_MODEL) models.push({ name: "groq", ask: groq(GROQ_API_KEY, GROQ_MODEL) });
+if (GEMINI_API_KEY && GEMINI_MODEL) models.push({ name: "gemini", ask: gemini(GEMINI_API_KEY, GEMINI_MODEL) });
 
 function parse<T>(raw: string, schema: z.ZodType<T>): T | null {
   try {
@@ -120,7 +129,9 @@ export async function askForJson<T>(
   schema: z.ZodType<T>,
   deadline: AbortSignal,
 ): Promise<T | null> {
-  for (const { name, ask, attempts } of models) {
+  for (const [i, { name, ask }] of models.entries()) {
+    // The first choice gets a second chance. A backup gets one, to keep the wait short.
+    const attempts = i === 0 ? 2 : 1;
     for (let attempt = 1; attempt <= attempts && !deadline.aborted; attempt++) {
       let retry = true;
       try {

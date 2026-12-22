@@ -26,7 +26,7 @@ This file is the source of truth for the build. Read it fully before writing cod
 - React overlay on top of the Phaser canvas for all text UI: HUD, dialogue box, journal, market, menus.
 - A small shared store (Zustand) between Phaser and React.
 - Zod to validate every AI response.
-- Gemini through `@google/genai` (model name from env var `GEMINI_MODEL`). Groq as backup through its OpenAI-compatible endpoint (`GROQ_MODEL`).
+- Groq first, through its OpenAI-compatible endpoint (model name from env var `GROQ_MODEL`). Gemini as backup through `@google/genai` (`GEMINI_MODEL`).
 - `localStorage` for best scores, unlocked levels and easter eggs found. No database.
 
 Environment variables: `GEMINI_API_KEY`, `GEMINI_MODEL`, `GROQ_API_KEY`, `GROQ_MODEL`.
@@ -181,7 +181,7 @@ The model returns JSON, validated with Zod:
 Code rules:
 - Spill gained per message: directness 0 → 0, 1 → 4, 2 → 14, 3 → 35. Sécrétte multiplies by 1.5; skating halves it.
 - If the reply contains the name of any market gift, ask again once; if it still does, remove that sentence.
-- Malformed JSON: retry once with Gemini, then try Groq, then use the offline engine.
+- Malformed JSON: retry once with Groq, then try Gemini, then use the offline engine.
 
 ### `POST /api/judge`
 
@@ -206,7 +206,7 @@ The game uses the offline engine automatically when the AI fails, and the HUD sh
 
 1. **Village (walkable):** project structure, palette, fonts, code-drawn sprites, the tile map, movement, camera, collisions, snow, interact prompts and an empty HUD. Deploy to Vercel.
 2. **Full loop offline:** store, days and time slots, target schedule, dialogue box, the offline engine, Spill meter, journal, the market, Christmas morning, unwrapping, results, Play again, best score. **The whole game must be playable offline by the end of this phase.**
-3. **AI:** `/api/chat` and `/api/judge` with Gemini, the Groq fallback, Zod validation, the gift-name guard and the retries.
+3. **AI:** `/api/chat` and `/api/judge` with Groq, the Gemini fallback, Zod validation, the gift-name guard and the retries.
 4. **Secret level and eggs:** Sécrétte, the level lock and unlock, all 7 eggs, the Konami code, and the eggs counter.
 5. **Polish:** title screen, transitions, time-of-day tint, sounds, mobile controls, How to play, loading states ("Mistelle is typing…").
 6. **Optional:** Noëlle as level 2.

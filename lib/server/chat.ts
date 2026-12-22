@@ -15,8 +15,12 @@ const CLUE_MAX = 160;
 
 function systemPrompt(request: Request, level: Level, profile: Profile, plan: ReplyPlan): string {
   const place = PLACES.find((p) => p.id === request.place)?.name ?? "the village";
-  const { volunteer } = plan;
-  const describe = (topic: Topic) => `- ${topic.id}: ${topic.label}. You might say: "${topic.lines[0]}" The note could be: "${topic.clue}"`;
+  const { volunteer, raised } = plan;
+  // Examples only for what may come up now. Free tiers count every word of the prompt.
+  const describe = (topic: Topic) =>
+    topic === volunteer || raised.includes(topic)
+      ? `- ${topic.id}: ${topic.label}. You might say: "${topic.lines[0]}" The note could be: "${topic.clue}"`
+      : `- ${topic.id}: ${topic.label}`;
   const told = [...profile.interests, ...profile.herrings].filter((topic) => request.known.includes(topic.id));
 
   return `You are ${level.name}, ${level.relation} of the player, in a cozy Christmas village game.
@@ -55,7 +59,7 @@ RULES
 ANSWER AS JSON
 - reply: what you say.
 - directness: score the PLAYER's latest message. 0 is normal chat: everyday questions like "how was your day?", compliments, and casual questions about a hobby or object like "do you know anything about plants?". 1 is an indirect or hypothetical probe ("if you were stranded on an island..."). 2 is a pointed question about your tastes ("what is your favourite thing?", "do you like books?"). 3 is asking outright about gifts, wishes or Christmas presents.
-- clue: null unless the reply reveals something from the lists. Then interestId is its id, isHerring is true if it came from the second list, and text is one short journal note by the player about what they noticed (at most 20 words, about ${level.name} in the third person). The note describes the moment, like the examples above. It does not name the hobby or explain what it means.
+- clue: null unless the reply reveals something from the lists. Then interestId is its id, isHerring is true if it came from the second list, and text is one short journal note by the player about what they noticed (at most 20 words, about ${level.name} in the third person). The note describes the moment, like "Flour on her sleeve at two in the afternoon." It does not name the hobby or explain what it means.
 - mood: "suspicious" if directness is 3, otherwise "happy" or "neutral".`;
 }
 
