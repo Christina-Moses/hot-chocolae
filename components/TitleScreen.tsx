@@ -16,6 +16,7 @@ import { PixelIcon, Portrait } from "./PixelArt";
 export default function TitleScreen() {
   const save = useGameStore((state) => state.save);
   const startRun = useGameStore((state) => state.startRun);
+  const openReading = useGameStore((state) => state.openReading);
   const openStory = useGameStore((state) => state.openStory);
   const [helpOpen, setHelpOpen] = useState(false);
   const [eggsOpen, setEggsOpen] = useState(false);
@@ -64,7 +65,13 @@ export default function TitleScreen() {
         </ul>
         <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-3">
           <Button tone="dusk" onClick={() => setHelpOpen(true)}>How to play</Button>
-          <Button tone="dusk" onClick={openStory}>Christmas Eve story</Button>
+          <Button tone="dusk" onClick={openStory}>The Reason for Christmas: He really loves me...</Button>
+          {save.storySeen && (
+            <Button tone="dusk" className="flex items-center gap-2" onClick={openReading}>
+              <PixelIcon name="openBook" scale={2} />
+              Read it as Written: Luke 2
+            </Button>
+          )}
           <MuteButton />
           <Button tone="dusk" className="text-lantern!" onClick={() => setEggsOpen(true)}>
             Eggs: <span className="font-digits font-bold">{eggsFound(save).length}/{EGG_TOTAL}</span>

@@ -12,6 +12,7 @@ import InteractPrompt from "./InteractPrompt";
 import Prologue from "./Prologue";
 import Journal from "./Journal";
 import Logo from "./Logo";
+import LukeReader from "./LukeReader";
 import Market from "./Market";
 import Menu from "./Menu";
 import Results from "./Results";
@@ -33,7 +34,8 @@ const PANELS = {
   market: <Market />,
   menu: <Menu />,
   gathering: <Gathering />,
-  story: null, // drawn over every screen, below
+  story: null, // these two are drawn over every screen, below
+  reading: null,
 };
 
 function Village() {
@@ -89,6 +91,8 @@ export default function Game() {
   const ready = useGameStore((state) => state.ready);
   const loadSaved = useGameStore((state) => state.loadSaved);
   const telling = useGameStore((state) => state.panel === "story");
+  const reading = useGameStore((state) => state.panel === "reading");
+  const closePanel = useGameStore((state) => state.closePanel);
 
   useEffect(loadSaved, [loadSaved]);
 
@@ -97,8 +101,9 @@ export default function Game() {
       <VillageCanvas />
       {ready ? (
         <>
-          <Screens inert={telling} />
+          <Screens inert={telling || reading} />
           {telling && <EveStory />}
+          {reading && <LukeReader onClose={closePanel} />}
           <Toast />
         </>
       ) : (

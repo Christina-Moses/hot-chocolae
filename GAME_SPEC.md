@@ -116,6 +116,10 @@ Every turn offers three written replies, in a random order. This is the main way
 
 At most one real hint per chat comes from the natural replies.
 
+### The Christmas Eve story
+
+Told on the last evening, and from the title screen ("The Reason for Christmas: He really loves me..."). Luke 2 panels, then "Why did Jesus come?", then a card asking "Do you know God loves you?" with "Read it as Written: Luke 2" (an in-game open book, no external links) and "Continue". Everything can be skipped and nothing is scored. Once the story has been read to the end, the book also appears on the title screen. Scripture is KJV and is never reworded.
+
 ---
 
 ## Setting

@@ -12,13 +12,15 @@ const saveSchema = z.object({
   offlineOnly: z.boolean().default(false),
   /** The Cocoa Code's reward. */
   marshmallow: z.boolean().default(false),
+  /** The Christmas Eve story has been read to the end once. */
+  storySeen: z.boolean().default(false),
   /** Opens every level, for testing. */
   devUnlock: z.boolean().default(false),
 });
 
 export type Save = z.infer<typeof saveSchema>;
 export const EMPTY_SAVE: Save = {
-  best: {}, eggs: [], muted: true, offlineOnly: false, marshmallow: false, devUnlock: false,
+  best: {}, eggs: [], muted: true, offlineOnly: false, marshmallow: false, storySeen: false, devUnlock: false,
 };
 
 export function loadSave(): Save {

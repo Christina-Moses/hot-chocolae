@@ -49,3 +49,49 @@ export const STORY_PANELS: StoryPanel[] = [
     text: "The very first Christmas gift wasn’t wrapped in paper. It was given in love, to everyone.",
   },
 ];
+
+export const REASON_TITLE = "Why did Jesus come?";
+
+export interface ReasonPanel {
+  scene: StoryScene;
+  text: string;
+  scripture?: { text: string; verse: string };
+}
+
+export const REASON_PANELS: ReasonPanel[] = [
+  {
+    scene: "dawn",
+    text: "From the beginning, God made us to know Him and be loved by Him. But all of us have gone our own way.",
+    scripture: { text: "For all have sinned, and come short of the glory of God;", verse: "Romans 3:23, KJV" },
+  },
+  {
+    scene: "apart",
+    text: "Sin separates us from God, and it’s a debt we could never pay ourselves.",
+  },
+  {
+    scene: "cross",
+    text: "So God came to us in Jesus. The baby in the manger grew up, lived the life we couldn’t, and gave His life on the cross in our place.",
+    scripture: {
+      text: "But God commendeth his love toward us, in that, while we were yet sinners, Christ died for us.",
+      verse: "Romans 5:8, KJV",
+    },
+  },
+  {
+    scene: "risen",
+    text: "Three days later Jesus rose again, so that everyone who trusts in Jesus can be forgiven and brought back to God.",
+    scripture: {
+      text: "And all things are of God, who hath reconciled us to himself by Jesus Christ…",
+      verse: "2 Corinthians 5:18, KJV",
+    },
+  },
+  {
+    scene: "gift",
+    text: "Jesus is the greatest gift of all.",
+    scripture: {
+      text: "For the wages of sin is death; but the gift of God is eternal life through Jesus Christ our Lord.",
+      verse: "Romans 6:23, KJV",
+    },
+  },
+];
+
+export const REASON_QUESTION = "Do you know God loves you?";

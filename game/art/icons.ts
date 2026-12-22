@@ -82,6 +82,17 @@ export const ICONS = {
     "nee......",
     "nn.......",
   ],
+  openBook: [
+    ".eee...eee.",
+    "eeeee.eeeee",
+    "eEEEeleEEEe",
+    "eeeeeleeeee",
+    "eEEEeleEEEe",
+    "eeeeeleeeee",
+    "eEEEeleEEEe",
+    "ceeeeleeeec",
+    "cccc.l.cccc",
+  ],
   coin: [
     "...lll...",
     ".llyyyll.",

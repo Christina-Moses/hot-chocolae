@@ -22,7 +22,7 @@ const TYPING_MS = 700;
 export const TARGET_ID = "target";
 
 export type Screen = "title" | "village" | "spilled" | "unwrapping" | "results";
-export type Panel = "prologue" | "chat" | "villager" | "journal" | "market" | "gathering" | "story" | "menu";
+export type Panel = "prologue" | "chat" | "villager" | "journal" | "market" | "gathering" | "story" | "reading" | "menu";
 export type Mark = "real" | "herring";
 
 /** What the player could interact with right now. */
@@ -161,6 +161,8 @@ interface GameState {
   giveGift: (giftId: string, note: string) => Promise<void>;
   showResults: () => void;
   openStory: () => void;
+  openReading: () => void;
+  markStorySeen: () => void;
   toggleMute: () => void;
   toggleOfflineOnly: () => void;
   toggleMarshmallow: () => void;
@@ -543,6 +545,14 @@ export const useGameStore = create<GameState>()((set, get) => ({
 
   // Opens over the village or the title screen. closePanel returns to either.
   openStory: () => set({ panel: "story" }),
+  openReading: () => set({ panel: "reading" }),
+
+  markStorySeen: () => {
+    if (get().save.storySeen) return;
+    const save = { ...get().save, storySeen: true };
+    writeSave(save);
+    set({ save });
+  },
 
   toggleOfflineOnly: () => {
     const save = { ...get().save, offlineOnly: !get().save.offlineOnly };

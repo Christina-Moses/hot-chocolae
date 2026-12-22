@@ -4,7 +4,9 @@ import { ditherAt, Grid } from "./grid";
 export const STORY_W = 160;
 export const STORY_H = 90;
 
-export type StoryScene = "star" | "stable" | "shepherds" | "angel" | "host" | "manger" | "pondering";
+export type StoryScene =
+  | "star" | "stable" | "shepherds" | "angel" | "host" | "manger" | "pondering"
+  | "dawn" | "apart" | "cross" | "risen" | "gift";
 
 // ---------------------------------------------------------------- backdrop
 
@@ -73,32 +75,38 @@ const SHEPHERDS: Robe[] = [
   { robe: "g", shade: "D", veil: "r", skin: "3" },
 ];
 
-/** A robed figure, 17 wide. `turn` is the way they look: -1 left, 1 right. */
+/** A robed figure, 23 wide. `turn` is the way they look: -1 left, 1 right. */
 function figure(look: Robe, turn: -1 | 1, kneeling = false): Grid {
-  const h = kneeling ? 19 : 25;
-  const g = new Grid(17, h);
-  const cx = 8;
+  const h = kneeling ? 27 : 34;
+  const g = new Grid(23, h);
+  const cx = 11;
   const base = h - 2;
-  const shoulder = 9;
+  const shoulder = 13;
   for (let y = shoulder; y <= base; y++) {
     const t = (y - shoulder) / (base - shoulder);
-    const half = kneeling ? 3 + Math.round(t * 3) : 3 + Math.round(t * 2);
+    const half = kneeling ? 4 + Math.round(t * 4) : 4 + Math.round(t * 3);
     // Kneeling robes trail out behind.
     const back = kneeling ? Math.round(t * t * 2) : 0;
     for (let x = -half - (turn > 0 ? back : 0); x <= half + (turn < 0 ? back : 0); x++) {
-      g.px(cx + x, y, x * turn < -1 ? look.shade : look.robe);
+      const fold = y > shoulder + 7 && (x * turn === 1 || x * turn === 4);
+      g.px(cx + x, y, x * turn < -2 || fold ? look.shade : look.robe);
     }
   }
-  // Veil and face.
-  g.rect(cx - 2, 1, 5, 1, look.veil).rect(cx - 3, 2, 7, 7, look.veil);
-  g.rect(cx - 2 + turn, 4, 5, 4, look.skin).rect(cx - 2 + turn, 3, 5, 1, look.veil);
-  g.px(cx - 1 + turn, 5, "n").px(cx + 1 + turn, 5, "n");
-  if (look.beard) g.rect(cx - 2 + turn, 7, 5, 2, look.beard);
-  // Hands together in front.
-  g.rect(cx + turn * 3 - 1, 12, 3, 2, look.skin);
+  // The veil falls to the shoulders around the face.
+  g.rect(cx - 3, 1, 7, 1, look.veil).rect(cx - 4, 2, 9, 11, look.veil).rect(cx - 5, 5, 11, 7, look.veil);
+  const face = cx + turn;
+  g.rect(face - 3, 5, 7, 7, look.skin).rect(face - 3, 4, 7, 1, look.veil);
+  g.rect(face - 2, 7, 1, 2, "n").rect(face + 2, 7, 1, 2, "n");
+  if (look.beard) {
+    g.rect(face - 3, 10, 7, 3, look.beard).rect(face - 1, 10, 3, 1, look.skin).rect(face - 2, 13, 5, 1, look.beard);
+  } else {
+    g.rect(face, 10, 1, 1, "l");
+  }
+  // A sleeve, with hands together in front.
+  g.rect(cx + turn * 3 - 2, 17, 5, 3, look.shade).rect(cx + turn * 6 - 1, 16, 3, 3, look.skin);
   if (look.staff) {
-    const x = cx + turn * 6;
-    g.rect(x, 3, 1, base - 2, "l").px(x - turn, 2, "l").px(x - turn * 2, 3, "l");
+    const x = cx + turn * 9;
+    g.rect(x, 4, 1, base - 3, "l").px(x - turn, 3, "l").px(x - turn * 2, 3, "l").px(x - turn * 3, 4, "l");
   }
   return g.outline();
 }
@@ -133,57 +141,64 @@ function angel(small = false): Grid {
       "...sseeE...",
     ]);
   }
-  const g = new Grid(45, 42);
-  const cx = 22;
+  const g = new Grid(57, 52);
+  const cx = 28;
   // Feathered wings, one side mirrored.
-  for (let i = 0; i < 17; i++) {
-    const top = 14 - Math.round(Math.sin((i / 16) * 2.4) * 10);
-    const bottom = 27 - Math.round((i * i) / 22);
+  for (let i = 0; i < 22; i++) {
+    const top = 17 - Math.round(Math.sin((i / 21) * 2.4) * 13);
+    const bottom = 34 - Math.round((i * i) / 27);
     for (let y = top; y <= bottom; y++) {
-      const ink = y === top ? "s" : (y + i) % 5 === 0 ? "w" : i > 12 ? "I" : "s";
-      g.px(cx - 4 - i, y, ink).px(cx + 4 + i, y, ink);
+      const ink = y === top ? "s" : (y + i) % 5 === 0 ? "w" : i > 16 ? "I" : "s";
+      g.px(cx - 5 - i, y, ink).px(cx + 5 + i, y, ink);
     }
   }
   // Robe.
-  for (let y = 14; y < 41; y++) {
-    const half = 4 + Math.round((y - 14) / 5);
+  for (let y = 17; y < 51; y++) {
+    const half = 5 + Math.round((y - 17) / 5);
     for (let x = -half; x <= half; x++) {
-      const fold = (x + 20) % 4 === 0 && y > 20;
-      g.px(cx + x, y, fold ? "E" : x > half - 2 ? "E" : "e");
+      const fold = (x + 20) % 4 === 0 && y > 26;
+      g.px(cx + x, y, fold || x > half - 2 ? "E" : "e");
     }
   }
-  g.rect(cx - 4, 21, 9, 1, "y");
+  g.rect(cx - 5, 26, 11, 2, "y");
   // Open arms.
-  for (let i = 0; i < 8; i++) {
-    g.rect(cx - 5 - i, 16 + Math.floor(i / 3), 1, 4, "e").rect(cx + 5 + i, 16 + Math.floor(i / 3), 1, 4, "e");
+  for (let i = 0; i < 10; i++) {
+    const y = 19 + Math.floor(i / 3);
+    g.rect(cx - 6 - i, y, 1, 5, "e").rect(cx + 6 + i, y, 1, 5, "e").px(cx - 6 - i, y + 4, "E").px(cx + 6 + i, y + 4, "E");
   }
-  g.rect(cx - 14, 18, 2, 3, "2").rect(cx + 13, 18, 2, 3, "2");
-  // Head and hair.
-  g.rect(cx - 3, 5, 7, 8, "c").rect(cx - 2, 4, 5, 1, "c").rect(cx - 2, 7, 5, 6, "2");
-  g.px(cx - 1, 9, "n").px(cx + 1, 9, "n").px(cx, 11, "3");
+  g.rect(cx - 18, 22, 3, 4, "2").rect(cx + 16, 22, 3, 4, "2");
+  // Hair, then a gentle face.
+  g.rect(cx - 3, 5, 7, 1, "c").rect(cx - 4, 6, 9, 11, "c").rect(cx - 5, 8, 11, 8, "c").rect(cx - 3, 9, 7, 8, "2");
+  g.rect(cx - 2, 11, 1, 2, "n").rect(cx + 2, 11, 1, 2, "n").rect(cx - 1, 15, 3, 1, "l");
   // Halo.
-  g.rect(cx - 3, 0, 7, 1, "O").px(cx - 4, 1, "O").px(cx + 4, 1, "O").rect(cx - 3, 2, 7, 1, "O");
+  g.rect(cx - 5, 0, 11, 1, "O").px(cx - 6, 1, "O").px(cx + 6, 1, "O").rect(cx - 5, 2, 11, 1, "O");
   return g;
 }
 
 /** The manger, with the baby wrapped and asleep on the straw. */
 const cradle = Grid.from([
-  "......yyyyyyy......",
-  "....yy.......yy....",
-  "...................",
-  ".......ssss........",
-  "......s2222ss......",
-  "..y..ss2n2nsssss.y.",
-  ".yyyyss2222swsswsyy",
-  "yyOyywssssswssswyyO",
-  "nccllllllllllllllcn",
-  ".ncclllllllllllccn.",
-  ".nCccccccccccccCCn.",
-  "..nCCCCCCCCCCCCCn..",
-  "...nln.......nln...",
-  "..nln.........nln..",
-  ".nln...........nln.",
-  ".nn.............nn.",
+  ".......yyyyyyyyy...........",
+  ".....yy.........yy.........",
+  "....y.............y........",
+  "........sssssss............",
+  ".......sssssssss...........",
+  ".......ss22222ss...........",
+  "......ss2222222sssssss.....",
+  "......s2nn222nn2sssswsss...",
+  "..y...s222222222wsswsssws.y",
+  ".yyO..ss22lll22sswsssswsssy",
+  "yyyyy..ss22222sswssswssssyO",
+  "OyyyOyyssssssswssswsssssyyy",
+  "yyOyyyOyyysssssssssyyyOyyOy",
+  "nnccllllllllllllllllllllcnn",
+  ".nccllllllllllllllllllllcn.",
+  ".nCcccccccccccccccccccccCn.",
+  "..nCClllllllllllllllllCCn..",
+  "...nCCCCCCCCCCCCCCCCCCCn...",
+  "....nlln...........nlln....",
+  "...nlln.............nlln...",
+  "..nlln...............nlln..",
+  "..nnn.................nnn..",
 ]);
 
 const ox = Grid.from([
@@ -236,18 +251,24 @@ function stableScene(): Grid {
       g.px(80 + x, y, y > 44 ? "C" : straw === 0 ? "c" : straw === 3 ? "y" : "l");
     }
   }
-  // Tiny figures around a tiny manger.
+  // Small figures around a small manger.
   g.draw(
     Grid.from([
-      "...mm........EE...",
-      "..m22m......E22E..",
-      "..mmmm......lCCl..",
-      ".DDDDD..ss..lllll.",
-      ".DDDDD.yssy.lllll.",
-      "DDDDDDDcccclllllll",
-      "dDDDDD.c..c.lllllc",
+      "....mmm...............EEE...",
+      "...mmmmm.............EEEEE..",
+      "...m222m.............E222E..",
+      "...m2n2m.............En2nE..",
+      "...m222m.............ECCCE..",
+      "...mmmmm....ssss.....lCCCl..",
+      "..DDDDDDD..s2222s...lllllll.",
+      "..DDDDD22..s2n2nsss.22lllll.",
+      ".DDDDDDDD.yys22ssssyyllllll.",
+      ".DDdDDDDD.OyyssssyyOllllcll.",
+      "DDDdDDDDD.nccccccccnllllcll.",
+      "DDDdDDDDDD.ncccccccnllllclll",
+      "DDDdDDDDDD..c.....c.llllclll",
     ]),
-    71, 70,
+    66, 65,
   );
   return g;
 }
@@ -267,9 +288,9 @@ function shepherdsScene(): Grid {
   brightStar(g, 128, 16, 5);
   field(g);
   glow(g, 78, 79, [[32, "p"], [19, "l"], [11, "O"]]);
-  g.draw(figure(SHEPHERDS[0], 1), 38, 55);
-  g.draw(figure(SHEPHERDS[1], -1, true), 95, 66);
-  g.draw(figure(SHEPHERDS[2], -1), 114, 56);
+  g.draw(figure(SHEPHERDS[0], 1), 32, 48);
+  g.draw(figure(SHEPHERDS[1], -1, true), 90, 59);
+  g.draw(figure(SHEPHERDS[2], -1), 113, 48);
   // Campfire.
   g.stamp(
     ["...O....", "..Oy.O..", "..OyyO..", ".OyeyyO.", ".OyeeyO.", ".cOyyOc.", "ccllcccc", "C.cccc.C"],
@@ -288,16 +309,16 @@ function angelScene(withHost: boolean): Grid {
     ? [[88, "D"], [62, "g"], [44, "m"], [30, "y"], [20, "e"]]
     : [[60, "D"], [42, "g"], [31, "y"], [22, "e"]]);
   if (withHost) {
-    for (const [x, y] of [[8, 14], [30, 4], [36, 25], [112, 25], [119, 4], [141, 14], [15, 36], [134, 36]]) {
+    for (const [x, y] of [[8, 14], [28, 3], [34, 30], [114, 30], [121, 3], [141, 14], [15, 38], [134, 38]]) {
       glow(g, x + 5, y + 6, [[10, "y"]]);
       g.draw(angel(true), x, y);
     }
   }
-  g.draw(angel(), 58, 8);
-  g.draw(figure(SHEPHERDS[1], 1, true), 24, 67);
-  g.draw(figure(SHEPHERDS[0], 1, true), 42, 70);
-  g.draw(figure(SHEPHERDS[2], -1, true), 104, 69);
-  g.draw(sheep, 4, 76).draw(sheep.flipX(), 126, 75).draw(sheep.flipX(), 144, 70);
+  g.draw(angel(), 52, 3);
+  g.draw(figure(SHEPHERDS[1], 1, true), 16, 61);
+  g.draw(figure(SHEPHERDS[0], 1, true), 40, 63);
+  g.draw(figure(SHEPHERDS[2], -1, true), 104, 62);
+  g.draw(sheep, 2, 79).draw(sheep.flipX(), 126, 75).draw(sheep.flipX(), 144, 70);
   return g;
 }
 
@@ -326,16 +347,84 @@ function mangerScene(withShepherds: boolean): Grid {
   g.rect(64, 28, 32, 2, "l");
   // Rafters.
   g.rect(0, 0, STORY_W, 4, "c").rect(0, 4, STORY_W, 1, "n");
-  g.draw(ox.flipX(), 0, 58);
-  g.draw(figure(MARY, 1, true), 50, 64);
-  g.draw(figure(JOSEPH, -1), withShepherds ? 91 : 96, 57);
-  g.draw(cradle, 70, 68);
+  g.draw(ox.flipX(), 0, 56);
+  g.draw(figure(MARY, 1, true), 44, 59);
+  g.draw(figure(JOSEPH, -1), 95, 49);
+  g.draw(cradle, 67, 66);
   if (withShepherds) {
-    g.draw(figure(SHEPHERDS[0], -1), 137, 57);
-    g.draw(figure(SHEPHERDS[1], -1, true), 112, 67);
-    g.draw(figure(SHEPHERDS[2], 1, true), 27, 68);
+    g.draw(figure(SHEPHERDS[0], -1), 137, 50);
+    g.draw(figure(SHEPHERDS[1], -1, true), 116, 60);
+    g.draw(figure(SHEPHERDS[2], 1, true), 20, 61);
   }
-  g.draw(sheep, withShepherds ? 125 : 124, 79);
+  if (!withShepherds) g.draw(sheep, 124, 79);
+  return g;
+}
+
+/** Morning light over quiet hills, for the beginning. */
+function dawn(): Grid {
+  const g = nightSky();
+  glow(g, 80, 66, [[96, "D"], [72, "g"], [50, "m"], [34, "y"], [20, "e"]]);
+  hill(g, (x) => 68 + 5 * Math.sin(x / 22), "D", "g");
+  hill(g, (x) => 78 + 3 * Math.sin(x / 15 + 2), "P", "p");
+  return g;
+}
+
+/** One small figure, with a wide gap before the light. */
+function apartScene(): Grid {
+  const g = nightSky();
+  glow(g, 150, 40, [[60, "D"], [40, "g"], [26, "y"], [14, "e"]]);
+  for (let x = 0; x < STORY_W; x++) {
+    const near = x < 58 - Math.abs(x % 5 - 2);
+    const far = x > 112 + Math.abs(x % 5 - 2);
+    if (near || far) g.rect(x, 66, 1, 24, near ? "C" : "c").rect(x, 66, 1, 2, near ? "c" : "l");
+  }
+  for (const [side, top] of [[57, 68], [112, 68]]) for (let y = top; y < 90; y++) g.px(side, y, "n");
+  g.draw(figure({ robe: "D", shade: "d", veil: "g", skin: "2" }, 1), 24, 33);
+  return g;
+}
+
+/** The empty cross on its hill. */
+function crossScene(): Grid {
+  const g = nightSky();
+  glow(g, 80, 38, [[80, "D"], [56, "g"], [38, "O"], [26, "y"], [15, "e"]]);
+  hill(g, (x) => 86 - 22 * Math.exp(-(((x - 80) / 38) ** 2)), "n", "c");
+  g.rect(77, 14, 6, 54, "C").rect(77, 14, 2, 54, "c").rect(61, 26, 38, 6, "C").rect(61, 26, 38, 2, "c");
+  return g;
+}
+
+/** The stone rolled away, and light coming out. */
+function risenScene(): Grid {
+  const g = dawn();
+  for (let y = 26; y < 84; y++) {
+    const half = Math.round(48 * Math.sqrt(1 - ((84 - y) / 60) ** 2));
+    for (let x = -half; x <= half; x++) {
+      const edge = Math.abs(x) > half - 2 || y < 28;
+      g.px(70 + x, y, edge ? "m" : (x * 7 + y * 5) % 23 === 0 ? "d" : (x * 3 + y * 11) % 31 === 0 ? "g" : "D");
+    }
+  }
+  for (let y = 46; y < 84; y++) {
+    const half = Math.round(16 * Math.sqrt(Math.max(0, 1 - Math.max(0, (62 - y) / 17) ** 2)));
+    g.rect(66 - half, y, half * 2 + 1, 1, "O");
+    if (half > 3) g.rect(68 - half, y, half * 2 - 3, 1, "y");
+    if (half > 7) g.rect(71 - half, y, half * 2 - 9, 1, "e");
+  }
+  for (let y = -17; y <= 17; y++) {
+    const half = Math.round(Math.sqrt(17 * 17 - y * y));
+    for (let x = -half; x <= half; x++) {
+      g.px(108 + x, 67 + y, Math.hypot(x, y) > 15 ? "n" : Math.hypot(x + 4, y + 4) < 9 ? "m" : "g");
+    }
+  }
+  g.rect(0, 84, STORY_W, 6, "P").rect(0, 84, STORY_W, 1, "p");
+  return g;
+}
+
+/** Just the baby, in the light. */
+function giftScene(): Grid {
+  const g = nightSky();
+  glow(g, 80, 66, [[80, "c"], [58, "l"], [40, "O"], [28, "y"]]);
+  g.rect(0, 84, STORY_W, 6, "C").rect(0, 84, STORY_W, 1, "c");
+  brightStar(g, 80, 14, 7);
+  g.draw(cradle, 67, 63);
   return g;
 }
 
@@ -347,6 +436,11 @@ const SCENES: Record<StoryScene, () => Grid> = {
   host: () => angelScene(true),
   manger: () => mangerScene(true),
   pondering: () => mangerScene(false),
+  dawn,
+  apart: apartScene,
+  cross: crossScene,
+  risen: risenScene,
+  gift: giftScene,
 };
 
 export const drawStoryScene = (scene: StoryScene): Grid => SCENES[scene]();
