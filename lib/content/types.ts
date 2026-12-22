@@ -13,6 +13,8 @@ export interface Topic {
   keywords: string[];
   /** The player's way into this, which must not sound like fishing. */
   ask: string;
+  /** How a villager would let it slip. Any of them may say it. */
+  gossip: string;
   /** Written replies, in character. The first answers `follow`, or `ask` for a herring. */
   lines: string[];
   /** Said while unwrapping a gift that matches this. */
@@ -22,8 +24,6 @@ export interface Topic {
 export interface Interest extends Topic {
   /** What somebody watching would notice. The snowman says these. */
   clue: string;
-  /** How a villager would let it slip. Any of them may say it. */
-  gossip: string;
   /** Their answer to `ask`: a teaser that leaves something to pick up on. */
   opening: string;
   /** The question that picks up on it. */

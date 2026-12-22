@@ -210,6 +210,7 @@ export const SECRETTE: Level = {
     {
       id: "planner", label: "already owns a nice planner",
       keywords: ["planner", "diary", "calendar", "schedule", "organised", "plan", "appointment", "week"],
+      gossip: "She’s got every hour written down in that planner. It has a ribbon! She let me look at the ribbon.",
       ask: "Is it a busy week for you?",
       lines: [
         "I will check. My planner has a ribbon. Today is where the ribbon is. It is on its third year, and I am devoted to it.",
@@ -222,6 +223,7 @@ export const SECRETTE: Level = {
     {
       id: "clutter", label: "dislikes clutter on her desk",
       keywords: ["desk", "clutter", "tidy", "mess", "messy", "office", "ornament", "decoration", "work", "settling"],
+      gossip: "Somebody left a china robin on her desk. She gave it back within the hour. Kindly. But within the hour.",
       ask: "How are you settling in at your desk?",
       lines: [
         "There is a lamp on it. We are happy. Somebody left a small ornament there on Monday, so I moved it to somebody else’s desk.",
@@ -234,6 +236,7 @@ export const SECRETTE: Level = {
     {
       id: "alcohol", label: "doesn’t drink alcohol",
       keywords: ["wine", "alcohol", "beer", "cider", "pub", "party", "drunk", "mulled", "bar"],
+      gossip: "Everyone had mulled wine at the lantern party. She had water. Held it like it was the best cup in the room.",
       ask: "Did you try the mulled wine at the office party?",
       lines: [
         "I was handed one. I handed it to the next person. It is still travelling, I believe.",
@@ -246,6 +249,7 @@ export const SECRETTE: Level = {
     {
       id: "earmuffs", label: "already has very good earmuffs",
       keywords: ["earmuff", "ears", "noise", "loud", "noisy", "quiet", "silence"],
+      gossip: "I called her name three times! She had those earmuffs on. Said they were the best thing she’d ever bought.",
       ask: "It’s noisy out today, isn’t it?",
       lines: [
         "Is it? I have the good earmuffs. They shut out nearly everything. You got through.",
@@ -258,6 +262,7 @@ export const SECRETTE: Level = {
     {
       id: "cute", label: "is not a “cute stuff” person",
       keywords: ["cute", "adorable", "fluffy", "teddy", "plush", "kitten", "puppy", "puppies", "sweet", "bear"],
+      gossip: "I showed her a drawing of a bunny in a hat. She looked at it for a long time. Then she said, “Why?”",
       ask: "Did you see the little bears on the toy stall?",
       lines: [
         "They looked at me. I looked at them. I don’t dislike small round things with faces. I just don’t know what they want.",

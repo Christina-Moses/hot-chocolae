@@ -54,6 +54,8 @@ export interface Villager extends Spot {
   sighting: string;
   awayLine: string;
   christmasLine: string;
+  /** Different greetings, so they don't say the same thing every time. */
+  lines: string[];
   texture: string;
   /** Where they may stroll. Kept clear of the spots that other things need. */
   roam?: Rect;
@@ -190,7 +192,13 @@ export const VILLAGERS: Villager[] = [
     sighting: "Looking for {name}? Saw her {place}, not five minutes ago.",
     awayLine: "{name}? Home by now. Goes in at dusk and draws the curtains.",
     christmasLine: "Merry Christmas! Market’s open. Follow your nose, then your heart.",
-    line: "Mind the ice, love. And save room for a cinnamon bun.",
+    line: "",
+    lines: [
+      "Mind the ice, love. And save room for a cinnamon bun.",
+      "Forty years of baking, and I still burn my thumb every morning.",
+      "Smell that? That’s the second batch. The first one was for me.",
+      "Snow’s good for dough. Makes it think.",
+    ],
     x: 200, y: 166, arrowX: 200, arrowY: 146,
     roam: { x: 184, y: 146, w: 32, h: 36 },
   },
@@ -199,7 +207,13 @@ export const VILLAGERS: Villager[] = [
     sighting: "{name}’s {place}! I waved and she waved back with BOTH hands!",
     awayLine: "{name}’s gone home! I said goodnight and she said, “Goodnight, Philip.” That’s not even my name!",
     christmasLine: "It’s CHRISTMAS! Go go go! The market’s got everything!",
-    line: "This sled is the fastest in the whole village. Probably the world.",
+    line: "",
+    lines: [
+      "This sled is the fastest in the whole village. Probably the world.",
+      "I’m not allowed on the pond with the sled any more. Ask me why!",
+      "The snowman winked at me. Nobody believes me!",
+      "I’ve eaten nine snowflakes today. The big ones are best.",
+    ],
     x: 280, y: 174, arrowX: 280, arrowY: 156,
     roam: { x: 274, y: 150, w: 10, h: 42 },
   },
@@ -208,7 +222,13 @@ export const VILLAGERS: Villager[] = [
     sighting: "{name} went by just now. She’s {place}, if you’re after her.",
     awayLine: "You’ve missed {name}. Home at six, every evening. I set my clock by her.",
     christmasLine: "Merry Christmas. Last delivery of the year is yours to make. Try the market.",
-    line: "Forty-one parcels today, and every one of them rattles.",
+    line: "",
+    lines: [
+      "Forty-one parcels today, and every one of them rattles.",
+      "Somebody addressed a letter to “The Moon”. I’m working on it.",
+      "I never shake the parcels. I do listen to them.",
+      "My bag’s heavier than I am this week.",
+    ],
     x: 128, y: 200, arrowX: 128, arrowY: 180,
     roam: { x: 128, y: 198, w: 34, h: 18 },
   },

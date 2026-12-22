@@ -225,6 +225,7 @@ export const MISTELLE: Level = {
     {
       id: "cameraStrap", label: "already owns a fancy camera strap",
       keywords: ["strap", "camera", "photo", "photograph", "leather", "bag"],
+      gossip: "Have you seen that camera strap of hers? Hand-stitched! She showed it to me twice. In one morning!",
       ask: "That’s a smart strap you’re wearing. Where’s it from?",
       lines: [
         "Isn’t it?! Hand-stitched leather, from my cousin! It’s fancier than everything else I own put together!",
@@ -237,6 +238,7 @@ export const MISTELLE: Level = {
     {
       id: "candles", label: "hates scented candles",
       keywords: ["candle", "scent", "scented", "smell", "perfume", "vanilla", "lavender"],
+      gossip: "She held her breath the whole way past Granny Nutmeg’s candles! Came out the other side bright purple.",
       ask: "Do you smell that? Somebody must have a candle going.",
       lines: [
         "Is THAT what it is?! It’s that “Winter Cabin” one! I’ve been sneezing for an HOUR!",
@@ -249,6 +251,7 @@ export const MISTELLE: Level = {
     {
       id: "mugs", label: "got a whole mug collection last year",
       keywords: ["mug", "cup", "teacup", "shelf", "kitchen", "collection", "breakfast"],
+      gossip: "I helped her carry a shelf home. It was for the mugs. The OTHER shelf was full of mugs, too!",
       ask: "Which cup got breakfast duty this morning?",
       lines: [
         "The goose one! Tomorrow’s the one with the moustache! I’ve got thirty-one mugs, so there’s a rota!",
@@ -261,6 +264,7 @@ export const MISTELLE: Level = {
     {
       id: "tokens", label: "finds gift tokens impersonal",
       keywords: ["token", "voucher", "money", "shopping", "aunt", "uncle", "family", "families", "coin", "envelope"],
+      gossip: "Her aunt’s envelope came again. Another shop token. She said thank you to it, very politely, and put it in a drawer.",
       ask: "How’s your aunt? Does she still write?",
       lines: [
         "Every year! Same envelope, same shop token, not one word! It’s like being handed homework, isn’t it?",
@@ -273,6 +277,7 @@ export const MISTELLE: Level = {
     {
       id: "plushies", label: "already has too many plushies",
       keywords: ["plush", "plushie", "toy", "teddy", "teddies", "stuffed", "cute", "bear", "bed", "sleep"],
+      gossip: "You can see her bed from the lane. It’s all bears! I don’t know where she fits.",
       ask: "Did you sleep well? You look a bit squashed.",
       lines: [
         "I get about this much of the bed! The rest belongs to the plushies! They had a vote!",
@@ -285,6 +290,7 @@ export const MISTELLE: Level = {
     {
       id: "lilies", label: "is allergic to lilies",
       keywords: ["lily", "lilies", "flower", "bouquet", "allergy", "allergic", "allergies", "sneeze", "sneezing", "florist"],
+      gossip: "The florist put lilies out, and she crossed the street! Sneezed anyway. You could hear it from the bakery!",
       ask: "The flower stall’s looking good today, isn’t it?",
       lines: [
         "From over HERE it is! Are those lilies? Walk faster! They’re gorgeous, and they’re trying to end me!",

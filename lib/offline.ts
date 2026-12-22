@@ -5,7 +5,7 @@
 import type { PlaceId } from "@/game/map";
 import type { Gift, Interest, Level, Topic } from "./content/types";
 import { giftFit, type GiftFit, type Profile } from "./profile";
-import { pick, type Random } from "./random";
+import { pick, sample, seededRandom, type Random } from "./random";
 
 export type Directness = 0 | 1 | 2 | 3;
 export type Mood = "happy" | "neutral" | "suspicious";
@@ -194,7 +194,22 @@ export function offlineChat(message: string, context: ChatContext): ChatReply {
   return { reply: say(lines), directness, clue: null, mood: "happy" };
 }
 
-/** A villager lets slip a real interest the player has not found, if any remain. */
+/**
+ * What each villager has noticed this run, dealt out from the run's own seed: four
+ * real interests and two herrings, with one herring in every three. Each has two
+ * things of their own, then falls back on what the others know.
+ */
+export function villagerTopic(profile: Profile, seed: number, villager: number, told: readonly string[]): Topic | null {
+  const random = seededRandom(seed ^ 0x60551b);
+  const real = sample(profile.interests, profile.interests.length, random);
+  const herrings = sample(profile.herrings, profile.herrings.length, random);
+  const deal = (from: number) => sample<Topic>([...real.slice(from * 2, from * 2 + 2), herrings[from]], 3, random);
+  const dealt = [...deal(0), ...deal(1)];
+  const own = [dealt[villager % 3], dealt[(villager % 3) + 3]];
+  return [...own, ...dealt].find((topic) => !told.includes(topic.id)) ?? null;
+}
+
+/** A real interest the player has not found, if any remain. */
 export function gossipTopic(profile: Profile, known: readonly string[], random: Random): Interest | null {
   const untold = profile.interests.filter((interest) => !known.includes(interest.id));
   return untold.length ? pick(untold, random) : null;

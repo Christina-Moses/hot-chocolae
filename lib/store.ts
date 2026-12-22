@@ -8,7 +8,7 @@ import { EGG_TOTAL, EGGS, eggsFound, explore, type EggId } from "./eggs";
 import { answerChoice, makeChoices, type Choice, type GuideContext, type Thread } from "./guide";
 import { getLevel, isChristmasEve, targetPlace } from "./levels";
 import {
-  gossipSpill, gossipTopic, judge, namesUsual, offlineChat, spillFor,
+  gossipSpill, judge, namesUsual, offlineChat, spillFor, villagerTopic,
   type ChatReply, type Clue, type Judgement, type Mood,
 } from "./offline";
 import { makeProfile, newSeed } from "./profile";
@@ -373,9 +373,10 @@ export const useGameStore = create<GameState>()((set, get) => ({
     if (villager) {
       const level = getLevel(run.levelId);
       const where = PLACES.find((p) => p.id === targetPlace(level, run.day, run.slot));
+      const greeting = villager.lines[(run.seed + run.day * 3 + TIME_SLOTS.indexOf(run.slot)) % villager.lines.length];
       const line = run.christmas
         ? villager.christmasLine
-        : `${villager.line} ${(where ? villager.sighting : villager.awayLine).replace("{name}", level.name).replace("{place}", where?.sighting ?? "")}`;
+        : `${greeting} ${(where ? villager.sighting : villager.awayLine).replace("{name}", level.name).replace("{place}", where?.sighting ?? "")}`;
       set({ panel: "villager", message: null, villager: { id: villager.id, line, clue: null, gossiped: false } });
       return;
     }
@@ -471,12 +472,14 @@ export const useGameStore = create<GameState>()((set, get) => ({
     const { run, villager } = get();
     if (!run || !villager || run.christmas || run.gossiped.includes(villager.id)) return;
     const level = getLevel(run.levelId);
-    const topic = gossipTopic(makeProfile(run.seed, level), run.told, Math.random);
+    const profile = makeProfile(run.seed, level);
+    const index = VILLAGERS.findIndex((v) => v.id === villager.id);
+    const topic = villagerTopic(profile, run.seed, index, run.told);
     if (!topic) {
       set({ villager: { ...villager, line: `You already know ${level.name} better than I do!`, clue: null } });
       return;
     }
-    const clue: Clue = { text: topic.gossip, interestId: topic.id, isHerring: false };
+    const clue: Clue = { text: topic.gossip, interestId: topic.id, isHerring: profile.herrings.includes(topic) };
     const next = withTold(withSpill(run, gossipSpill(level)), topic.id);
     set({
       run: { ...next, gossiped: [...next.gossiped, villager.id] },
