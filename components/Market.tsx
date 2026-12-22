@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { NOTE_MAX } from "@/lib/aiContract";
 import { getLevel, rupees } from "@/lib/levels";
 import { useGameStore } from "@/lib/store";
 import Button from "./Button";
@@ -24,7 +25,7 @@ export default function Market() {
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            giveGift(chosen.id, note);
+            void giveGift(chosen.id, note);
           }}
         >
           <div className="flex items-center gap-4">
@@ -39,7 +40,7 @@ export default function Market() {
             id="tag"
             autoFocus
             rows={3}
-            maxLength={160}
+            maxLength={NOTE_MAX}
             value={note}
             onChange={(event) => setNote(event.target.value)}
             placeholder="Mention something you noticed…"

@@ -18,6 +18,7 @@ const SLOT_ICONS: Record<TimeSlot, IconName> = { morning: "sun", afternoon: "clo
 
 export default function Hud() {
   const run = useGameStore((state) => state.run);
+  const offline = useGameStore((state) => state.offline || state.save.offlineOnly);
   const wait = useGameStore((state) => state.wait);
   const toggleJournal = useGameStore((state) => state.toggleJournal);
 
@@ -103,7 +104,14 @@ export default function Hud() {
             </span>
           )}
         </button>
-        <MuteButton />
+        <div className="flex items-center gap-2">
+          {offline && (
+            <span role="img" aria-label="Playing offline" title="Playing offline" className="pointer-events-auto">
+              <PixelIcon name="snowflake" scale={2} />
+            </span>
+          )}
+          <MuteButton />
+        </div>
       </div>
     </div>
   );

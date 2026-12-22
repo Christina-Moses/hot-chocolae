@@ -8,10 +8,12 @@ const saveSchema = z.object({
   /** Easter eggs ever found. */
   eggs: z.array(z.string()),
   muted: z.boolean().default(true),
+  /** Never ask the AI. */
+  offlineOnly: z.boolean().default(false),
 });
 
 export type Save = z.infer<typeof saveSchema>;
-export const EMPTY_SAVE: Save = { best: {}, eggs: [], muted: true };
+export const EMPTY_SAVE: Save = { best: {}, eggs: [], muted: true, offlineOnly: false };
 
 export function loadSave(): Save {
   try {

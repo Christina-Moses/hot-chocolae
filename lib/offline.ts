@@ -1,10 +1,10 @@
 /**
  * The scripted engine. It plays the whole game without any network, and has the
- * same inputs and outputs the AI routes will have.
+ * same inputs and outputs as the AI routes.
  */
 import type { PlaceId } from "@/game/map";
 import type { Gift, Interest, Level, Topic } from "./content/types";
-import { giftFit, type Profile } from "./profile";
+import { giftFit, type GiftFit, type Profile } from "./profile";
 import { pick, type Random } from "./random";
 
 export type Directness = 0 | 1 | 2 | 3;
@@ -33,8 +33,8 @@ const SPILL_BY_DIRECTNESS: Record<Directness, number> = { 0: 0, 1: 4, 2: 14, 3: 
 /** Gossip travels. */
 export const GOSSIP_SPILL = 15;
 
-export function spillFor(directness: Directness, level: Level): number {
-  return Math.round(SPILL_BY_DIRECTNESS[directness] * level.spillRate);
+export function spillFor(directness: Directness, level: Level, skating = false): number {
+  return Math.round(SPILL_BY_DIRECTNESS[directness] * level.spillRate * (skating ? 0.5 : 1));
 }
 
 const normalise = (text: string) => text.toLowerCase().replace(/[’‘`]/g, "'");
@@ -61,36 +61,78 @@ export function scoreDirectness(message: string): Directness {
 
 // -------------------------------------------------------------------- chat
 
-export function mentions(message: string, topic: Topic): boolean {
-  const words = topic.keywords.map((word) => word.replace("-", "[- ]")).join("|");
-  return new RegExp(`\\b(${words})(s|es)?\\b`).test(normalise(message));
+/** How many of a topic's giveaway words turn up in a message. */
+export function mentionCount(message: string, topic: Topic): number {
+  const text = normalise(message);
+  return topic.keywords.filter((word) => new RegExp(`\\b${word.replace("-", "[- ]")}(s|es)?\\b`).test(text)).length;
 }
+
+export const mentions = (message: string, topic: Topic) => mentionCount(message, topic) > 0;
 
 const GREETING = /^\s*(hi+|hey+|hello+|yo|good (morning|afternoon|evening)|morning|evening)\b/;
 /** Everyday questions that let them talk about their own life. */
 const OPEN_QUESTION =
   /\?|\b(how|what|where|why|tell me|been up to|lately|weekend|today|yesterday|plans?|hobby|hobbies|free time|relax|busy|day)\b/;
 
-export interface ChatContext {
+export interface PlanContext {
   level: Level;
   profile: Profile;
   place: PlaceId;
   /** Topics already in the journal. */
   known: readonly string[];
-  /** Lines already said this run, so they are not repeated while others remain. */
-  heard: readonly string[];
   /** Whether this conversation has already turned up a hint. */
   hintedThisChat: boolean;
   random: Random;
 }
 
-export function offlineChat(message: string, context: ChatContext): ChatReply {
-  const { level, profile, place, known, heard, hintedThisChat, random } = context;
+export interface ReplyPlan {
+  directness: Directness;
+  /** Topics from the profile that the player brought up. */
+  raised: Topic[];
+  /** The one new thing that may slip out unprompted, if any. */
+  volunteer: Topic | null;
+  isOpen: boolean;
+}
+
+/**
+ * Decides what a reply may give away. Both the offline engine and the AI follow
+ * this, so hints arrive at the same pace whichever one is talking.
+ */
+export function planReply(message: string, context: PlanContext): ReplyPlan {
+  const { profile, place, known, hintedThisChat, random } = context;
   const directness = scoreDirectness(message);
+  const isOpen = OPEN_QUESTION.test(normalise(message));
+  if (directness === 3) return { directness, raised: [], volunteer: null, isOpen };
+
+  const secrets: Topic[] = [...profile.interests, ...profile.herrings];
+  const raised = secrets.filter((topic) => mentions(message, topic));
+  const plan: ReplyPlan = { directness, raised, volunteer: null, isOpen };
+  // At most one unprompted hint per conversation, so there is a reason to come back.
+  if (raised.length || hintedThisChat) return plan;
+
+  // Open and indirect questions get them talking about themselves, and the place
+  // they are standing in comes to mind first.
+  const untold = secrets.filter((topic) => !known.includes(topic.id));
+  const nearby = profile.interests.filter((topic) => topic.places.includes(place) && untold.includes(topic));
+  const willing = (directness > 0 ? 0.5 : isOpen ? 0.2 : 0) + (nearby.length ? 0.15 : 0);
+  if (untold.length && random() < willing) plan.volunteer = pick(nearby.length ? nearby : untold, random);
+  return plan;
+}
+
+export interface ChatContext extends PlanContext {
+  /** Lines already said this run, so they are not repeated while others remain. */
+  heard: readonly string[];
+}
+
+export function offlineChat(message: string, context: ChatContext): ChatReply {
+  const { level, profile, known, heard, random } = context;
   const say = (lines: readonly string[]) => {
     const fresh = lines.filter((line) => !heard.some((said) => said.includes(line)));
     return pick(fresh.length ? fresh : lines, random);
   };
+  const dud = level.interests.find((topic) => mentions(message, topic));
+  const plan = planReply(message, context);
+  const { directness, raised, isOpen } = plan;
 
   if (directness === 3) {
     return { reply: say(level.deflections), directness, clue: null, mood: "suspicious" };
@@ -108,27 +150,17 @@ export function offlineChat(message: string, context: ChatContext): ChatReply {
   };
 
   // 1. The player brought something up.
-  const secrets: Topic[] = [...profile.interests, ...profile.herrings];
-  const raised = secrets.filter((topic) => mentions(message, topic));
   if (raised.length) return tell(raised.find(isNew) ?? pick(raised, random));
-
-  const dud = level.interests.find((topic) => mentions(message, topic));
   if (dud) {
     const reply = say(level.notMyThing).replace("{topic}", dud.label);
     return { reply, directness, clue: null, mood: "neutral" };
   }
 
-  // 2. An open or indirect question gets them talking about themselves, and the
-  //    place they are standing in comes to mind first. Only one new thing slips
-  //    out per conversation this way, so there is a reason to come back.
-  const isOpen = OPEN_QUESTION.test(normalise(message));
-  const untold = hintedThisChat ? [] : secrets.filter(isNew);
-  const nearby = profile.interests.filter((topic) => topic.places.includes(place) && untold.includes(topic));
-  const willing = (directness > 0 ? 0.5 : isOpen ? 0.2 : 0) + (nearby.length ? 0.15 : 0);
-  if (untold.length && random() < willing) return tell(pick(nearby.length ? nearby : untold, random));
+  // 2. Something new slips out.
+  if (plan.volunteer) return tell(plan.volunteer);
 
-  // 3. Otherwise they may say more about something you already know.
-  const more = secrets.filter(
+  // 3. They say more about something you already know.
+  const more = [...profile.interests, ...profile.herrings].filter(
     (topic) => !isNew(topic) && topic.lines.some((line) => !heard.some((said) => said.includes(line))),
   );
   if (more.length && (directness > 0 || isOpen) && random() < 0.5) return tell(pick(more, random));
@@ -146,14 +178,24 @@ export function gossipTopic(profile: Profile, known: readonly string[], random: 
 
 // ------------------------------------------------------------------- judge
 
-export function judge(level: Level, profile: Profile, gift: Gift, note: string): Judgement {
-  const { matches, trap } = giftFit(profile, gift);
-  const noted = profile.interests.some((interest) => mentions(note, interest));
+export const noteShowsListening = (profile: Profile, note: string) =>
+  profile.interests.some((interest) => mentions(note, interest));
 
-  let hearts = [2, 3, 4, 5][Math.min(matches.length, 3)];
-  if (noted) hearts = Math.min(5, hearts + 1);
-  if (gift.generic) hearts = Math.min(2, hearts);
-  if (trap) hearts = 1;
+/** Applies the game's rules to a first impression of 1 to 5 hearts. */
+export function settleHearts(base: number, fit: GiftFit, gift: Gift, noted: boolean): number {
+  if (fit.trap) return 1;
+  let hearts = base;
+  if (fit.matches.length >= 2) hearts = Math.max(4, hearts);
+  if (!fit.matches.length) hearts = Math.min(3, hearts);
+  if (noted) hearts += 1;
+  return Math.min(gift.generic ? 2 : 5, hearts);
+}
+
+export function judge(level: Level, profile: Profile, gift: Gift, note: string): Judgement {
+  const fit = giftFit(profile, gift);
+  const { matches, trap } = fit;
+  const noted = noteShowsListening(profile, note);
+  const hearts = settleHearts(Math.min(5, matches.length + 2), fit, gift, noted);
 
   if (trap) {
     return { hearts, reaction: trap.reaction, reason: `${level.name} ${trap.label}. That one was a red herring.` };

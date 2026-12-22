@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { MESSAGE_MAX } from "@/lib/aiContract";
 import { getLevel } from "@/lib/levels";
 import { MESSAGES_PER_CHAT, SPILL_MAX, useGameStore } from "@/lib/store";
 import Button from "./Button";
@@ -19,17 +20,18 @@ export default function ChatBox() {
   const leave = useRef<HTMLButtonElement>(null);
 
   const spilled = (run?.spill ?? 0) >= SPILL_MAX;
-  const over = spilled || chat?.messagesLeft === 0;
+  const waiting = chat?.waiting ?? false;
+  const over = !waiting && (spilled || chat?.messagesLeft === 0);
 
   useEffect(() => {
     // Wait a frame, or the E that opened the chat is typed into it.
-    const frame = requestAnimationFrame(() => (over ? leave : input).current?.focus());
+    const frame = requestAnimationFrame(() => (over ? leave : input).current?.focus({ preventScroll: true }));
     return () => cancelAnimationFrame(frame);
-  }, [over]);
+  }, [over, waiting]);
 
   if (!run || !chat) return null;
   const level = getLevel(run.levelId);
-  const started = chat.reply !== null;
+  const started = chat.playerLine !== null;
 
   return (
     <Dialog label={`Talking to ${level.name}`} onClose={leaveChat} position="bottom" className="max-w-2xl">
@@ -48,8 +50,12 @@ export default function ChatBox() {
             </div>
           </div>
           {chat.playerLine && <p className="mt-1 truncate text-sm text-cocoa-light">You: {chat.playerLine}</p>}
-          <p key={chat.messagesLeft} aria-live="polite" className="pop-in mt-1 min-h-12 text-lg leading-snug">
-            {chat.reply ?? `${level.name} looks up and waves.`}
+          <p key={`${chat.messagesLeft}-${waiting}`} aria-live="polite" className="pop-in mt-1 min-h-12 text-lg leading-snug">
+            {waiting ? (
+              <span className="animate-pulse text-cocoa-light">{level.name} is thinking…</span>
+            ) : (
+              chat.reply ?? `${level.name} looks up and waves.`
+            )}
           </p>
           {chat.foundHint && (
             <p role="status" className="pop-in mt-1 font-pixel text-pine">+ New hint in your journal</p>
@@ -64,8 +70,8 @@ export default function ChatBox() {
           className="mt-3 flex flex-wrap gap-2"
           onSubmit={(event) => {
             event.preventDefault();
-            if (!text.trim()) return;
-            sendMessage(text);
+            if (!text.trim() || waiting) return;
+            void sendMessage(text);
             setText("");
           }}
         >
@@ -77,14 +83,15 @@ export default function ChatBox() {
               // Still holding the key that opened the chat.
               if (event.repeat && !text && event.key !== "Escape") event.preventDefault();
             }}
-            maxLength={200}
+            maxLength={MESSAGE_MAX}
+            readOnly={waiting}
             autoComplete="off"
             aria-label={`Your message to ${level.name}`}
-            placeholder={PLACEHOLDERS[MESSAGES_PER_CHAT - chat.messagesLeft]}
+            placeholder={waiting ? "" : PLACEHOLDERS[MESSAGES_PER_CHAT - chat.messagesLeft]}
             className="min-w-0 flex-1 basis-48 rounded-xl border-4 border-cocoa bg-white px-3 py-2 text-night outline-none focus:border-cocoa-light"
           />
-          <Button type="submit" disabled={!text.trim()}>Say it</Button>
-          <Button tone="plain" onClick={leaveChat}>{started ? "Leave" : "Not now"}</Button>
+          <Button type="submit" disabled={waiting || !text.trim()}>Say it</Button>
+          <Button tone="plain" disabled={waiting} onClick={leaveChat}>{started ? "Leave" : "Not now"}</Button>
         </form>
       )}
     </Dialog>

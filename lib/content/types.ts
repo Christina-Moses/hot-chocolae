@@ -30,6 +30,8 @@ export interface Interest extends Topic {
 export interface Gift {
   id: string;
   name: string;
+  /** Shorter names that would give it away too. */
+  aka?: string[];
   detail: string;
   price: number;
   icon: IconName;
@@ -45,6 +47,8 @@ export interface Level {
   /** Texture name in the village, and the portrait. */
   sprite: string;
   relation: string;
+  /** How they talk and behave, for the AI. */
+  personality: string;
   days: number;
   budget: number;
   /** Multiplies every rise of the Spill meter. */

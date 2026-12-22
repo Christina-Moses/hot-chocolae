@@ -14,6 +14,7 @@ export default function TitleScreen() {
   const save = useGameStore((state) => state.save);
   const startRun = useGameStore((state) => state.startRun);
   const openStory = useGameStore((state) => state.openStory);
+  const toggleOfflineOnly = useGameStore((state) => state.toggleOfflineOnly);
   const [helpOpen, setHelpOpen] = useState(false);
 
   return (
@@ -81,7 +82,16 @@ export default function TitleScreen() {
               </div>
             ))}
           </dl>
-          <Button className="mt-5 w-full" onClick={() => setHelpOpen(false)}>Got it</Button>
+          <label className="mt-4 flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={save.offlineOnly}
+              onChange={toggleOfflineOnly}
+              className="mt-0.5 size-4 accent-cranberry"
+            />
+            Play offline. Conversations use written lines instead of AI.
+          </label>
+          <Button className="mt-4 w-full" onClick={() => setHelpOpen(false)}>Got it</Button>
         </Dialog>
       )}
     </section>

@@ -1,5 +1,7 @@
 import { create } from "zustand";
 import { PLACES, VILLAGERS } from "@/game/map";
+import { askChat, askJudge } from "./aiClient";
+import { HISTORY_MAX, type ChatRequest } from "./aiContract";
 import { TIME_SLOTS, type TimeSlot } from "./content/types";
 import { getLevel, isChristmasEve, targetPlace } from "./levels";
 import {
@@ -47,6 +49,8 @@ export interface Run {
   hints: Hint[];
   /** Lines the target has already said. */
   heard: string[];
+  /** The latest messages, oldest first, so the AI remembers earlier chats. */
+  history: ChatRequest["history"];
   /** Villagers who have already shared what they know. */
   gossiped: string[];
 }
@@ -54,7 +58,9 @@ export interface Run {
 interface Chat {
   messagesLeft: number;
   playerLine: string | null;
+  /** Null before the first reply, and while waiting for one. */
   reply: string | null;
+  waiting: boolean;
   mood: Mood;
   /** The latest reply was a new hint. */
   foundHint: boolean;
@@ -83,6 +89,8 @@ interface GameState {
   chat: Chat | null;
   villager: VillagerTalk | null;
   outcome: Outcome | null;
+  /** The last answer came from the offline engine. */
+  offline: boolean;
   save: Save;
   nearby: Nearby | null;
   /** A place's line, shown until the player walks away. */
@@ -96,16 +104,17 @@ interface GameState {
   interact: () => void;
   closePanel: () => void;
   toggleJournal: () => void;
-  sendMessage: (text: string) => void;
+  sendMessage: (text: string) => Promise<void>;
   leaveChat: () => void;
   gossip: () => void;
   leaveVillager: () => void;
   wait: () => void;
   markHint: (id: string, mark: Mark) => void;
-  giveGift: (giftId: string, note: string) => void;
+  giveGift: (giftId: string, note: string) => Promise<void>;
   showResults: () => void;
   openStory: () => void;
   toggleMute: () => void;
+  toggleOfflineOnly: () => void;
 }
 
 function nextSlot(run: Run): Run {
@@ -152,6 +161,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
   chat: null,
   villager: null,
   outcome: null,
+  offline: false,
   save: EMPTY_SAVE,
   nearby: null,
   message: null,
@@ -177,6 +187,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
         spill: 0,
         hints: [],
         heard: [],
+        history: [],
         gossiped: [],
       },
     })),
@@ -191,7 +202,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
       set({
         panel: "chat",
         message: null,
-        chat: { messagesLeft: MESSAGES_PER_CHAT, playerLine: null, reply: null, mood: "happy", foundHint: false, hinted: false },
+        chat: { messagesLeft: MESSAGES_PER_CHAT, playerLine: null, reply: null, waiting: false, mood: "happy", foundHint: false, hinted: false },
       });
       return;
     }
@@ -221,31 +232,64 @@ export const useGameStore = create<GameState>()((set, get) => ({
     else if (panel === "journal") set({ panel: null });
   },
 
-  sendMessage: (text) => {
-    const { run, chat } = get();
+  sendMessage: async (text) => {
+    const { run, chat, save } = get();
     const message = text.trim();
-    if (!run || !chat || !message || chat.messagesLeft === 0 || run.spill >= SPILL_MAX) return;
+    if (!run || !chat || !message || chat.waiting || chat.messagesLeft === 0 || run.spill >= SPILL_MAX) return;
     const level = getLevel(run.levelId);
-    const answer = offlineChat(message, {
-      level,
-      profile: makeProfile(run.seed, level),
-      place: targetPlace(level, run.day, run.slot),
-      known: run.hints.map((hint) => hint.id),
-      heard: run.heard,
-      hintedThisChat: chat.hinted,
-      random: Math.random,
-    });
+    const messagesLeft = chat.messagesLeft - 1;
+    const waiting: Chat = { ...chat, messagesLeft, playerLine: message, reply: null, waiting: true, foundHint: false };
+    set({ chat: waiting });
+
+    const place = targetPlace(level, run.day, run.slot);
+    const known = run.hints.map((hint) => hint.id);
+    const fromAi = save.offlineOnly
+      ? null
+      : await askChat({
+          seed: run.seed,
+          level: level.id,
+          place,
+          timeOfDay: run.slot,
+          day: run.day,
+          history: run.history,
+          message,
+          known,
+          hintedThisChat: chat.hinted,
+        });
+    // The answer is only for the conversation that asked.
+    if (get().chat !== waiting) return;
+    const answer =
+      fromAi ??
+      offlineChat(message, {
+        level,
+        profile: makeProfile(run.seed, level),
+        place,
+        known,
+        heard: run.heard,
+        hintedThisChat: chat.hinted,
+        random: Math.random,
+      });
 
     let next: Run = withSpill(run, spillFor(answer.directness, level));
-    next = { ...next, heard: [...next.heard, answer.reply] };
+    next = {
+      ...next,
+      heard: [...next.heard, answer.reply],
+      history: [
+        ...next.history,
+        { from: "player" as const, text: message },
+        { from: "target" as const, text: answer.reply },
+      ].slice(-HISTORY_MAX),
+    };
     if (answer.clue) next = withClue(next, answer.clue, level.name);
     const foundHint = next.hints.length > run.hints.length;
     set({
       run: next,
+      offline: fromAi === null,
       chat: {
-        messagesLeft: chat.messagesLeft - 1,
+        messagesLeft,
         playerLine: message,
         reply: answer.reply,
+        waiting: false,
         mood: answer.mood,
         foundHint,
         hinted: chat.hinted || foundHint,
@@ -255,7 +299,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
 
   leaveChat: () => {
     const { run, chat } = get();
-    if (!run || !chat) return;
+    if (!run || !chat || chat.waiting) return;
     // Changing your mind before saying anything costs nothing.
     set(chat.messagesLeft === MESSAGES_PER_CHAT ? { panel: null, chat: null } : endSlot(run));
   },
@@ -299,13 +343,20 @@ export const useGameStore = create<GameState>()((set, get) => ({
       },
     })),
 
-  giveGift: (giftId, note) => {
-    const { run, save } = get();
-    if (!run?.christmas) return;
+  giveGift: async (giftId, note) => {
+    const { run, screen } = get();
+    if (!run?.christmas || screen !== "village") return;
     const level = getLevel(run.levelId);
     const gift = level.gifts.find((g) => g.id === giftId);
     if (!gift || gift.price > level.budget) return;
-    const judgement = judge(level, makeProfile(run.seed, level), gift, note);
+    // The box is shown while the verdict is on its way.
+    set({ screen: "unwrapping", panel: null, outcome: null });
+    const fromAi = get().save.offlineOnly
+      ? null
+      : await askJudge({ seed: run.seed, level: level.id, giftId, note });
+    if (get().run !== run || get().screen !== "unwrapping") return;
+    const judgement = fromAi ?? judge(level, makeProfile(run.seed, level), gift, note);
+    const { save } = get();
     const previousBest = save.best[level.id] ?? 0;
     const nextSave = {
       ...save,
@@ -313,8 +364,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
     };
     writeSave(nextSave);
     set({
-      screen: "unwrapping",
-      panel: null,
+      offline: fromAi === null,
       save: nextSave,
       outcome: { ...judgement, giftId, previousBest },
     });
@@ -324,6 +374,12 @@ export const useGameStore = create<GameState>()((set, get) => ({
 
   // Opens over the village or the title screen. closePanel returns to either.
   openStory: () => set({ panel: "story" }),
+
+  toggleOfflineOnly: () => {
+    const save = { ...get().save, offlineOnly: !get().save.offlineOnly };
+    writeSave(save);
+    set({ save });
+  },
 
   toggleMute: () => {
     const save = { ...get().save, muted: !get().save.muted };

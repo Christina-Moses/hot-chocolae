@@ -81,6 +81,17 @@ export const ICONS = {
     "...rrR...",
     "....R....",
   ],
+  snowflake: [
+    "....I....",
+    ".I.III.I.",
+    "..I.I.I..",
+    ".I.III.I.",
+    "III.s.III",
+    ".I.III.I.",
+    "..I.I.I..",
+    ".I.III.I.",
+    "....I....",
+  ],
   lock: [
     "...gggg...",
     "..g....g..",
