@@ -1,26 +1,62 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* The palette from GAME_SPEC.md. Keep in step with lib/palette.ts. */
+@theme {
+  --color-night: #1b2340;
+  --color-dusk: #2e3a66;
+  --color-snow: #eef3fb;
+  --color-snow-shadow: #b9c6e3;
+  --color-cocoa: #6b3f2a;
+  --color-cocoa-light: #a86b47;
+  --color-cream: #fff4e0;
+  --color-lantern: #ffc56b;
+  --color-cranberry: #c2414b;
+  --color-pine: #2f6b4f;
+  --color-aurora: #7fe3c3;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --font-sans: var(--font-nunito);
+  --font-pixel: var(--font-pixelify);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-night);
+  color: var(--color-cream);
+}
+
+/* Chunky, rounded panels: a cocoa frame with a lit top edge and a hard shadow. */
+@utility panel-dusk {
+  border: 4px solid var(--color-cocoa);
+  border-radius: 14px;
+  background: var(--color-dusk);
+  box-shadow:
+    inset 0 2px 0 rgb(255 244 224 / 0.15),
+    0 4px 0 rgb(27 35 64 / 0.6);
+}
+
+@utility panel-cream {
+  border: 4px solid var(--color-cocoa);
+  border-radius: 14px;
+  background: var(--color-cream);
+  box-shadow:
+    inset 0 -3px 0 rgb(168 107 71 / 0.25),
+    0 4px 0 rgb(27 35 64 / 0.6);
+}
+
+@utility pop-in {
+  animation: pop-in 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes pop-in {
+  from {
+    transform: translateY(12px) scale(0.94);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pop-in {
+    animation: none;
+  }
 }

@@ -1,0 +1,219 @@
+# Hot Chocolae: Hold the T(ea)
+
+A cozy, top-down pixel-art Christmas village game. You have a few days before Christmas to find someone the perfect gift without asking them and spilling the surprise.
+
+This file is the source of truth for the build. Read it fully before writing code, and follow it phase by phase.
+
+**The real problem it shows:** finding a thoughtful gift for someone without asking outright and ruining the surprise, especially when you don't know them well.
+
+**Devpost text (two sentences):** Every Christmas I struggle to find a thoughtful gift without asking outright and ruining the surprise, especially for people I barely talk to. Hot Chocolae turns that into a cozy village game: explore, chat with AI villagers, pick up hints without spilling the tea, and choose the gift that proves you were listening.
+
+---
+
+## Non-negotiables
+
+1. **It must be playable end to end at all times**, from the title screen to Christmas morning to Play again, even if every AI call fails. Build the offline engine (see AI section) before the AI routes.
+2. **It must not feel like a chatbot.** Walking, places, the clock, the Spill meter, the journal, the market and the score are visible and central. Chat happens inside a cozy dialogue box, not a full-screen chat app.
+3. **API keys stay on the server.** They are read from environment variables inside API routes only. Never send them to the browser or commit them.
+4. **Original art only.** All sprites and tiles are drawn in code (see Art). Don't use assets from Stardew Valley, Minecraft or any other game. The inspiration is the mood, not the pixels.
+
+---
+
+## Stack
+
+- Next.js (App Router), TypeScript, Tailwind CSS. Deployed on Vercel.
+- Phaser 3 for the walkable village. Load it in a client component with `dynamic(..., { ssr: false })`.
+- React overlay on top of the Phaser canvas for all text UI: HUD, dialogue box, journal, market, menus.
+- A small shared store (Zustand) between Phaser and React.
+- Zod to validate every AI response.
+- Gemini through `@google/genai` (model name from env var `GEMINI_MODEL`). Groq as backup through its OpenAI-compatible endpoint (`GROQ_MODEL`).
+- `localStorage` for best scores, unlocked levels and easter eggs found. No database.
+
+Environment variables: `GEMINI_API_KEY`, `GEMINI_MODEL`, `GROQ_API_KEY`, `GROQ_MODEL`.
+
+---
+
+## Look and feel
+
+Cozy winter night village with warm lights. Think "Stardew Valley meets a snowy Christmas fair", in an original style.
+
+**Palette** (use these as CSS variables and in sprite arrays):
+
+| Name | Hex | Use |
+|---|---|---|
+| night | `#1B2340` | sky, deep shadows |
+| dusk | `#2E3A66` | UI panels |
+| snow | `#EEF3FB` | ground snow |
+| snow-shadow | `#B9C6E3` | snow shading, footprints |
+| cocoa | `#6B3F2A` | wood, dialogue box border |
+| cocoa-light | `#A86B47` | wood highlights |
+| cream | `#FFF4E0` | dialogue box fill, text on dark |
+| lantern | `#FFC56B` | windows, lights, highlights |
+| cranberry | `#C2414B` | ribbons, Spill meter, warnings |
+| pine | `#2F6B4F` | trees |
+| aurora | `#7FE3C3` | sky accent, secret level |
+
+**Fonts:** "Pixelify Sans" for titles and labels, "Nunito" for dialogue and body text. Both via `next/font/google`.
+
+**Logo:** "Hot Chocola**t**e" where the **t** is faded and struck through, and "Hold the T(ea)" underneath in smaller text.
+
+**Feel:**
+- Gentle falling snow particles everywhere, more at night.
+- Warm window glow that brightens in the evening. Day, afternoon and evening tint the whole scene.
+- Footprints that fade behind the player.
+- String lights on the big tree that twinkle.
+- Soft sound effects made with the Web Audio API (no audio files): a step crunch, a dialogue blip per character, a chime for a new hint, a kettle whistle when the Spill meter rises. A mute button in the corner, muted by default.
+- Rounded, chunky UI panels in `dusk` and `cream` with `cocoa` borders. Small bounce animations on buttons.
+
+---
+
+## Art (all drawn in code)
+
+16×16 pixel sprites defined as palette-indexed arrays and turned into Phaser textures at startup, scaled 3× with pixel-perfect rendering.
+
+Sprites needed: player (4 directions, 2-frame walk), Mistelle, Sécrétte, 3 villagers, snow tile, path tile, pine tree, cottage (3 tiles wide), café, bookshop and record store, post office, market stall, Christmas tree (big, center of town), frozen pond tiles, lamp post, snowman, teapot, mailbox.
+
+---
+
+## The village map
+
+One screen-sized town, about 30×20 tiles, with the camera following the player. Arrow keys or WASD to move; E or Space to interact. On mobile, show an on-screen D-pad and an action button.
+
+Places (each has an "interact" spot shown with a small bouncing arrow when the player is near):
+
+1. **Town square** with the big Christmas tree (center).
+2. **Hot Chocolae Café**: the cozy heart of town. A menu board on the wall. Hidden teapot behind the counter (easter egg).
+3. **Mistelle's cottage** with a balcony garden. The back window is visible only by walking behind the cottage.
+4. **Bookshop & records**.
+5. **Frozen pond**, where you can skate (easter egg). A snowman stands beside it (easter egg).
+6. **Post office** with a mailbox (easter egg).
+7. **Christmas market**: the stalls where you buy the gift. Browsable any day; buying happens only on Christmas morning.
+8. **Library and co-working space**: where Sécrétte works (secret level only).
+
+Three scripted villagers (no AI) wander the square: Old Bram the baker, Pip the kid with a sled, and Wren who runs the post office. Each has a few cozy lines. They can also gossip about the target, which gives a strong hint but raises the Spill meter, because gossip travels.
+
+---
+
+## Core loop
+
+1. **Title screen:** logo, level select (locked levels show a padlock), best scores, eggs found (for example "Eggs: 2/7"), a How to play panel.
+2. **Each day** has three time slots: Morning, Afternoon and Evening (shown as a little clock in the HUD). Walking is free. Talking to the target uses one slot and gives you **3 messages**. Gossiping with a villager uses one slot.
+3. **The target appears in different places at different times** (a simple schedule per level). Finding them is part of the game.
+4. **Chat:** a dialogue box opens with their portrait. You type a message, they reply in character. Hints they drop chime and land in the journal.
+5. **Spill meter:** a mug of hot chocolate in the HUD that fills as you ask directly. At 100 it overflows: "You spilled the tea. They know." The run ends with a gentle, funny screen and a Try again button.
+6. **Journal (J key or button):** every hint, the day it was found, and a toggle to mark it "real" or "herring".
+7. **After the last day, Christmas morning:** walk to the market, choose one gift within the budget, and optionally write a short note on the tag.
+8. **Unwrapping:** a cozy cutscene with their reaction, 1–5 hearts, the reason, then a reveal of what they were really hinting at and which hints were herrings.
+9. **Results:** hearts, best score, eggs found this run, and "One more try". Each run hides a different answer.
+
+---
+
+## Levels
+
+| Level | Target | Days | Budget | Difficulty |
+|---|---|---|---|---|
+| 1 | **Mistelle**, your best friend | 5 | ₹3,000 | Chatty and warm. Hints come easily. Spill rises slowly. |
+| 2 (optional, only if time allows) | **Noëlle**, your cousin | 4 | ₹2,500 | Polite but busy. Fewer hints, more herrings. |
+| Secret | **Sécrétte**, the new coworker you barely know | 3 | ₹2,000 | Formal, short replies, only at the café in the mornings and the library in the afternoons. Spill rises 1.5× faster. Gossip is her main source of hints. |
+
+**Unlocking:** the secret level unlocks after a 4-heart or better result on the level before it. The title screen shows a frosted door with a keyhole until then, labelled "???".
+
+**Personalities**
+
+- **Mistelle:** 24, warm, chatty, a bit dramatic. Kills every plant she owns but keeps trying. Talks with lots of exclamation marks.
+- **Sécrétte:** reserved, dry humour, precise. Warms up only when you show you've noticed something specific about her (see easter eggs). Short sentences.
+
+**Interest pools.** Each run picks **4 real interests** and **2 red herrings** using a seed.
+
+Mistelle's pool (12): balcony gardening, film photography, a Japan trip she's saving for, filter coffee, Tamil indie music, baking, journaling, ice skating, cozy reading nights, origami, astronomy, thrifting.
+Mistelle's herrings (pick 2 from 6): already owns a fancy camera strap, hates scented candles, got a mug collection last year, finds gift cards impersonal, already has too many plushies, is allergic to lilies.
+
+Sécrétte's pool (10): fountain pens, jazz records, crosswords, matcha, rock climbing, minimalist design, chess, sourdough, birdwatching, French films.
+Sécrétte's herrings (pick 2 from 5): already owns a nice planner, dislikes clutter on her desk, doesn't drink alcohol, already has noise-cancelling headphones, is not a "cute stuff" person.
+
+**Market:** 16 gifts per level, each with a name, a price, a small pixel icon and the interests it matches. Include 4 generic gifts per level (scented candle, mug, gift card, plush toy). Generic gifts cap the score at 2 hearts.
+
+---
+
+## Easter eggs and loopholes
+
+Hard to find, genuinely useful, and tracked on the title screen ("Eggs: x/7").
+
+1. **Hold the tea:** interact with the hidden teapot behind the café counter 3 times in a row. "You held the tea." The Spill meter drops by 30, once per run.
+2. **The snowman heard everything:** talk to the snowman by the pond in the evening. It "overheard" the target and gives one free real hint.
+3. **Peek through the window:** walk behind Mistelle's cottage in the evening to see her back window. Reveals one real interest without talking.
+4. **Mail mix-up:** check the mailbox on day 2. A misdelivered catalogue shows something the target already ordered, which marks one herring automatically in the journal.
+5. **Skate and chat:** skate 3 laps around the pond, and the target joins you if they're nearby. While skating, the Spill penalty for that conversation is halved.
+6. **Hypothetical loophole:** asking in hypotheticals ("If you were stranded on an island, what three things would you bring?") counts as indirect. Mention it nowhere in the UI; players discover it.
+7. **Sécrétte's order:** read the café menu board, then mention her exact usual order to her. She warms up and gives longer, more open replies for the rest of the run.
+
+**Secret cosmetic:** the Konami code (↑↑↓↓←→←→BA) on the title screen turns on "Marshmallow mode": snowflakes become tiny marshmallows and the player gets a scarf. It doesn't count as an egg.
+
+---
+
+## AI design
+
+### Hidden profile
+
+A new run creates a random **seed**. The server turns `(seed, level)` into the hidden profile with a seeded random function. The same seed always gives the same profile. The browser receives the profile only at the final reveal.
+
+### `POST /api/chat`
+
+Input: `seed`, `level`, `place`, `timeOfDay`, `day`, the last 8 messages, the player's message, and modifiers (`skating`, `warmedUp`).
+
+The server builds the character's system prompt from the hidden profile, personality, place and time. Rules for the character:
+- Stay fully in character and keep replies to 1–3 sentences.
+- Mention real interests naturally when the conversation touches them, never as a list.
+- Mention red herrings naturally too, as things already owned or disliked.
+- Never say what they want for Christmas or name a gift. If asked directly, deflect playfully and get a little suspicious.
+- Sécrétte gives shorter, drier answers unless `warmedUp` is true.
+
+The model returns JSON, validated with Zod:
+```
+{ "reply": string,
+  "directness": 0 | 1 | 2 | 3,
+  "clue": { "text": string, "interestId": string | null, "isHerring": boolean } | null,
+  "mood": "happy" | "neutral" | "suspicious" }
+```
+
+`directness` scores the **player's** message: 0 for normal chat, 1 for an indirect or hypothetical probe, 2 for a pointed question about wants or likes, 3 for asking outright about gifts or Christmas.
+
+Code rules:
+- Spill gained per message: directness 0 → 0, 1 → 4, 2 → 14, 3 → 35. Sécrétte multiplies by 1.5; skating halves it.
+- If the reply contains the name of any market gift, ask again once; if it still does, remove that sentence.
+- Malformed JSON: retry once with Gemini, then try Groq, then use the offline engine.
+
+### `POST /api/judge`
+
+Input: `seed`, `level`, `giftId`, `note`. The server rebuilds the profile and asks the model for:
+```
+{ "reaction": string, "hearts": 1-5, "reason": string }
+```
+Code then enforces the rules: generic gifts cap at 2 hearts; a gift that matches 2 or more real interests is at least 4 hearts; a note that refers to a real hint adds 1 heart (maximum 5); a gift that matches a herring caps at 1 heart.
+
+### Offline engine (build this first)
+
+A scripted fallback in `lib/offline.ts` that needs no API:
+- Directness by keyword rules: "christmas", "gift", "present", "want", "wishlist" score 3; "favourite", "like", "love" score 2; "if you", "imagine", "would you rather" score 1; otherwise 0.
+- Replies are chosen from 4–6 written lines per interest and per herring, picked when the player's message mentions a related topic or the current place matches the interest (balcony → gardening, pond → skating). Otherwise use a cozy small-talk line.
+- The judge scores by matching gift tags to the hidden profile.
+
+The game uses the offline engine automatically when the AI fails, and the HUD shows a tiny "offline" snowflake. There's also a dev toggle in settings.
+
+---
+
+## Build phases (commit and push after each)
+
+1. **Village (walkable):** project structure, palette, fonts, code-drawn sprites, the tile map, movement, camera, collisions, snow, interact prompts and an empty HUD. Deploy to Vercel.
+2. **Full loop offline:** store, days and time slots, target schedule, dialogue box, the offline engine, Spill meter, journal, the market, Christmas morning, unwrapping, results, Play again, best score. **The whole game must be playable offline by the end of this phase.**
+3. **AI:** `/api/chat` and `/api/judge` with Gemini, the Groq fallback, Zod validation, the gift-name guard and the retries.
+4. **Secret level and eggs:** Sécrétte, the level lock and unlock, all 7 eggs, the Konami code, and the eggs counter.
+5. **Polish:** title screen, transitions, time-of-day tint, sounds, mobile controls, How to play, loading states ("Mistelle is typing…").
+6. **Optional:** Noëlle as level 2.
+
+## Done means
+
+- From the live URL, a new player can go from the title screen to Christmas morning to results to Play again without errors, on desktop and phone.
+- Direct questions visibly fill the Spill meter; hypotheticals barely do.
+- Two runs in a row have different right answers.
+- With the API keys removed, the game still plays fully on the offline engine.

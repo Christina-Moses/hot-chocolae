@@ -1,0 +1,307 @@
+/**
+ * The village layout. Pure data and geometry with no Phaser imports.
+ * Unless a name says "tile", every number is in art pixels (before scaling).
+ */
+export const TILE = 16;
+export const MAP_COLS = 30;
+export const MAP_ROWS = 20;
+export const WORLD_W = MAP_COLS * TILE;
+export const WORLD_H = MAP_ROWS * TILE;
+
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** A standing sprite, anchored at the middle of its base. */
+export interface Prop {
+  texture: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  /** The part that blocks walking. */
+  solid?: Rect;
+  /** Big things turn see-through while the player is behind them. */
+  fades?: boolean;
+}
+
+export interface Spot {
+  id: string;
+  name: string;
+  action: string;
+  line: string;
+  x: number;
+  y: number;
+  /** Where the bouncing arrow hovers. */
+  arrowX: number;
+  arrowY: number;
+}
+
+export interface Villager extends Spot {
+  texture: string;
+}
+
+export interface Light {
+  x: number;
+  y: number;
+  radius: number;
+  strength: number;
+}
+
+// ---------------------------------------------------------------- ground
+
+const PATHS_IN_TILES: Rect[] = [
+  { x: 4, y: 6, w: 23, h: 2 }, // upper street
+  { x: 11, y: 8, w: 8, h: 4 }, // town square
+  { x: 4, y: 12, w: 23, h: 2 }, // lower street
+  { x: 21, y: 8, w: 1, h: 4 }, // library lane
+  { x: 8, y: 8, w: 1, h: 4 }, // post lane
+  { x: 17, y: 14, w: 2, h: 3 }, // down to the market
+  { x: 17, y: 17, w: 10, h: 1 }, // market front
+];
+
+export function isPathTile(col: number, row: number): boolean {
+  return PATHS_IN_TILES.some(
+    (p) => col >= p.x && col < p.x + p.w && row >= p.y && row < p.y + p.h,
+  );
+}
+
+export const POND = { x: 104, y: 257, rx: 52, ry: 27 };
+
+/** Below 1 is ice. The wobble keeps the bank from looking like a perfect ellipse. */
+export function pondDistance(x: number, y: number): number {
+  const dx = (x - POND.x) / POND.rx;
+  const dy = (y - POND.y) / POND.ry;
+  const angle = Math.atan2(dy, dx);
+  return Math.hypot(dx, dy) + 0.05 * Math.sin(angle * 3 + 1) + 0.03 * Math.sin(angle * 5);
+}
+
+// ----------------------------------------------------------------- props
+
+function building(texture: string, col: number, row: number, cols: number, rows: number): Prop {
+  const w = cols * TILE;
+  const h = rows * TILE;
+  const left = col * TILE;
+  const top = row * TILE;
+  return {
+    texture,
+    x: left + w / 2,
+    y: top + h,
+    w,
+    h,
+    // The top row is roof, so there is room to slip behind.
+    solid: { x: left + 1, y: top + 18, w: w - 2, h: h - 19 },
+    fades: true,
+  };
+}
+
+function prop(texture: string, x: number, y: number, w: number, h: number, base?: [number, number]): Prop {
+  return {
+    texture,
+    x,
+    y,
+    w,
+    h,
+    solid: base && { x: x - base[0] / 2, y: y - base[1], w: base[0], h: base[1] },
+  };
+}
+
+export const COTTAGE = building("cottage", 3, 3, 3, 3);
+export const BIG_TREE: Prop = { ...prop("bigTree", 240, 190, 64, 80, [30, 12]), fades: true };
+
+const LAMPS: [number, number][] = [
+  [152, 94],
+  [312, 94],
+  [168, 142],
+  [312, 142],
+  [168, 188],
+  [312, 188],
+  [440, 100],
+  [264, 262],
+];
+
+function pines(): Prop[] {
+  const spots: [number, number][] = [];
+  // A forest rings the village. The offsets are fixed so it never changes between visits.
+  for (let i = 0; i <= MAP_COLS; i++) {
+    const wobble = (i * 7) % 5;
+    spots.push([i * 16, 15 + wobble], [i * 16 + 8, 27 + ((i * 3) % 4)]);
+    spots.push([i * 16 + 8, 309 + wobble], [i * 16, 322]);
+  }
+  for (let i = 2; i < MAP_ROWS; i++) {
+    const wobble = (i * 5) % 6;
+    spots.push([4 + wobble, i * 16], [15 + (wobble % 3), i * 16 + 9]);
+    spots.push([476 - wobble, i * 16], [465 - (wobble % 3), i * 16 + 9]);
+  }
+  // A few strays inside.
+  spots.push(
+    [144, 62], [158, 72], [322, 60],
+    [40, 134], [36, 226], [108, 160], [120, 172],
+    [352, 164], [440, 240], [196, 256], [212, 268], [186, 276], [236, 280], [428, 74],
+  );
+  return spots.map(([x, y]) => prop("pine", x, y, 20, 28, [10, 5]));
+}
+
+export const PROPS: Prop[] = [
+  COTTAGE,
+  prop("balcony", 113, 95, 32, 24, [32, 14]),
+  building("cafe", 12, 2, 5, 4),
+  prop("counter", 289, 95, 32, 16, [32, 9]),
+  prop("teapot", 284, 90, 16, 16, [14, 8]),
+  building("bookshop", 21, 3, 4, 3),
+  building("postOffice", 3, 9, 3, 3),
+  prop("mailbox", 106, 190, 16, 16, [10, 5]),
+  building("library", 23, 8, 5, 4),
+  BIG_TREE,
+  prop("stallRed", 320, 270, 32, 32, [30, 14]),
+  prop("stallGreen", 368, 270, 32, 32, [30, 14]),
+  prop("stallBlue", 416, 270, 32, 32, [30, 14]),
+  prop("snowman", 170, 242, 16, 20, [12, 6]),
+  prop("sled", 297, 176, 16, 16, [14, 6]),
+  ...LAMPS.map(([x, y]) => prop("lamp", x, y, 16, 32, [6, 4])),
+  ...pines(),
+];
+
+// ------------------------------------------------------ people and places
+
+export const PLAYER_START = { x: 240, y: 214 };
+
+export const VILLAGERS: Villager[] = [
+  {
+    id: "bram", texture: "bram", name: "Old Bram", action: "Say hello",
+    line: "“Mind the ice, love. And save room for a cinnamon bun.”",
+    x: 200, y: 166, arrowX: 200, arrowY: 146,
+  },
+  {
+    id: "pip", texture: "pip", name: "Pip", action: "Say hello",
+    line: "“This sled is the fastest in the whole village. Probably the world.”",
+    x: 280, y: 174, arrowX: 280, arrowY: 156,
+  },
+  {
+    id: "wren", texture: "wren", name: "Wren", action: "Say hello",
+    line: "“Forty-one parcels today, and every one of them rattles.”",
+    x: 128, y: 200, arrowX: 128, arrowY: 180,
+  },
+];
+
+export const PLACES: Spot[] = [
+  {
+    id: "square", name: "Town square", action: "Admire the tree",
+    line: "The lights blink on and off, never quite in time with each other.",
+    x: 240, y: 197, arrowX: 240, arrowY: 166,
+  },
+  {
+    id: "cafe", name: "Hot Chocolae Café", action: "Look inside",
+    line: "Warm air, cinnamon, and a menu board you could read all evening.",
+    x: 232, y: 102, arrowX: 232, arrowY: 72,
+  },
+  {
+    id: "cottage", name: "Mistelle’s cottage", action: "Knock",
+    line: "No answer yet. The balcony plants look like they’re doing their best.",
+    x: 72, y: 102, arrowX: 72, arrowY: 74,
+  },
+  {
+    id: "bookshop", name: "Bookshop & records", action: "Peer in",
+    line: "Someone left a record spinning between the shelves.",
+    x: 368, y: 102, arrowX: 368, arrowY: 74,
+  },
+  {
+    id: "pond", name: "Frozen pond", action: "Test the ice",
+    line: "It creaks politely, and holds.",
+    x: 104, y: 230, arrowX: 104, arrowY: 250,
+  },
+  {
+    id: "post", name: "Post office", action: "Look in",
+    line: "Parcels are stacked right up to the window.",
+    x: 72, y: 198, arrowX: 72, arrowY: 170,
+  },
+  {
+    id: "market", name: "Christmas market", action: "Browse",
+    line: "Ribbons, tins and tiny bells. The stalls are still setting up.",
+    x: 368, y: 278, arrowX: 368, arrowY: 236,
+  },
+  {
+    id: "library", name: "Library & co-working", action: "Try the door",
+    line: "Closed for now, though a lamp is still on upstairs.",
+    x: 408, y: 198, arrowX: 408, arrowY: 168,
+  },
+];
+
+const INTERACT_RADIUS = 20;
+
+export function nearestSpot(x: number, y: number): Spot | null {
+  let best: Spot | null = null;
+  let bestDistance = INTERACT_RADIUS;
+  for (const spot of [...VILLAGERS, ...PLACES]) {
+    const distance = Math.hypot(spot.x - x, spot.y - y);
+    if (distance < bestDistance) {
+      best = spot;
+      bestDistance = distance;
+    }
+  }
+  return best;
+}
+
+/** Behind Mistelle's cottage, where her back window can be seen. */
+export function isBehindCottage(x: number, y: number): boolean {
+  return x > COTTAGE.x - 24 && x < COTTAGE.x + 24 && y > 28 && y < COTTAGE.y - COTTAGE.h + 20;
+}
+
+// ------------------------------------------------------------ collisions
+
+const BOUNDS = { left: 28, right: 452, top: 36, bottom: 296 };
+const FEET_W = 10;
+const FEET_H = 5;
+
+const SOLIDS: Rect[] = [
+  ...PROPS.flatMap((p) => (p.solid ? [p.solid] : [])),
+  ...VILLAGERS.map((v) => ({ x: v.x - 6, y: v.y - 5, w: 12, h: 5 })),
+];
+
+/** Can someone stand with the bottom middle of their feet at (x, y)? */
+export function canStand(x: number, y: number): boolean {
+  if (x < BOUNDS.left || x > BOUNDS.right || y < BOUNDS.top || y > BOUNDS.bottom) return false;
+  const left = x - FEET_W / 2;
+  const top = y - FEET_H;
+  return !SOLIDS.some(
+    (s) => left < s.x + s.w && left + FEET_W > s.x && top < s.y + s.h && y > s.y,
+  );
+}
+
+/** Moves one axis at a time so walking diagonally into a wall slides along it. */
+export function step(x: number, y: number, dx: number, dy: number): { x: number; y: number } {
+  const nextX = canStand(x + dx, y) ? x + dx : x;
+  const nextY = canStand(nextX, y + dy) ? y + dy : y;
+  return { x: nextX, y: nextY };
+}
+
+// ---------------------------------------------------------------- lights
+
+export const LIGHTS: Light[] = [
+  ...LAMPS.map(([x, y]) => ({ x, y: y - 25, radius: 46, strength: 0.95 })),
+  { x: 240, y: 156, radius: 72, strength: 0.8 }, // big tree
+  { x: 240, y: 117, radius: 24, strength: 0.9 }, // its star
+  { x: 60, y: 84, radius: 30, strength: 0.8 }, // cottage
+  { x: 84, y: 84, radius: 30, strength: 0.8 },
+  { x: 72, y: 46, radius: 24, strength: 0.7 }, // cottage back window
+  { x: 206, y: 82, radius: 40, strength: 0.9 }, // cafe
+  { x: 258, y: 82, radius: 40, strength: 0.9 },
+  { x: 348, y: 84, radius: 32, strength: 0.8 }, // bookshop
+  { x: 388, y: 84, radius: 32, strength: 0.8 },
+  { x: 58, y: 180, radius: 30, strength: 0.75 }, // post office
+  { x: 86, y: 180, radius: 30, strength: 0.75 },
+  { x: 382, y: 176, radius: 36, strength: 0.75 }, // library
+  { x: 434, y: 176, radius: 36, strength: 0.75 },
+  { x: 320, y: 256, radius: 36, strength: 0.85 }, // market
+  { x: 368, y: 256, radius: 36, strength: 0.85 },
+  { x: 416, y: 256, radius: 36, strength: 0.85 },
+];
+
+export const CHIMNEYS: [number, number][] = [
+  [87, 48],
+  [259, 32],
+  [391, 48],
+];
