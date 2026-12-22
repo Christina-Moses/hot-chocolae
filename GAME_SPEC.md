@@ -167,7 +167,7 @@ Hard to find, genuinely useful, and tracked on the title screen ("Eggs: x/7").
 6. **Hypothetical loophole:** asking in hypotheticals ("If you were stranded on an island, what three things would you bring?") counts as indirect. Mention it nowhere in the UI; players discover it.
 7. **Sécrétte's order:** read the café menu board, then mention her exact usual order to her. She warms up and gives longer, more open replies for the rest of the run.
 
-**Secret cosmetic:** The Cocoa Code (↑↑↓↓←→←→BA) on the title screen turns on "Marshmallow mode": snowflakes become tiny marshmallows and the player gets a scarf. It doesn't count as an egg. Typing "fragile" on the title screen opens every level, for testing.
+**Secret cosmetic:** The Cocoa Code (↑↑↓↓←→←→BA) on the title screen turns on "Marshmallow mode": snowflakes become tiny marshmallows and the player gets a scarf. It doesn't count as an egg. Typing "fragile" on the title screen opens every level, for testing. On touch screens, tapping the faded "t" in the logo 5 times does the first, and holding the "???" door for 3 seconds opens a text box for the word.
 
 ---
 

@@ -7,6 +7,7 @@ import { useGameStore } from "@/lib/store";
 import { useSecretCodes } from "@/lib/useSecretCodes";
 import Button from "./Button";
 import EggList from "./EggList";
+import FrostedDoor from "./FrostedDoor";
 import Hearts from "./Hearts";
 import HowToPlay from "./HowToPlay";
 import Logo from "./Logo";
@@ -51,14 +52,7 @@ export default function TitleScreen() {
                   )}
                 </button>
               ) : (
-                <div className="panel-dusk flex items-center gap-4 p-3">
-                  <PixelIcon name="frostedDoor" scale={4} />
-                  <div className="flex-1">
-                    <p className="font-pixel text-2xl">???</p>
-                    <p className="text-sm text-snow-shadow">A frosted door with a keyhole. A truly good gift might thaw it.</p>
-                  </div>
-                  <PixelIcon name="lock" />
-                </div>
+                <FrostedDoor />
               )}
             </li>
           ))}
