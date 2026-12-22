@@ -1,5 +1,6 @@
 import * as Phaser from "phaser";
 import type { TimeSlot } from "@/lib/content/types";
+import { ditherAt } from "./art/grid";
 import { LIGHTS, WORLD_H, WORLD_W } from "./map";
 
 type Rgb = [number, number, number];
@@ -12,8 +13,6 @@ const MOODS: Record<TimeSlot, { ambient: Rgb; glow: number }> = {
 };
 const WARM: Rgb = [255, 218, 146];
 
-// Ordered dithering turns smooth falloff into chunky pixel-art bands.
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 const BANDS = 7;
 
 /** Paints the light map: a picture multiplied over the whole village. */
@@ -32,7 +31,7 @@ export function paintLightMap(textures: Phaser.Textures.TextureManager, slot: Ti
         const distance = Math.hypot(x - light.x, (y - light.y) * 1.15) / light.radius;
         if (distance < 1) dark *= 1 - light.strength * glow * (1 - distance) ** 1.2;
       }
-      const threshold = (BAYER[(y % 4) * 4 + (x % 4)] + 0.5) / 16;
+      const threshold = ditherAt(x, y);
       const lit = Math.min(1, Math.floor((1 - dark) * BANDS + threshold * 0.6 + 0.2) / BANDS);
       const i = (y * WORLD_W + x) * 4;
       for (let c = 0; c < 3; c++) image.data[i + c] = ambient[c] + (WARM[c] - ambient[c]) * lit;

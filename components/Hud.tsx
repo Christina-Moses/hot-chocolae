@@ -5,6 +5,7 @@ import type { IconName } from "@/game/art/icons";
 import { TIME_SLOTS, type TimeSlot } from "@/lib/content/types";
 import { getLevel } from "@/lib/levels";
 import { useGameStore } from "@/lib/store";
+import MuteButton from "./MuteButton";
 import { PixelIcon } from "./PixelArt";
 import SpillMug from "./SpillMug";
 
@@ -102,6 +103,7 @@ export default function Hud() {
             </span>
           )}
         </button>
+        <MuteButton />
       </div>
     </div>
   );

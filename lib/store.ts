@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { PLACES, VILLAGERS } from "@/game/map";
 import { TIME_SLOTS, type TimeSlot } from "./content/types";
-import { getLevel, targetPlace } from "./levels";
+import { getLevel, isChristmasEve, targetPlace } from "./levels";
 import {
   GOSSIP_SPILL, gossipTopic, judge, offlineChat, spillFor,
   type Clue, type Judgement, type Mood,
@@ -16,7 +16,7 @@ export const EGG_TOTAL = 7;
 export const TARGET_ID = "target";
 
 export type Screen = "title" | "village" | "spilled" | "unwrapping" | "results";
-export type Panel = "intro" | "chat" | "villager" | "journal" | "market";
+export type Panel = "intro" | "chat" | "villager" | "journal" | "market" | "gathering" | "story";
 export type Mark = "real" | "herring";
 
 /** What the player could interact with right now. */
@@ -104,6 +104,8 @@ interface GameState {
   markHint: (id: string, mark: Mark) => void;
   giveGift: (giftId: string, note: string) => void;
   showResults: () => void;
+  openStory: () => void;
+  toggleMute: () => void;
 }
 
 function nextSlot(run: Run): Run {
@@ -135,9 +137,10 @@ const withSpill = (run: Run, amount: number): Run => ({
 /** Time moves on after a conversation, unless the secret is already out. */
 function endSlot(run: Run): Partial<GameState> {
   const cleared = { panel: null, chat: null, villager: null, message: null };
-  return run.spill >= SPILL_MAX
-    ? { ...cleared, screen: "spilled" }
-    : { ...cleared, run: nextSlot(run) };
+  if (run.spill >= SPILL_MAX) return { ...cleared, screen: "spilled" };
+  const next = nextSlot(run);
+  const isEve = isChristmasEve(getLevel(next.levelId), next.day, next.slot);
+  return { ...cleared, run: next, panel: isEve ? "gathering" : null };
 }
 
 /** Shared between the Phaser scene (via getState) and the React overlay (via the hook). */
@@ -318,4 +321,13 @@ export const useGameStore = create<GameState>()((set, get) => ({
   },
 
   showResults: () => set({ screen: "results" }),
+
+  // Opens over the village or the title screen. closePanel returns to either.
+  openStory: () => set({ panel: "story" }),
+
+  toggleMute: () => {
+    const save = { ...get().save, muted: !get().save.muted };
+    writeSave(save);
+    set({ save });
+  },
 }));

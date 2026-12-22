@@ -15,4 +15,9 @@ export function targetPlace(level: Level, day: number, slot: TimeSlot): PlaceId 
   return level.schedule[(day - 1) % level.schedule.length][slot];
 }
 
+/** The last evening before Christmas, when the village gathers at the big tree. */
+export function isChristmasEve(level: Level, day: number, slot: TimeSlot): boolean {
+  return day === level.days && slot === "evening";
+}
+
 export const rupees = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;

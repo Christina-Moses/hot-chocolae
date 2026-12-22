@@ -7,10 +7,11 @@ const saveSchema = z.object({
   best: z.record(z.string(), z.number().int().min(1).max(5)),
   /** Easter eggs ever found. */
   eggs: z.array(z.string()),
+  muted: z.boolean().default(true),
 });
 
 export type Save = z.infer<typeof saveSchema>;
-export const EMPTY_SAVE: Save = { best: {}, eggs: [] };
+export const EMPTY_SAVE: Save = { best: {}, eggs: [], muted: true };
 
 export function loadSave(): Save {
   try {

@@ -5,6 +5,8 @@ import { useEffect } from "react";
 import { useGameStore } from "@/lib/store";
 import ChatBox from "./ChatBox";
 import DayCard from "./DayCard";
+import EveStory from "./EveStory";
+import Gathering from "./Gathering";
 import Hud from "./Hud";
 import InteractPrompt from "./InteractPrompt";
 import Intro from "./Intro";
@@ -26,6 +28,8 @@ const PANELS = {
   villager: <VillagerBox />,
   journal: <Journal />,
   market: <Market />,
+  gathering: <Gathering />,
+  story: null, // drawn over every screen, below
 };
 
 function Village() {
@@ -51,6 +55,7 @@ export default function Game() {
   const ready = useGameStore((state) => state.ready);
   const loadSaved = useGameStore((state) => state.loadSaved);
   const screen = useGameStore((state) => state.screen);
+  const telling = useGameStore((state) => state.panel === "story");
 
   useEffect(loadSaved, [loadSaved]);
 
@@ -58,7 +63,10 @@ export default function Game() {
     <main className="fixed inset-0 overflow-hidden bg-night select-none">
       <VillageCanvas />
       {ready ? (
-        SCREENS[screen]
+        <>
+          <div inert={telling}>{SCREENS[screen]}</div>
+          {telling && <EveStory />}
+        </>
       ) : (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-8 bg-night p-6">
           <Logo />

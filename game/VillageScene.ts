@@ -1,15 +1,15 @@
 import * as Phaser from "phaser";
 import type { TimeSlot } from "@/lib/content/types";
-import { getLevel, targetPlace } from "@/lib/levels";
+import { getLevel, isChristmasEve, targetPlace } from "@/lib/levels";
 import { TARGET_ID, useGameStore, type Run } from "@/lib/store";
 import type { Direction } from "./art/characters";
 import { TREE_BULBS } from "./art/scenery";
 import { createTextures } from "./art/textures";
 import { paintLightMap } from "./lighting";
 import {
-  BIG_TREE, CHIMNEYS, COTTAGE, PLAYER_START, PROPS, VILLAGERS, WORLD_H, WORLD_W,
+  BIG_TREE, CHIMNEYS, COTTAGE, PLAYER_START, PROPS, VILLAGERS, VILLAGERS_ON_EVE, WORLD_H, WORLD_W,
   TARGET_STANDS, isBehindCottage, isPathTile, nearestSpot, pondDistance, step, TILE,
-  type Prop, type Spot,
+  type Prop, type Spot, type Villager,
 } from "./map";
 
 const WALK_SPEED = 62; // art pixels per second
@@ -32,7 +32,9 @@ export class VillageScene extends Phaser.Scene {
   private arrow!: Phaser.GameObjects.Image;
   private backWindow!: Phaser.GameObjects.Image;
   private spot: Spot | null = null;
-  private villagers: { spot: Spot; image: Phaser.GameObjects.Image }[] = [];
+  private villagers: { image: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image; spot: Spot }[] = [];
+  /** Where the villagers are standing at the moment. */
+  private crowd: Villager[] = VILLAGERS;
   private target: { spot: Spot; image: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image } | null = null;
   /** The run and light last drawn, to notice when the store moves on. */
   private shownRun: Run | null = null;
@@ -125,11 +127,11 @@ export class VillageScene extends Phaser.Scene {
   private addPeople(): void {
     const shadow = (x: number, y: number) =>
       this.add.image(x, y, "shadow").setAlpha(0.25).setDepth(DEPTH.shadow);
-    this.villagers = VILLAGERS.map((spot) => {
-      shadow(spot.x, spot.y);
-      const image = this.add.image(spot.x, spot.y, spot.texture, "down-0").setOrigin(0.5, 1).setDepth(spot.y);
-      return { spot, image };
-    });
+    this.villagers = this.crowd.map((spot) => ({
+      spot,
+      shadow: shadow(spot.x, spot.y),
+      image: this.add.image(spot.x, spot.y, spot.texture, "down-0").setOrigin(0.5, 1).setDepth(spot.y),
+    }));
     this.playerShadow = shadow(0, 0);
     this.player = this.add.image(0, 0, "player", "down-0").setOrigin(0.5, 1);
   }
@@ -188,6 +190,25 @@ export class VillageScene extends Phaser.Scene {
       run && run.seed === previous?.seed && run.day === previous.day && run.slot === previous.slot
     ) return;
     this.placeTarget(run);
+
+    const isEve = run !== null && isChristmasEve(getLevel(run.levelId), run.day, run.slot);
+    this.placeVillagers(isEve ? VILLAGERS_ON_EVE : VILLAGERS);
+    if (isEve) {
+      // Join them in front of the tree.
+      this.pos = { ...PLAYER_START };
+      this.facing = "up";
+    }
+  }
+
+  private placeVillagers(crowd: Villager[]): void {
+    if (crowd === this.crowd) return;
+    this.crowd = crowd;
+    this.villagers.forEach((villager, i) => {
+      const spot = crowd[i];
+      villager.spot = spot;
+      villager.image.setPosition(spot.x, spot.y).setDepth(spot.y);
+      villager.shadow.setPosition(spot.x, spot.y);
+    });
   }
 
   private placeTarget(run: Run | null): void {
@@ -218,7 +239,8 @@ export class VillageScene extends Phaser.Scene {
       if (!facings.includes(this.facing)) this.facing = facings[0];
 
       const distance = (WALK_SPEED * delta) / 1000 / Math.hypot(right, down);
-      const next = step(this.pos.x, this.pos.y, right * distance, down * distance, this.target?.spot ?? null);
+      const people = this.target ? [...this.crowd, this.target.spot] : this.crowd;
+      const next = step(this.pos.x, this.pos.y, right * distance, down * distance, people);
       const moved = Math.hypot(next.x - this.pos.x, next.y - this.pos.y);
       this.pos = next;
       const before = Math.floor(this.walked / STEP_LENGTH);
@@ -275,7 +297,9 @@ export class VillageScene extends Phaser.Scene {
   private updatePrompt(time: number): void {
     const store = useGameStore.getState();
     const playing = store.screen === "village";
-    const spot = playing ? nearestSpot(this.pos.x, this.pos.y, this.target?.spot ?? null) : null;
+    const spot = playing
+      ? nearestSpot(this.pos.x, this.pos.y, this.target?.spot ?? null, this.crowd)
+      : null;
 
     if (spot !== this.spot) {
       this.spot = spot;

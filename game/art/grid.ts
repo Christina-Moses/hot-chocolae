@@ -1,3 +1,8 @@
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+
+/** Ordered-dither threshold, 0 to 1. Turns smooth falloff into chunky pixel-art bands. */
+export const ditherAt = (x: number, y: number) => (BAYER[(y % 4) * 4 + (x % 4)] + 0.5) / 16;
+
 /** A palette-indexed pixel array: each cell is a key of INK, or "." for transparent. */
 export class Grid {
   readonly cells: string[][];
@@ -39,6 +44,11 @@ export class Grid {
       });
     });
     return this;
+  }
+
+  /** Draws another grid on top. */
+  draw(other: Grid, x: number, y: number): this {
+    return this.stamp(other.cells.map((row) => row.join("")), x, y);
   }
 
   /** Adds a one-pixel outline around everything drawn so far. */

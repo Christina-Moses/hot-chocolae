@@ -268,14 +268,31 @@ export const TARGET_STANDS: Record<PlaceId, { x: number; y: number }> = {
   library: { x: 380, y: 206 },
 };
 
+/** Where the villagers gather around the big tree on Christmas Eve. */
+const EVE_STANDS: Record<string, { x: number; y: number }> = {
+  wren: { x: 188, y: 206 },
+  bram: { x: 210, y: 198 },
+  pip: { x: 274, y: 200 },
+};
+
+export const VILLAGERS_ON_EVE: Villager[] = VILLAGERS.map((villager) => {
+  const { x, y } = EVE_STANDS[villager.id];
+  return { ...villager, x, y, arrowX: x, arrowY: y - 20 };
+});
+
 const INTERACT_RADIUS = 20;
 
-export function nearestSpot(x: number, y: number, target: Spot | null): Spot | null {
+export function nearestSpot(
+  x: number,
+  y: number,
+  target: Spot | null,
+  villagers: Villager[],
+): Spot | null {
   // The person you came to see always wins over the scenery beside them.
   if (target && Math.hypot(target.x - x, target.y - y) < INTERACT_RADIUS) return target;
   let best: Spot | null = null;
   let bestDistance = INTERACT_RADIUS;
-  for (const spot of [...VILLAGERS, ...PLACES]) {
+  for (const spot of [...villagers, ...PLACES]) {
     const distance = Math.hypot(spot.x - x, spot.y - y);
     if (distance < bestDistance) {
       best = spot;
@@ -296,12 +313,9 @@ const BOUNDS = { left: 28, right: 452, top: 36, bottom: 296 };
 const FEET_W = 10;
 const FEET_H = 5;
 
-const SOLIDS: Rect[] = [
-  ...PROPS.flatMap((p) => (p.solid ? [p.solid] : [])),
-  ...VILLAGERS.map((v) => ({ x: v.x - 6, y: v.y - 5, w: 12, h: 5 })),
-];
+const SOLIDS: Rect[] = PROPS.flatMap((p) => (p.solid ? [p.solid] : []));
 
-/** Can someone stand with the bottom middle of their feet at (x, y)? */
+/** Is there room, other people aside, to stand with the bottom middle of their feet at (x, y)? */
 export function canStand(x: number, y: number): boolean {
   if (x < BOUNDS.left || x > BOUNDS.right || y < BOUNDS.top || y > BOUNDS.bottom) return false;
   const left = x - FEET_W / 2;
@@ -317,11 +331,11 @@ const bumps = (x: number, y: number, person: Point) =>
   Math.abs(x - person.x) < 11 && Math.abs(y - person.y) < 5;
 
 /** Moves one axis at a time so walking diagonally into a wall slides along it. */
-export function step(x: number, y: number, dx: number, dy: number, target: Point | null): Point {
-  // The target can turn up right where the player is standing. Let them step apart.
-  const person = target && !bumps(x, y, target) ? target : null;
+export function step(x: number, y: number, dx: number, dy: number, people: Point[]): Point {
+  // Someone can turn up right where the player is standing. Let them step apart.
+  const inTheWay = people.filter((person) => !bumps(x, y, person));
   const free = (toX: number, toY: number) =>
-    canStand(toX, toY) && !(person && bumps(toX, toY, person));
+    canStand(toX, toY) && !inTheWay.some((person) => bumps(toX, toY, person));
   const nextX = free(x + dx, y) ? x + dx : x;
   const nextY = free(nextX, y + dy) ? y + dy : y;
   return { x: nextX, y: nextY };

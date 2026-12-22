@@ -1,29 +1,9 @@
 import * as Phaser from "phaser";
-import { INK } from "@/lib/palette";
 import { WORLD_H, WORLD_W, isPathTile, pondDistance, TILE } from "../map";
 import { CHARACTER_NAMES, DIRECTIONS, FRAMES_PER_DIRECTION, characterFrame } from "./characters";
 import type { Grid } from "./grid";
+import { paint, RGB } from "./paint";
 import * as scenery from "./scenery";
-
-const RGB = Object.fromEntries(
-  Object.entries(INK).map(([ink, hex]) => [
-    ink,
-    [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number],
-  ]),
-);
-
-function paint(ctx: CanvasRenderingContext2D, grid: Grid, ox: number, oy: number): void {
-  const image = ctx.createImageData(grid.w, grid.h);
-  grid.cells.forEach((row, y) =>
-    row.forEach((ink, x) => {
-      if (ink === ".") return;
-      const rgb = RGB[ink];
-      if (!rgb) throw new Error(`Unknown palette index "${ink}"`);
-      image.data.set([...rgb, 255], (y * grid.w + x) * 4);
-    }),
-  );
-  ctx.putImageData(image, ox, oy);
-}
 
 function canvasTexture(
   textures: Phaser.Textures.TextureManager,
