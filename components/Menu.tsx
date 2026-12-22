@@ -9,7 +9,7 @@ import Dialog from "./Dialog";
 export default function Menu() {
   const closePanel = useGameStore((state) => state.closePanel);
   return (
-    <Dialog label="Café menu board" onClose={closePanel} className="max-w-md bg-night! text-cream!">
+    <Dialog label="Café menu board" onClose={closePanel} className="max-w-md" panelClassName="bg-night! text-cream!">
       <h2 className="text-center font-pixel text-2xl text-lantern">Hot Chocolae Café</h2>
       <dl className="mt-3 space-y-1">
         {MENU.map(([item, price]) => (

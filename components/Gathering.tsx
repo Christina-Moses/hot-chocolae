@@ -15,11 +15,10 @@ export default function Gathering() {
   const closePanel = useGameStore((state) => state.closePanel);
   if (!TELLER) return null;
   return (
-    <Dialog label="Christmas Eve at the big tree" onClose={closePanel} position="bottom" className="max-w-2xl">
+    <Dialog label="Christmas Eve at the big tree" onClose={closePanel} position="bottom" nameTag={TELLER.name} className="max-w-xl">
       <div className="flex gap-4">
-        <Portrait character={TELLER.texture} />
+        <Portrait character={TELLER.texture} scale={4} />
         <div>
-          <h2 className="font-pixel text-xl text-cocoa">{TELLER.name}</h2>
           <p className="mt-1 text-lg leading-snug">“{STORY_INVITATION}”</p>
         </div>
       </div>

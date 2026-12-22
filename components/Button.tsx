@@ -3,7 +3,7 @@ import type { ComponentProps } from "react";
 const TONES = {
   warm: "bg-lantern text-night border-cocoa",
   plain: "bg-cream text-cocoa border-cocoa",
-  dusk: "bg-dusk text-cream border-night",
+  dusk: "bg-[#f6e0b9] text-cocoa border-cocoa",
 };
 
 export default function Button({

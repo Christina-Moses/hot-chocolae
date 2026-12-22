@@ -56,10 +56,10 @@ export default function Market() {
   }
 
   return (
-    <Dialog label="Christmas market" onClose={closePanel} className="flex max-w-4xl flex-col">
+    <Dialog label="Christmas market" onClose={closePanel} className="max-w-4xl">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="font-pixel text-2xl text-cocoa">Christmas market</h2>
+          <h2 className="flex items-center gap-3 font-pixel text-2xl text-cocoa"><PixelIcon name="present" scale={2} /> Christmas market</h2>
           <p className="text-sm">
             {run.christmas
               ? `Choose one gift for ${level.name}. You have ${gold(level.budget)}.`
@@ -78,8 +78,8 @@ export default function Market() {
                 disabled={!run.christmas || tooMuch}
                 aria-pressed={run.christmas ? gift.id === chosenId : undefined}
                 onClick={() => setChosenId(gift.id)}
-                className={`flex h-full w-full flex-col items-center rounded-xl border-4 p-2.5 text-center ${
-                  gift.id === chosenId ? "border-cranberry bg-lantern/40" : "border-cocoa/40 bg-white/60 enabled:hover:border-cocoa"
+                className={`flex h-full w-full flex-col items-center rounded-2xl border-2 p-2.5 text-center ${
+                  gift.id === chosenId ? "border-cranberry bg-lantern/40" : "border-cocoa/25 bg-[#fffaf0] enabled:hover:border-cocoa"
                 } ${tooMuch ? "opacity-60" : ""}`}
               >
                 <PixelIcon name={gift.icon} scale={4} />
@@ -94,7 +94,7 @@ export default function Market() {
         })}
       </ul>
       {run.christmas && (
-        <div className="sticky -bottom-4 -mx-4 -mb-4 mt-3 border-t-4 border-cocoa/30 bg-cream p-3 sm:-bottom-5 sm:-mx-5 sm:-mb-5">
+        <div className="sticky -bottom-5 -mx-5 -mb-5 mt-3 border-t-2 border-dashed border-cocoa/30 bg-cream p-3 sm:-bottom-6 sm:-mx-6 sm:-mb-6">
           <Button className="w-full" disabled={!chosen} onClick={() => setWrapping(true)}>
             {chosen ? `Choose the ${chosen.name}` : "Pick a gift"}
           </Button>

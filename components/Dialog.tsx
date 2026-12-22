@@ -14,11 +14,14 @@ interface Props {
   /** "bottom" keeps the village in view above it. "stage" hides the village. */
   position?: keyof typeof POSITIONS;
   className?: string;
+  /** Who is speaking, on a little tag over the top edge. */
+  nameTag?: string;
+  panelClassName?: string;
   children: ReactNode;
 }
 
 /** A cream panel over the village. Escape closes it. */
-export default function Dialog({ label, onClose, position = "center", className = "", children }: Props) {
+export default function Dialog({ label, onClose, position = "center", className = "", nameTag, panelClassName = "", children }: Props) {
   const panel = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -39,9 +42,10 @@ export default function Dialog({ label, onClose, position = "center", className 
         onKeyDown={(event) => {
           if (event.key === "Escape") onClose();
         }}
-        className={`panel-cream pop-in max-h-full w-full overflow-y-auto p-4 text-night outline-none sm:p-5 ${className}`}
+        className={`pop-in relative flex max-h-full w-full flex-col text-night outline-none ${nameTag ? "pt-4" : ""} ${className}`}
       >
-        {children}
+        {nameTag && <h2 className="name-tag">{nameTag}</h2>}
+        <div className={`min-h-0 overflow-y-auto ${nameTag ? "speech-box px-4 pt-5 pb-3" : "panel-cream p-5 sm:p-6"} ${panelClassName}`}>{children}</div>
       </div>
     </div>
   );

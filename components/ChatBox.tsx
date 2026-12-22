@@ -54,25 +54,22 @@ export default function ChatBox() {
   const started = chat.playerLine !== null;
 
   return (
-    <Dialog label={`Talking to ${level.name}`} onClose={leaveChat} position="bottom" className="max-w-2xl">
-      <div className="flex gap-4">
-        <Portrait character={level.sprite} />
+    <Dialog label={`Talking to ${level.name}`} onClose={leaveChat} position="bottom" nameTag={level.name} className="max-w-xl">
+      <div className="flex gap-3">
+        <Portrait character={level.sprite} scale={4} />
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-pixel text-xl text-cocoa">
-              {level.name}
-              {chat.mood === "suspicious" && <span className="ml-2 text-base text-cranberry">is getting suspicious</span>}
-            </h2>
+            <p className="font-pixel text-sm text-cranberry">{chat.mood === "suspicious" && "Getting suspicious…"}</p>
             <div role="img" aria-label={`${chat.messagesLeft} replies left`} className="flex shrink-0 gap-1">
               {Array.from({ length: MESSAGES_PER_CHAT }, (_, i) => (
-                <span key={i} className={`size-3 rounded-sm border-2 border-cocoa ${i < chat.messagesLeft ? "bg-lantern" : ""}`} />
+                <span key={i} className={`size-2.5 rounded-full border-2 border-cocoa ${i < chat.messagesLeft ? "bg-lantern" : ""}`} />
               ))}
             </div>
           </div>
           {run.skating && <p className="text-sm text-pine">Skating side by side. It’s easier to talk like this.</p>}
           {chat.playerLine && <p className="mt-1 line-clamp-2 text-sm text-cocoa-light">You: {chat.playerLine}</p>}
           {waiting ? (
-            <p aria-live="polite" className="mt-1 min-h-14 text-lg leading-snug text-cocoa-light">
+            <p aria-live="polite" className="mt-1 min-h-11 leading-snug text-cocoa-light">
               {level.name} is typing
               {[0, 1, 2].map((i) => (
                 <span key={i} className="typing-dot" style={{ animationDelay: `${i * 160}ms` }}>.</span>
@@ -81,7 +78,7 @@ export default function ChatBox() {
           ) : canJot ? (
             <SpokenLine lineKey={`${chat.messagesLeft}-${speech.index}`} jotting={lineToJot(speech.line, level.name, chat.clue)} />
           ) : (
-            <p aria-live="polite" className="mt-1 min-h-14 text-lg leading-snug">{speech.line}</p>
+            <p aria-live="polite" className="mt-1 min-h-11 leading-snug">{speech.line}</p>
           )}
         </div>
       </div>
@@ -96,7 +93,7 @@ export default function ChatBox() {
       )}
       {listening && !over && (
         <>
-          <ul ref={replies} tabIndex={-1} aria-label="What you could say" className="mt-3 space-y-2 outline-none">
+          <ul ref={replies} tabIndex={-1} aria-label="What you could say" className="mt-2 space-y-1.5 outline-none">
             {chat.choices.map((choice, i) => (
               <li key={choice.text}>
                 <button
@@ -128,7 +125,7 @@ export default function ChatBox() {
                   autoComplete="off"
                   aria-label={`Your own words to ${level.name}`}
                   placeholder="Or say it in your own words…"
-                  className="min-w-0 flex-1 basis-48 rounded-xl border-4 border-cocoa bg-white px-3 py-2 text-night outline-none focus:border-cocoa-light"
+                  className="min-w-0 flex-1 basis-48 rounded-xl border-2 border-cocoa bg-white px-3 py-1.5 text-night outline-none focus:border-cocoa-light"
                 />
                 <Button type="submit" disabled={!text.trim()}>Say it</Button>
               </>

@@ -8,7 +8,7 @@ import JotButton from "./JotButton";
 export default function SpokenLine({ jotting, lineKey }: { jotting: Jotting; lineKey: string }) {
   return (
     <>
-      <p key={lineKey} aria-live="polite" className="pop-in mt-1 min-h-14 text-lg leading-snug">{jotting.text}</p>
+      <p key={lineKey} aria-live="polite" className="pop-in mt-1 min-h-11 leading-snug">{jotting.text}</p>
       <div className="mt-1"><JotButton key={`jot-${lineKey}`} jotting={jotting} /></div>
     </>
   );

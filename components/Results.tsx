@@ -38,7 +38,7 @@ export default function Results() {
       <h3 className="font-pixel text-lg text-cocoa">{title}</h3>
       <ul className="mt-1 space-y-1">
         {topics.map((topic) => (
-          <li key={topic.id} className="rounded-lg bg-white/60 px-3 py-1.5 leading-tight">
+          <li key={topic.id} className="rounded-2xl border border-cocoa/25 bg-[#fffaf0] px-3 py-1.5 leading-tight">
             <span className="inline-block font-bold first-letter:uppercase">{topic.label}</span>
             <span className="block text-sm text-cocoa-light">{verdict(notesOn(topic.id), run.told.includes(topic.id))}</span>
           </li>
@@ -49,8 +49,10 @@ export default function Results() {
 
   return (
     <section aria-label="Results" className="screen">
-      <div className="panel-cream w-full max-w-2xl p-5 text-night">
-        <h2 className="text-center font-pixel text-3xl text-cocoa">Merry Christmas, {level.name}</h2>
+      <div className="panel-cream w-full max-w-2xl p-6 text-night">
+        <h2 className="flex items-center justify-center gap-3 text-center font-pixel text-3xl text-cocoa">
+          <PixelIcon name="present" scale={2} /> Merry Christmas, {level.name} <PixelIcon name="present" scale={2} />
+        </h2>
         <div className="mt-3"><Hearts count={outcome.hearts} scale={4} /></div>
         <p className="mt-2 text-center font-pixel text-sm text-cocoa-light">The best gifts come from listening, not asking.</p>
         <p className="mt-2 text-center">

@@ -3,6 +3,7 @@
 import { useGameStore, type Mark } from "@/lib/store";
 import Button from "./Button";
 import Dialog from "./Dialog";
+import { PixelIcon } from "./PixelArt";
 import { SLOT_LABELS } from "./Hud";
 
 const MARKS: { mark: Mark; label: string; on: string }[] = [
@@ -20,7 +21,7 @@ export default function Journal() {
   return (
     <Dialog label="Journal" onClose={closePanel} className="max-w-xl">
       <div className="flex items-center justify-between">
-        <h2 className="font-pixel text-2xl text-cocoa">Journal</h2>
+        <h2 className="flex items-center gap-3 font-pixel text-2xl text-cocoa"><PixelIcon name="journal" /> Journal</h2>
         <Button tone="plain" onClick={closePanel}>Close</Button>
       </div>
       {run.notes.length === 0 ? (
@@ -30,7 +31,7 @@ export default function Journal() {
           <p className="mt-1 text-sm text-cocoa">Real passion, or a red herring? Your marks are just for you.</p>
           <ul className="mt-3 space-y-2">
             {run.notes.map((note) => (
-              <li key={`${note.source}: ${note.text}`} className="flex flex-wrap items-center gap-2 rounded-xl border-2 border-cocoa/40 bg-white/60 p-3">
+              <li key={`${note.source}: ${note.text}`} className="flex flex-wrap items-center gap-2 rounded-2xl border border-cocoa/30 bg-[#fffaf0] p-3">
                 <div className="min-w-0 flex-1 basis-56">
                   <p className="leading-snug">{note.text}</p>
                   <p className="text-sm text-cocoa-light">
@@ -44,7 +45,7 @@ export default function Journal() {
                       type="button"
                       aria-pressed={note.mark === mark}
                       onClick={() => markNote(note, mark)}
-                      className={`rounded-lg border-2 border-cocoa px-2.5 py-1 font-pixel text-sm ${note.mark === mark ? on : "bg-cream text-cocoa"}`}
+                      className={`rounded-full border border-cocoa px-2.5 py-1 font-pixel text-sm ${note.mark === mark ? on : "bg-cream text-cocoa"}`}
                     >
                       {label}
                     </button>
@@ -53,7 +54,7 @@ export default function Journal() {
                     type="button"
                     aria-label="Rub out this note"
                     onClick={() => jot(note)}
-                    className="rounded-lg border-2 border-cocoa bg-cream px-2 py-1 font-pixel text-sm text-cocoa"
+                    className="rounded-full border border-cocoa bg-cream px-2 py-1 font-pixel text-sm text-cocoa"
                   >
                     ✕
                   </button>

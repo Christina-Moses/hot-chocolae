@@ -58,8 +58,12 @@ export default function TitleScreen() {
           ))}
         </ul>
         <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-3">
-          <Button tone="dusk" onClick={() => setHelpOpen(true)}>How to play</Button>
-          <Button tone="dusk" onClick={openStory}>The Reason for Christmas: He really loves me...</Button>
+          <Button tone="dusk" className="flex items-center gap-2" onClick={() => setHelpOpen(true)}>
+            <PixelIcon name="book" scale={2} />
+            How to play</Button>
+          <Button tone="dusk" className="flex items-center gap-2" onClick={openStory}>
+            <PixelIcon name="heart" scale={2} />
+            The Reason for Christmas: He really loves me...</Button>
           {save.storySeen && (
             <Button tone="dusk" className="flex items-center gap-2" onClick={openReading}>
               <PixelIcon name="openBook" scale={2} />
@@ -67,7 +71,8 @@ export default function TitleScreen() {
             </Button>
           )}
           <MuteButton />
-          <Button tone="dusk" className="text-lantern!" onClick={() => setEggsOpen(true)}>
+          <Button tone="dusk" className="flex items-center gap-2" onClick={() => setEggsOpen(true)}>
+            <PixelIcon name="egg" scale={2} />
             Eggs: <span className="font-digits font-bold">{eggsFound(save).length}/{EGG_TOTAL}</span>
           </Button>
         </div>

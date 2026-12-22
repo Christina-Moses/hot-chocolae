@@ -22,11 +22,10 @@ export default function VillagerBox() {
   const canGossip = !run.christmas && !run.gossiped.includes(villager.id);
 
   return (
-    <Dialog label={`Talking to ${villager.name}`} onClose={leaveVillager} position="bottom" className="max-w-2xl">
-      <div className="flex gap-4">
-        <Portrait character={villager.texture} />
+    <Dialog label={`Talking to ${villager.name}`} onClose={leaveVillager} position="bottom" nameTag={villager.name} className="max-w-xl">
+      <div className="flex gap-3">
+        <Portrait character={villager.texture} scale={4} />
         <div>
-          <h2 className="font-pixel text-xl text-cocoa">{villager.name}</h2>
           <SpokenLine lineKey={`${talk.line}-${speech.index}`} jotting={lineToJot(speech.line, villager.name, talk.clue)} />
         </div>
       </div>

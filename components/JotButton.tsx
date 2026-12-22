@@ -25,7 +25,7 @@ export default function JotButton({ jotting }: { jotting: Jotting }) {
       title={jotted ? "Rub it out (P)" : "Jot it down (P)"}
       onMouseDown={(event) => event.preventDefault()} // keeps Enter and Space with the conversation
       onClick={() => jot(jotting)}
-      className={`pointer-events-auto inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border-2 border-cocoa px-2 py-1 font-pixel text-sm text-cocoa ${jotted ? "bg-lantern" : "bg-white/60 hover:bg-lantern/50"}`}
+      className={`pointer-events-auto inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-cocoa/60 px-2.5 py-0.5 font-pixel text-xs text-cocoa ${jotted ? "bg-lantern" : "bg-white/60 hover:bg-lantern/50"}`}
     >
       <PixelIcon name="pencil" scale={2} />
       {jotted ? "Jotted down" : "Jot it down"}
