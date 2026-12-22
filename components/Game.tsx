@@ -9,7 +9,7 @@ import EveStory from "./EveStory";
 import Gathering from "./Gathering";
 import Hud from "./Hud";
 import InteractPrompt from "./InteractPrompt";
-import Intro from "./Intro";
+import Prologue from "./Prologue";
 import Journal from "./Journal";
 import Logo from "./Logo";
 import Market from "./Market";
@@ -26,7 +26,7 @@ import VillagerBox from "./VillagerBox";
 const VillageCanvas = dynamic(() => import("./VillageCanvas"), { ssr: false });
 
 const PANELS = {
-  intro: <Intro />,
+  prologue: <Prologue />,
   chat: <ChatBox />,
   villager: <VillagerBox />,
   journal: <Journal />,

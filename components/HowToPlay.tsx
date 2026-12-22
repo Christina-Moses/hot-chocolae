@@ -9,7 +9,7 @@ import { PixelIcon } from "./PixelArt";
 
 const STEPS: { icon: IconName; title: string; text: string }[] = [
   { icon: "sun", title: "Find them", text: "The person you’re shopping for moves around all day. The villagers know where to look." },
-  { icon: "letter", title: "Chat about small things", text: "You get three messages, then time moves on. What they love slips out by itself." },
+  { icon: "letter", title: "Chat about small things", text: "You can say three things, then time moves on. Ask about their life, then follow up on what they tell you." },
   { icon: "mug", title: "Don’t spill the tea", text: "Small talk is safe. Asking about wishes fills the Spill mug, and so does gossip. If it overflows, the surprise is ruined." },
   { icon: "journal", title: "Sort your hints", text: "Some are real passions. Some are red herrings: things they already own, or can’t stand." },
   { icon: "present", title: "Choose one gift", text: "On Christmas morning, go to the market. The best gifts match more than one thing they love, and a tag that mentions a hint helps." },
@@ -49,7 +49,7 @@ export default function HowToPlay({ onClose }: { onClose: () => void }) {
       </div>
       <label className="mt-3 flex items-start gap-2 text-sm">
         <input type="checkbox" checked={offlineOnly} onChange={toggleOfflineOnly} className="mt-0.5 size-4 accent-cranberry" />
-        Play offline. Conversations use written lines instead of AI.
+        Play offline. You choose what to say from the written replies, and nothing is sent to an AI.
       </label>
       <Button className="mt-4 w-full" onClick={onClose}>Got it</Button>
     </Dialog>

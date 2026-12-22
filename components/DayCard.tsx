@@ -7,10 +7,11 @@ import { SLOT_LABELS } from "./Hud";
 /** A quick fade through the night each time the clock moves. */
 export default function DayCard() {
   const run = useGameStore((state) => state.run);
+  const inPrologue = useGameStore((state) => state.panel === "prologue");
   const moment = run && `${run.seed}-${run.day}-${run.slot}`;
   // A new run opens in the dark. After that, the card fades in over the village.
   const [first] = useState(moment);
-  if (!run || !moment) return null;
+  if (!run || !moment || inPrologue) return null;
   return (
     <div
       key={moment}

@@ -2,11 +2,17 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 
+const POSITIONS = {
+  center: "items-center bg-night/60",
+  bottom: "items-end",
+  stage: "items-center bg-night",
+};
+
 interface Props {
   label: string;
   onClose: () => void;
-  /** "bottom" keeps the village in view above it. */
-  position?: "center" | "bottom";
+  /** "bottom" keeps the village in view above it. "stage" hides the village. */
+  position?: keyof typeof POSITIONS;
   className?: string;
   children: ReactNode;
 }
@@ -22,9 +28,7 @@ export default function Dialog({ label, onClose, position = "center", className 
 
   return (
     <div
-      className={`absolute inset-0 z-20 flex justify-center p-3 sm:p-6 ${
-        position === "bottom" ? "items-end" : "items-center bg-night/60"
-      }`}
+      className={`absolute inset-0 z-20 flex justify-center p-3 sm:p-6 ${POSITIONS[position]}`}
     >
       <div
         ref={panel}

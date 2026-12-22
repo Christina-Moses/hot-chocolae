@@ -17,12 +17,15 @@ const LONGEST_REST_MS = 240_000;
 let rest = FIRST_REST_MS;
 let restUntil = 0;
 
+/** True while messages would go straight to the offline engine. */
+export const aiIsResting = () => Date.now() < restUntil;
+
 async function post<T>(
   url: string,
   body: unknown,
   schema: z.ZodType<{ source: "ai"; answer: T } | { source: "offline" }>,
 ): Promise<T | null> {
-  if (Date.now() < restUntil) return null;
+  if (aiIsResting()) return null;
   try {
     const response = await fetch(url, {
       method: "POST",

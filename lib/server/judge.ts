@@ -1,6 +1,7 @@
 import "server-only";
 import { judgementSchema } from "@/lib/aiContract";
 import type { Gift, Level } from "@/lib/content/types";
+import { VILLAGE } from "@/lib/levels";
 import { noteShowsListening, settleHearts, type Judgement } from "@/lib/offline";
 import { giftFit, makeProfile } from "@/lib/profile";
 import { askForJson } from "./models";
@@ -32,7 +33,7 @@ export async function aiJudge(
 
   const answer = await askForJson(
     {
-      system: `You are ${level.name}, ${level.relation} of the player, in a cozy Christmas village game. It is Christmas morning and you have just unwrapped their gift.
+      system: `You are ${level.name}, ${level.relation} of the player, in a cozy Christmas village game set in ${VILLAGE}, a made-up world with no real places or brands. It is Christmas morning and you have just unwrapped their gift.
 Who you are: ${level.personality}
 
 THE GIFT: ${gift.name}. ${gift.detail}

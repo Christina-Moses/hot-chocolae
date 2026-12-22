@@ -96,15 +96,31 @@ Three scripted villagers (no AI) wander the square: Old Bram the baker, Pip the 
 
 ## Core loop
 
-1. **Title screen:** logo, level select (locked levels show a padlock), best scores, eggs found (for example "Eggs: 2/7"), a How to play panel.
+1. **Title screen:** logo, level select (locked levels show a padlock), best scores, eggs found (for example "Eggs: 2/7"), a How to play panel. **Prologue:** choosing a level opens a short visual-novel prologue (4 panels for Mistelle, 3 for Sécrétte) with Continue and Skip. It ends with the tip: "Talk about her life, not about gifts."
 2. **Each day** has three time slots: Morning, Afternoon and Evening (shown as a little clock in the HUD). Walking is free. Talking to the target uses one slot and gives you **3 messages**. Gossiping with a villager uses one slot.
 3. **The target appears in different places at different times** (a simple schedule per level). Finding them is part of the game.
-4. **Chat:** a dialogue box opens with their portrait. You type a message, they reply in character. Hints they drop chime and land in the journal.
+4. **Chat:** a dialogue box opens with their portrait. They speak one line at a time, with a Continue button. You pick one of **3 replies** (see Guided conversations), or type your own when the AI is on. Hints they drop land in the journal.
 5. **Spill meter:** a mug of hot chocolate in the HUD that fills as you ask directly. At 100 it overflows: "You spilled the tea. They know." The run ends with a gentle, funny screen and a Try again button.
-6. **Journal (J key or button):** every hint, the day it was found, and a toggle to mark it "real" or "herring".
+6. **Journal (J key or button):** every hint, word for word as it was said or shown, the day it was found, and a toggle to mark it "real" or "herring".
 7. **After the last day, Christmas morning:** walk to the market, choose one gift within the budget, and optionally write a short note on the tag.
 8. **Unwrapping:** a cozy cutscene with their reaction, 1–5 hearts, the reason, then a reveal of what they were really hinting at and which hints were herrings.
 9. **Results:** hearts, best score, eggs found this run, and "One more try". Each run hides a different answer.
+
+### Guided conversations
+
+Every turn offers three written replies, in a random order. This is the main way to play, and the only one offline. Tapping one never calls the AI.
+
+- **Natural:** opens one of their real interests, preferring one that suits the place. They answer with a teaser. The right follow-up next turn reveals the real hint. An opened topic carries over to the next chat. Sécrétte holds back once before telling, unless she has warmed up. After her menu board has been read, her usual order is offered here.
+- **Misleading:** sounds just as friendly, but leads to a red herring.
+- **Too direct:** asks about gifts or wishes. She deflects, and the Spill mug fills (directness 3).
+
+At most one real hint per chat comes from the natural replies.
+
+---
+
+## Setting
+
+The village is **Marshmallow Hollow**, a made-up place. No real-world places, brands, artists or currencies. Money is gold coins. The one exception is the Christmas Eve story, which quotes Luke 2.
 
 ---
 
@@ -112,9 +128,9 @@ Three scripted villagers (no AI) wander the square: Old Bram the baker, Pip the 
 
 | Level | Target | Days | Budget | Difficulty |
 |---|---|---|---|---|
-| 1 | **Mistelle**, your best friend | 5 | ₹3,000 | Chatty and warm. Hints come easily. Spill rises slowly. |
-| 2 (optional, only if time allows) | **Noëlle**, your cousin | 4 | ₹2,500 | Polite but busy. Fewer hints, more herrings. |
-| Secret | **Sécrétte**, the new coworker you barely know | 3 | ₹2,000 | Formal, short replies, only at the café in the mornings and the library in the afternoons. Spill rises 1.5× faster. Gossip is her main source of hints. |
+| 1 | **Mistelle**, your best friend | 5 | 30 gold | Chatty and warm. Hints come easily. Spill rises slowly. |
+| 2 (optional, only if time allows) | **Noëlle**, your cousin | 4 | 25 gold | Polite but busy. Fewer hints, more herrings. |
+| Secret | **Sécrétte**, the new coworker you barely know | 3 | 20 gold | Formal, short replies, only at the café in the mornings and the library in the afternoons. Spill rises 1.5× faster. Gossip is her main source of hints. |
 
 **Unlocking:** the secret level unlocks after a 4-heart or better result on the level before it. The title screen shows a frosted door with a keyhole until then, labelled "???".
 
@@ -125,13 +141,13 @@ Three scripted villagers (no AI) wander the square: Old Bram the baker, Pip the 
 
 **Interest pools.** Each run picks **4 real interests** and **2 red herrings** using a seed.
 
-Mistelle's pool (12): balcony gardening, film photography, a Japan trip she's saving for, filter coffee, Tamil indie music, baking, journaling, ice skating, cozy reading nights, origami, astronomy, thrifting.
-Mistelle's herrings (pick 2 from 6): already owns a fancy camera strap, hates scented candles, got a mug collection last year, finds gift cards impersonal, already has too many plushies, is allergic to lilies.
+Mistelle's pool (12): balcony gardening, lantern photography, a trip to see the Northern Lights she's saving for, spiced cocoa, the Hollow's folk fiddle songs, baking, journaling, ice skating, cozy reading nights, paper-star folding, stargazing, secondhand treasures.
+Mistelle's herrings (pick 2 from 6): already owns a fancy camera strap, hates scented candles, got a mug collection last year, finds gift tokens impersonal, already has too many plushies, is allergic to lilies.
 
-Sécrétte's pool (10): fountain pens, jazz records, crosswords, matcha, rock climbing, minimalist design, chess, sourdough, birdwatching, French films.
-Sécrétte's herrings (pick 2 from 5): already owns a nice planner, dislikes clutter on her desk, doesn't drink alcohol, already has noise-cancelling headphones, is not a "cute stuff" person.
+Sécrétte's pool (10): fountain pens, old clarinet records, crosswords, whisked evergreen tea, rock climbing, plain simple design, Foxes & Lanterns (an old board game), sourdough, birdwatching, old shadow plays.
+Sécrétte's herrings (pick 2 from 5): already owns a nice planner, dislikes clutter on her desk, doesn't drink alcohol, already has very good earmuffs, is not a "cute stuff" person.
 
-**Market:** 16 gifts per level, each with a name, a price, a small pixel icon and the interests it matches. Include 4 generic gifts per level (scented candle, mug, gift card, plush toy). Generic gifts cap the score at 2 hearts.
+**Market:** 16 gifts per level, each with a name, a price in gold (4 to 28), a small pixel icon and the interests it matches. Include 4 generic gifts per level (scented candle, mug, gift token, plush toy). Generic gifts cap the score at 2 hearts.
 
 ---
 
@@ -147,7 +163,7 @@ Hard to find, genuinely useful, and tracked on the title screen ("Eggs: x/7").
 6. **Hypothetical loophole:** asking in hypotheticals ("If you were stranded on an island, what three things would you bring?") counts as indirect. Mention it nowhere in the UI; players discover it.
 7. **Sécrétte's order:** read the café menu board, then mention her exact usual order to her. She warms up and gives longer, more open replies for the rest of the run.
 
-**Secret cosmetic:** The Cocoa Code (↑↑↓↓←→←→BA) on the title screen turns on "Marshmallow mode": snowflakes become tiny marshmallows and the player gets a scarf. It doesn't count as an egg. Typing "cocoa" on the title screen opens every level, for testing.
+**Secret cosmetic:** The Cocoa Code (↑↑↓↓←→←→BA) on the title screen turns on "Marshmallow mode": snowflakes become tiny marshmallows and the player gets a scarf. It doesn't count as an egg. Typing "fragile" on the title screen opens every level, for testing.
 
 ---
 
@@ -172,11 +188,13 @@ The model returns JSON, validated with Zod:
 ```
 { "reply": string,
   "directness": 0 | 1 | 2 | 3,
-  "clue": { "text": string, "interestId": string | null, "isHerring": boolean } | null,
+  "clue": { "interestId": string | null, "isHerring": boolean } | null,
   "mood": "happy" | "neutral" | "suspicious" }
 ```
 
 `directness` scores the **player's** message: 0 for normal chat, 1 for an indirect or hypothetical probe, 2 for a pointed question about wants or likes, 3 for asking outright about gifts or Christmas.
+
+The journal entry for a clue is always the reply itself, never a note written by the model.
 
 Code rules:
 - Spill gained per message: directness 0 → 0, 1 → 4, 2 → 14, 3 → 35. Sécrétte multiplies by 1.5; skating halves it.

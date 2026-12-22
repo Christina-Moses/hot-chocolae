@@ -32,7 +32,7 @@ export const chatReplySchema = z.object({
   reply: z.string().trim().min(1).max(800),
   directness: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3)]),
   clue: z
-    .object({ text: z.string(), interestId: z.string().nullable(), isHerring: z.boolean() })
+    .object({ interestId: z.string().nullable(), isHerring: z.boolean() })
     .nullable(),
   mood: z.enum(["happy", "neutral", "suspicious"]),
 });

@@ -1,14 +1,15 @@
 import { create } from "zustand";
 import type { IconName } from "@/game/art/icons";
-import { PLACES, VILLAGERS } from "@/game/map";
-import { askChat, askJudge } from "./aiClient";
+import { PLACES, VILLAGERS, type PlaceId } from "@/game/map";
+import { aiIsResting, askChat, askJudge } from "./aiClient";
 import { HISTORY_MAX, type ChatRequest } from "./aiContract";
 import { TIME_SLOTS, type TimeSlot } from "./content/types";
 import { EGG_TOTAL, EGGS, eggsFound, explore, type EggId } from "./eggs";
+import { answerChoice, makeChoices, type Choice, type GuideContext, type Thread } from "./guide";
 import { getLevel, isChristmasEve, targetPlace } from "./levels";
 import {
   gossipSpill, gossipTopic, judge, namesUsual, offlineChat, spillFor,
-  type Clue, type Judgement, type Mood,
+  type ChatReply, type Clue, type Judgement, type Mood,
 } from "./offline";
 import { makeProfile, newSeed } from "./profile";
 import { EMPTY_SAVE, loadSave, writeSave, type Save } from "./storage";
@@ -21,7 +22,7 @@ const TYPING_MS = 700;
 export const TARGET_ID = "target";
 
 export type Screen = "title" | "village" | "spilled" | "unwrapping" | "results";
-export type Panel = "intro" | "chat" | "villager" | "journal" | "market" | "gathering" | "story" | "menu";
+export type Panel = "prologue" | "chat" | "villager" | "journal" | "market" | "gathering" | "story" | "menu";
 export type Mark = "real" | "herring";
 
 /** What the player could interact with right now. */
@@ -50,10 +51,12 @@ export interface Run {
   /** 0-100. The mug overflows at 100. */
   spill: number;
   hints: Hint[];
-  /** Lines the target has already said. */
+  /** Everything the player and the target have said to each other. */
   heard: string[];
   /** The latest messages, oldest first, so the AI remembers earlier chats. */
   history: ChatRequest["history"];
+  /** A subject the target has opened but not explained yet. */
+  thread: Thread | null;
   /** Villagers who have already shared what they know. */
   gossiped: string[];
   /** Eggs found this run. Most only work once. */
@@ -83,6 +86,12 @@ interface Chat {
   foundHint: boolean;
   /** Any reply in this conversation was. */
   hinted: boolean;
+  /** The real interest they opened up about, if any. */
+  revealed: string | null;
+  /** What the player could say next. */
+  choices: Choice[];
+  /** Whether the AI is there to answer the player's own words. */
+  canType: boolean;
 }
 
 interface VillagerTalk {
@@ -124,6 +133,9 @@ interface GameState {
   interact: () => void;
   closePanel: () => void;
   toggleJournal: () => void;
+  /** Says one of the offered replies. */
+  choose: (choice: Choice) => Promise<void>;
+  /** Says something in the player's own words. */
   sendMessage: (text: string) => Promise<void>;
   leaveChat: () => void;
   gossip: () => void;
@@ -190,9 +202,90 @@ function withEgg(run: Run, save: Save, id: EggId): Pick<GameState, "run" | "save
   };
 }
 
-const newChat = (): Chat => ({
-  messagesLeft: MESSAGES_PER_CHAT, playerLine: null, reply: null, waiting: false, mood: "happy", foundHint: false, hinted: false,
+function guideContext(run: Run, place: PlaceId, revealed: string | null, isFirst: boolean): GuideContext {
+  const level = getLevel(run.levelId);
+  return {
+    level,
+    profile: makeProfile(run.seed, level),
+    place,
+    known: run.hints.map((hint) => hint.id),
+    heard: run.heard,
+    thread: run.thread,
+    revealed,
+    isFirst,
+    readMenu: run.readMenu,
+    warmedUp: run.warmedUp,
+    random: Math.random,
+  };
+}
+
+const canType = (save: Save) => !save.offlineOnly && !aiIsResting();
+
+function newChat(run: Run, place: PlaceId, save: Save): Chat {
+  return {
+    messagesLeft: MESSAGES_PER_CHAT, playerLine: null, reply: null, waiting: false, mood: "happy",
+    foundHint: false, hinted: false, revealed: null,
+    choices: makeChoices(guideContext(run, place, null, true)),
+    canType: canType(save),
+  };
+}
+
+/** Shows what the player said, and that an answer is on its way. */
+const listening = (chat: Chat, playerLine: string): Chat => ({
+  ...chat, messagesLeft: chat.messagesLeft - 1, playerLine, reply: null, waiting: true, foundHint: false,
 });
+
+const pause = () => new Promise<void>((resolve) => setTimeout(resolve, TYPING_MS));
+
+interface Turn {
+  place: PlaceId;
+  /** The chat as it was while waiting. */
+  waiting: Chat;
+  text: string;
+  answer: ChatReply;
+  thread: Thread | null;
+  warmedUp: boolean;
+}
+
+/** Everything that follows from an answer: spill, journal, eggs and what can be said next. */
+function finishTurn(run: Run, save: Save, turn: Turn): Partial<GameState> {
+  const { place, waiting, text, answer, thread, warmedUp } = turn;
+  const level = getLevel(run.levelId);
+  const justWarmedUp = warmedUp && !run.warmedUp;
+  // Getting the order right is a kindness, not a question.
+  const directness = justWarmedUp ? 0 : answer.directness;
+  let next: Run = {
+    ...withSpill(run, spillFor(directness, level, run.skating)),
+    warmedUp,
+    thread,
+    heard: [...run.heard, text, answer.reply],
+    history: [
+      ...run.history,
+      { from: "player" as const, text },
+      { from: "target" as const, text: answer.reply },
+    ].slice(-HISTORY_MAX),
+  };
+  if (answer.clue) next = withClue(next, answer.clue, level.name);
+  const foundHint = next.hints.length > run.hints.length;
+  const revealed = foundHint && answer.clue && !answer.clue.isHerring ? answer.clue.interestId : waiting.revealed;
+  const egg: EggId | null = justWarmedUp ? "order" : directness === 1 ? "hypothetical" : null;
+  const stillTyping = canType(save);
+  return {
+    ...(egg ? withEgg(next, save, egg) : { run: next }),
+    offline: !stillTyping,
+    chat: {
+      ...waiting,
+      reply: answer.reply,
+      waiting: false,
+      mood: answer.mood,
+      foundHint,
+      hinted: waiting.hinted || foundHint,
+      revealed,
+      choices: waiting.messagesLeft > 0 ? makeChoices(guideContext(next, place, revealed, false)) : [],
+      canType: stillTyping,
+    },
+  };
+}
 
 /** Shared between the Phaser scene (via getState) and the React overlay (via the hook). */
 export const useGameStore = create<GameState>()((set, get) => ({
@@ -217,7 +310,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
   startRun: (levelId) =>
     set((state) => ({
       screen: "village",
-      panel: "intro",
+      panel: "prologue",
       chat: null,
       villager: null,
       outcome: null,
@@ -232,6 +325,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
         hints: [],
         heard: [],
         history: [],
+        thread: null,
         gossiped: [],
         eggs: [],
         readMenu: false,
@@ -247,7 +341,8 @@ export const useGameStore = create<GameState>()((set, get) => ({
     if (screen !== "village" || panel || !run || !nearby) return;
 
     if (nearby.id === TARGET_ID) {
-      set({ panel: "chat", message: null, chat: newChat() });
+      const place = targetPlace(getLevel(run.levelId), run.day, run.slot);
+      if (place) set({ panel: "chat", message: null, chat: newChat(run, place, save) });
       return;
     }
     if (nearby.id === "market") {
@@ -287,6 +382,21 @@ export const useGameStore = create<GameState>()((set, get) => ({
     else if (panel === "journal") set({ panel: null });
   },
 
+  choose: async (choice) => {
+    const { run, chat } = get();
+    if (!run || !chat || chat.waiting || !chat.choices.includes(choice) || run.spill >= SPILL_MAX) return;
+    const place = targetPlace(getLevel(run.levelId), run.day, run.slot);
+    if (!place) return;
+    const waiting = listening(chat, choice.text);
+    set({ chat: waiting });
+    await pause();
+    // The answer is only for the conversation that asked.
+    if (get().chat !== waiting) return;
+    const answer = answerChoice(choice, guideContext(run, place, chat.revealed, chat.playerLine === null));
+    const { thread, warmedUp } = answer;
+    set(finishTurn(run, get().save, { place, waiting, text: choice.text, answer, thread, warmedUp }));
+  },
+
   sendMessage: async (text) => {
     const { run, chat, save } = get();
     const message = text.trim();
@@ -297,8 +407,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
     // The order only counts for someone who has read it on the board.
     const justWarmedUp = !run.warmedUp && run.readMenu && namesUsual(message, level);
     const warmedUp = run.warmedUp || justWarmedUp;
-    const messagesLeft = chat.messagesLeft - 1;
-    const waiting: Chat = { ...chat, messagesLeft, playerLine: message, reply: null, waiting: true, foundHint: false };
+    const waiting = listening(chat, message);
     set({ chat: waiting });
 
     const known = run.hints.map((hint) => hint.id);
@@ -317,8 +426,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
           skating: run.skating,
           warmedUp,
         });
-    const [fromAi] = await Promise.all([asking, new Promise((resolve) => setTimeout(resolve, TYPING_MS))]);
-    // The answer is only for the conversation that asked.
+    const [fromAi] = await Promise.all([asking, pause()]);
     if (get().chat !== waiting) return;
     const answer =
       fromAi ??
@@ -333,36 +441,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
         justWarmedUp,
         random: Math.random,
       });
-
-    // Getting the order right is a kindness, not a question.
-    const directness = justWarmedUp ? 0 : answer.directness;
-    let next: Run = withSpill(run, spillFor(directness, level, run.skating));
-    next = {
-      ...next,
-      warmedUp,
-      heard: [...next.heard, answer.reply],
-      history: [
-        ...next.history,
-        { from: "player" as const, text: message },
-        { from: "target" as const, text: answer.reply },
-      ].slice(-HISTORY_MAX),
-    };
-    if (answer.clue) next = withClue(next, answer.clue, level.name);
-    const foundHint = next.hints.length > run.hints.length;
-    const egg: EggId | null = justWarmedUp ? "order" : directness === 1 ? "hypothetical" : null;
-    set({
-      ...(egg ? withEgg(next, get().save, egg) : { run: next }),
-      offline: fromAi === null,
-      chat: {
-        messagesLeft,
-        playerLine: message,
-        reply: answer.reply,
-        waiting: false,
-        mood: answer.mood,
-        foundHint,
-        hinted: chat.hinted || foundHint,
-      },
-    });
+    set(finishTurn(run, get().save, { place, waiting, text: message, answer, thread: run.thread, warmedUp }));
   },
 
   leaveChat: () => {
@@ -378,15 +457,15 @@ export const useGameStore = create<GameState>()((set, get) => ({
     const level = getLevel(run.levelId);
     const topic = gossipTopic(makeProfile(run.seed, level), run.hints.map((hint) => hint.id), Math.random);
     if (!topic) {
-      set({ villager: { ...villager, line: `“You already know ${level.name} better than I do!”` } });
+      set({ villager: { ...villager, line: `You already know ${level.name} better than I do!` } });
       return;
     }
     const teller = VILLAGERS.find((v) => v.id === villager.id)?.name ?? "A villager";
-    const clue: Clue = { text: topic.clue, interestId: topic.id, isHerring: false };
+    const clue: Clue = { text: topic.gossip, interestId: topic.id, isHerring: false };
     const next = withClue(withSpill(run, gossipSpill(level)), clue, teller);
     set({
       run: { ...next, gossiped: [...next.gossiped, villager.id] },
-      villager: { ...villager, line: `“${topic.gossip}”`, gossiped: true },
+      villager: { ...villager, line: topic.gossip, gossiped: true },
     });
   },
 
@@ -474,10 +553,11 @@ export const useGameStore = create<GameState>()((set, get) => ({
     if (!run || run.christmas || run.skating || screen !== "village" || panel) return;
     const level = getLevel(run.levelId);
     const joins = targetPlace(level, run.day, run.slot) === "pond";
+    const skating = { ...run, skating: true };
     set({
       toast: { title: "Three laps!", text: joins ? `${level.name} skates over to join you.` : "Better with company, though.", icon: "snowflake" },
-      ...withEgg({ ...run, skating: true }, save, "skate"),
-      ...(joins ? { panel: "chat", message: null, chat: newChat() } : {}),
+      ...withEgg(skating, save, "skate"),
+      ...(joins ? { panel: "chat", message: null, chat: newChat(skating, "pond", save) } : {}),
     });
   },
 

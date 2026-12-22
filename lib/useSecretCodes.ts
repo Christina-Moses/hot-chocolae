@@ -4,7 +4,7 @@ import { useGameStore } from "./store";
 /** The Cocoa Code: turns Marshmallow mode on and off. */
 const COCOA_CODE = "arrowup arrowup arrowdown arrowdown arrowleft arrowright arrowleft arrowright b a";
 /** For testing: opens every level, or closes them again. */
-const DEV_WORD = "c o c o a";
+const DEV_WORD = "f r a g i l e";
 const LONGEST = COCOA_CODE.split(" ").length;
 
 /** Listens for the codes that can be typed on the title screen. */

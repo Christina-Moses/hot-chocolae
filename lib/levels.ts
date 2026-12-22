@@ -27,4 +27,7 @@ export function isChristmasEve(level: Level, day: number, slot: TimeSlot): boole
   return day === level.days && slot === "evening";
 }
 
-export const rupees = (amount: number) => `₹${amount.toLocaleString("en-IN")}`;
+/** The village where it all happens. */
+export const VILLAGE = "Marshmallow Hollow";
+
+export const gold = (amount: number) => `${amount} gold`;

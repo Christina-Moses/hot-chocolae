@@ -11,6 +11,7 @@ export type Directness = 0 | 1 | 2 | 3;
 export type Mood = "happy" | "neutral" | "suspicious";
 
 export interface Clue {
+  /** Exactly what was said or seen. The journal keeps it word for word. */
   text: string;
   interestId: string;
   isHerring: boolean;
@@ -162,10 +163,11 @@ export function offlineChat(message: string, context: ChatContext): ChatReply {
   const tell = (topic: Topic): ChatReply => {
     let line = say(topic.lines);
     if (warmedUp) line = `${line} ${say(topic.lines.filter((other) => other !== line))}`;
+    const reply = directness === 2 ? `${pick(level.teases, random)} ${line}` : line;
     return {
-      reply: directness === 2 ? `${pick(level.teases, random)} ${line}` : line,
+      reply,
       directness,
-      clue: { text: topic.clue, interestId: topic.id, isHerring: profile.herrings.includes(topic) },
+      clue: { text: reply, interestId: topic.id, isHerring: profile.herrings.includes(topic) },
       mood: directness === 2 ? "neutral" : "happy",
     };
   };

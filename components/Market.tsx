@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { NOTE_MAX } from "@/lib/aiContract";
-import { getLevel, rupees } from "@/lib/levels";
+import { getLevel, gold } from "@/lib/levels";
 import { useGameStore } from "@/lib/store";
 import Button from "./Button";
 import Dialog from "./Dialog";
@@ -32,7 +32,7 @@ export default function Market() {
             <PixelIcon name={chosen.icon} scale={6} />
             <div>
               <h2 className="font-pixel text-2xl text-cocoa">{chosen.name}</h2>
-              <p>for {level.name}, {rupees(chosen.price)}</p>
+              <p>for {level.name}, {gold(chosen.price)}</p>
             </div>
           </div>
           <label className="mt-4 block font-pixel text-cocoa" htmlFor="tag">A note on the tag (optional)</label>
@@ -62,8 +62,8 @@ export default function Market() {
           <h2 className="font-pixel text-2xl text-cocoa">Christmas market</h2>
           <p className="text-sm">
             {run.christmas
-              ? `Choose one gift for ${level.name}. You have ${rupees(level.budget)}.`
-              : `Just browsing until Christmas morning. You’ll have ${rupees(level.budget)}.`}
+              ? `Choose one gift for ${level.name}. You have ${gold(level.budget)}.`
+              : `Just browsing until Christmas morning. You’ll have ${gold(level.budget)}.`}
           </p>
         </div>
         <Button tone="plain" onClick={closePanel}>Close</Button>
@@ -86,7 +86,7 @@ export default function Market() {
                 <span className="mt-2 font-pixel leading-tight text-cocoa">{gift.name}</span>
                 <span className="mt-1 text-xs leading-snug">{gift.detail}</span>
                 <span className={`mt-auto pt-1 font-bold ${tooMuch ? "text-cranberry" : ""}`}>
-                  {rupees(gift.price)}{tooMuch && " · over budget"}
+                  {gold(gift.price)}{tooMuch && " · over budget"}
                 </span>
               </button>
             </li>

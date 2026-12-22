@@ -71,6 +71,17 @@ export const ICONS = {
     "..yyyyyy.",
     "...yyyy..",
   ],
+  coin: [
+    "...lll...",
+    ".llyyyll.",
+    ".lyylyyl.",
+    "lyylylyyl",
+    "lyyllyyyl",
+    "lyylylyyl",
+    ".lyylyyl.",
+    ".llyyyll.",
+    "...lll...",
+  ],
   heart: [
     ".rr...rr.",
     "reerrrrrr",
@@ -317,7 +328,7 @@ export const ICONS = {
     ".nnnnnnnnn",
     "...nn.....",
   ],
-  giftWashi: [
+  giftStars: [
     "....rr....",
     "....rr....",
     "...rrrr...",

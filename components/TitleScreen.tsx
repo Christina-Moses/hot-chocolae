@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { EGG_TOTAL, eggsFound } from "@/lib/eggs";
-import { isUnlocked, LEVELS, rupees } from "@/lib/levels";
+import { isUnlocked, LEVELS, gold, VILLAGE } from "@/lib/levels";
 import { useGameStore } from "@/lib/store";
 import { useSecretCodes } from "@/lib/useSecretCodes";
 import Button from "./Button";
@@ -25,6 +25,7 @@ export default function TitleScreen() {
     <section aria-label="Title screen" className="screen bg-night/70!">
       <div className="flex w-full max-w-xl flex-col items-center gap-6">
         <Logo />
+        <p className="-mt-2 text-center text-snow-shadow">A few days before Christmas, in {VILLAGE}</p>
         <ul className="w-full space-y-3">
           {Object.values(LEVELS).map((level, i) => (
             <li key={level.id}>
@@ -39,7 +40,7 @@ export default function TitleScreen() {
                   <span className="flex-1">
                     <span className="block font-pixel text-2xl text-cocoa">{level.name}</span>
                     <span className="block font-sans text-sm">
-                      {level.relation} · {level.days} days · {rupees(level.budget)}
+                      {level.relation} · {level.days} days · {gold(level.budget)}
                     </span>
                   </span>
                   {save.best[level.id] ? (

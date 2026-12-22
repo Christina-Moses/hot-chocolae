@@ -11,18 +11,23 @@ export interface Topic {
   label: string;
   /** Words in the player's message that bring this up. Plurals are matched too. */
   keywords: string[];
-  /** What the journal says once it comes up. A hint, never the answer. */
-  clue: string;
-  /** How a villager would let it slip. Interests only. */
-  gossip?: string;
-  /** Written replies, in character. */
+  /** The player's way into this, which must not sound like fishing. */
+  ask: string;
+  /** Written replies, in character. The first answers `follow`, or `ask` for a herring. */
   lines: string[];
   /** Said while unwrapping a gift that matches this. */
   reaction: string;
 }
 
 export interface Interest extends Topic {
+  /** What somebody watching would notice. The snowman says these. */
+  clue: string;
+  /** How a villager would let it slip. Any of them may say it. */
   gossip: string;
+  /** Their answer to `ask`: a teaser that leaves something to pick up on. */
+  opening: string;
+  /** The question that picks up on it. */
+  follow: string;
   /** Places where this comes up by itself. */
   places: PlaceId[];
 }
@@ -41,6 +46,12 @@ export interface Gift {
   generic?: boolean;
 }
 
+export interface ProloguePanel {
+  icon: IconName | "portrait";
+  text: string;
+  tip?: string;
+}
+
 export interface Level {
   id: string;
   name: string;
@@ -57,10 +68,11 @@ export interface Level {
   openness: number;
   /** Locked until this result is earned. Left out for levels that start open. */
   unlock?: { levelId: string; hearts: number };
-  /** Extra advice before the first day. */
-  tip?: string;
-  /** What they do when you walk up, when handed the box, and when they work it out. */
+  /** Told one panel at a time before the first day. */
+  prologue: ProloguePanel[];
+  /** What they say when you walk up. */
   arrival: string;
+  /** What they do when handed the box, and when they work it out. */
   unwrapping: string;
   spilled: string;
   /** Where to find them: one row per day, in slot order. Null means out of sight at home. */
@@ -71,6 +83,8 @@ export interface Level {
     /** Every one of these must be in the message. */
     mustMention: string[];
     reply: string;
+    /** How they hold back until then. */
+    guarded: string[];
     /** Replaces their small talk from then on. */
     smallTalk: string[];
   };

@@ -1,3 +1,4 @@
+import type { Interest } from "./content/types";
 import { getLevel } from "./levels";
 import { gossipTopic } from "./offline";
 import { makeProfile } from "./profile";
@@ -36,13 +37,12 @@ function addHint(run: Run, hint: Pick<Hint, "id" | "text" | "isHerring" | "sourc
   return { ...run, hints: [...run.hints, { ...hint, day: run.day, slot: run.slot }] };
 }
 
-/** A real interest the player has not heard about yet, written into the journal. */
-function realHint(run: Run, source: string, random: Random) {
+/** A real interest the player has not heard about yet, written into the journal as it is shown. */
+function realHint(run: Run, source: string, describe: (topic: Interest) => string, random: Random) {
   const topic = gossipTopic(makeProfile(run.seed, getLevel(run.levelId)), run.hints.map((hint) => hint.id), random);
-  return topic && {
-    topic,
-    run: addHint(run, { id: topic.id, text: topic.clue, isHerring: false, source, mark: null }),
-  };
+  if (!topic) return null;
+  const text = describe(topic);
+  return { text, run: addHint(run, { id: topic.id, text, isHerring: false, source, mark: null }) };
 }
 
 function holdTeapot(run: Run, holds: number): Discovery {
@@ -63,9 +63,9 @@ function greetSnowman(run: Run, random: Random): Discovery {
     return { run, message: "He has a very good listening face. People must tell him things all day." };
   }
   const { name } = getLevel(run.levelId);
-  const found = realHint(run, "the snowman", random);
+  const found = realHint(run, "the snowman", (topic) => topic.clue, random);
   if (!found) return { run, message: `He overheard ${name} today, but you already know all of it.`, egg: "snowman" };
-  return { run: found.run, message: `The snowman heard everything. About ${name}: ${found.topic.clue}`, egg: "snowman" };
+  return { run: found.run, message: `The snowman heard everything. About ${name}: ${found.text}`, egg: "snowman" };
 }
 
 function peekThroughWindow(run: Run, random: Random): Discovery {
@@ -73,13 +73,14 @@ function peekThroughWindow(run: Run, random: Random): Discovery {
   // It is Mistelle's window, so it says nothing about anyone else.
   if (run.levelId !== "mistelle") return { run, message: "Mistelle waves with both hands. Lovely, but not who you’re shopping for." };
   if (run.eggs.includes("window")) return { run, message: "One peek is curious. Two is a bit much." };
-  const found = realHint(run, "the back window", random);
+  const found = realHint(
+    run,
+    "the back window",
+    (topic) => `Past the frost on the glass, a whole corner of the room is given over to ${topic.label}.`,
+    random,
+  );
   if (!found) return { run, message: "A cosy, cluttered room. Nothing in it surprises you any more.", egg: "window" };
-  return {
-    run: found.run,
-    message: `Past the frost on the glass, a whole corner of the room is given over to ${found.topic.label}.`,
-    egg: "window",
-  };
+  return { run: found.run, message: found.text, egg: "window" };
 }
 
 function checkMail(run: Run, random: Random): Discovery {
@@ -91,11 +92,12 @@ function checkMail(run: Run, random: Random): Discovery {
   const unsolved = herrings.filter((herring) => markOf(herring.id) !== "herring");
   const herring = pick(unsolved.length ? unsolved : herrings, random);
   const known = run.hints.some((hint) => hint.id === herring.id);
+  const page = `Not this. ${level.name} ${herring.label}.`;
   return {
     run: known
       ? { ...run, hints: run.hints.map((hint) => (hint.id === herring.id ? { ...hint, mark: "herring" } : hint)) }
-      : addHint(run, { id: herring.id, text: herring.clue, isHerring: true, source: "a stray catalogue", mark: "herring" }),
-    message: `A gift catalogue, put in the wrong box. One page is crossed out: “Not this. ${level.name} ${herring.label}.” You mark it as a herring.`,
+      : addHint(run, { id: herring.id, text: page, isHerring: true, source: "a stray catalogue", mark: "herring" }),
+    message: `A gift catalogue, put in the wrong box. One page is crossed out: “${page}” You mark it as a herring.`,
     egg: "mail",
   };
 }
