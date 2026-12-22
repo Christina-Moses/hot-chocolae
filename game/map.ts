@@ -200,7 +200,7 @@ export const VILLAGERS: Villager[] = [
       "Snow’s good for dough. Makes it think.",
     ],
     x: 200, y: 166, arrowX: 200, arrowY: 146,
-    roam: { x: 184, y: 146, w: 32, h: 36 },
+    roam: { x: 178, y: 132, w: 40, h: 66 },
   },
   {
     id: "pip", texture: "pip", name: "Pip", action: "Say hello",
@@ -215,7 +215,7 @@ export const VILLAGERS: Villager[] = [
       "I’ve eaten nine snowflakes today. The big ones are best.",
     ],
     x: 280, y: 174, arrowX: 280, arrowY: 156,
-    roam: { x: 274, y: 150, w: 10, h: 42 },
+    roam: { x: 264, y: 132, w: 28, h: 66 },
   },
   {
     id: "wren", texture: "wren", name: "Wren", action: "Say hello",
@@ -230,7 +230,7 @@ export const VILLAGERS: Villager[] = [
       "My bag’s heavier than I am this week.",
     ],
     x: 128, y: 200, arrowX: 128, arrowY: 180,
-    roam: { x: 128, y: 198, w: 34, h: 18 },
+    roam: { x: 120, y: 196, w: 66, h: 24 },
   },
 ];
 
