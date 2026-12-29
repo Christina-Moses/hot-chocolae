@@ -45,6 +45,8 @@ export interface Spot {
   arrowY: number;
   /** A door, and the room behind it. */
   room?: RoomId;
+  /** Somebody's belongings, by the perch they sit on. */
+  perch?: string;
 }
 
 export interface Place extends Spot {
@@ -253,9 +255,9 @@ export const PLACES: Place[] = [
     x: 232, y: 102, arrowX: 232, arrowY: 72,
   },
   {
-    id: "cottage", name: "Mistelle’s cottage", action: "Knock",
-    sighting: "at home, on her doorstep",
-    line: "No answer yet. The balcony plants look like they’re doing their best.",
+    id: "cottage", name: "Mistelle’s cottage", action: "Knock", room: "mistelle",
+    sighting: "at home, with the door on the latch",
+    line: "No answer, and the door is locked. The balcony plants look like they’re doing their best.",
     x: 72, y: 102, arrowX: 72, arrowY: 74,
   },
   {

@@ -113,7 +113,7 @@ Places (each has an "interact" spot shown with a small bouncing arrow when the p
 
 ### Rooms
 
-Every building has a door. E at a door fades into its room; walking out through the doorway fades back to the same spot outside. Mistelle's cottage stays shut until its room is built. Rooms are plain data in `game/rooms.ts`, their furniture is drawn in `game/art/furniture.ts`, and what things do is in `lib/roomActions.ts`. Things in a room show the E prompt and do one of these:
+Every building has a door. E at a door fades into its room; walking out through the doorway fades back to the same spot outside. Rooms are plain data in `game/rooms.ts`, their furniture is drawn in `game/art/furniture.ts`, and what things do is in `lib/roomActions.ts`. Things in a room show the E prompt and do one of these:
 
 - **Look:** a cozy line. Windows change with the time of day.
 - **Use:** switches something on or off, such as a fire or a lamp, and lights the room.
@@ -122,6 +122,8 @@ Every building has a door. E at a door fades into its room; walking out through 
 **Your cottage:** the bed naps to the next part of the day or sleeps until morning, after asking. Nobody can sleep through Christmas Eve. The desk opens the journal. There is a fireplace, a small tree, a lamp, an armchair and a wrapping table.
 
 **The café:** the counter, Bram's stove, the menu board, the hidden teapot (easter egg) and three tables. Sitting at a table overhears the next one, which gives one free hint a day about the target, dealt from the run's seed. It may be a herring. It costs no time and no Spill.
+
+**Mistelle's cottage:** plants, shelves, photos, a desk and a kitchen doorway. On the evenings she is home in the schedule, the door is on the latch and she can be found inside; at any other time it is locked. She moves between the room and the kitchen, about nine seconds in each. Six of her belongings sit around the room: two hint at real interests, one at a herring and three at nothing. Which ones, and where, is dealt from the seed in `lib/things.ts`. Looking while she is in the room shows nothing and fills the Spill mug by 12 (the prompt warns "She's watching"). While she is in the kitchen, looking is safe. When the evening ends, the player leaves. On Sécrétte's level she keeps her door shut.
 
 The bookshop, post office and library have simple rooms to look around.
 

@@ -4,9 +4,10 @@
  */
 import type { ItemId } from "@/lib/items";
 import type { TimeSlot } from "@/lib/content/types";
+import type { Perch } from "@/lib/things";
 import { FEET_H, FEET_W, prop, type Prop, type Rect, type Spot } from "./map";
 
-export type RoomId = "home" | "cafe" | "bookshop" | "post" | "library";
+export type RoomId = "home" | "mistelle" | "cafe" | "bookshop" | "post" | "library";
 
 export interface RoomProp extends Prop {
   /** Lies flat, under everybody's feet. */
@@ -61,6 +62,8 @@ export interface Room {
   bell?: boolean;
   props: RoomProp[];
   spots: RoomSpot[];
+  /** Where somebody's belongings sit. What they are changes with every run. */
+  perches?: Perch[];
 }
 
 const DEFAULT_SPOT = { line: "" };
@@ -127,6 +130,43 @@ const HOME: Room = {
     spot("ribbon", "A spool of ribbon", "Take it", 214, 134, 100, { take: "ribbon", arrowX: 211 }),
   ],
 };
+
+const MISTELLES: Room = {
+  id: "mistelle", name: "Mistelle’s cottage", w: 248, h: 162, wall: 50, doorX: 124,
+  paper: ["O", "l"], trim: "e", floor: ["l", "c"],
+  props: [
+    flat("rugBlue", 124, 116, 74, 34),
+    prop("plantStand", 24, 66, 36, 48, [34, 10]),
+    pane(60),
+    hung("photoWall", 112, 32, 64, 24),
+    prop("sideboard", 112, 62, 60, 28, [58, 12]),
+    prop("bookcase", 164, 58, 34, 40, [32, 8]),
+    { ...hung("kitchenDoor", 212, 50, 36, 46), glows: true },
+    { ...prop("floorLamp", 188, 62, 16, 34, [10, 5]), glows: true },
+    prop("writingDesk", 32, 122, 44, 28, [42, 16]),
+    prop("armchairGreen", 74, 100, 28, 30, [26, 14]),
+    prop("smallTable", 222, 104, 26, 26, [22, 12]),
+    prop("trunk", 208, 148, 38, 26, [36, 14]),
+    prop("stool", 66, 146, 26, 26, [22, 12]),
+  ],
+  spots: [
+    spot("plants", "The plant corner", "Say hello", 26, 76, 16, { lines: ["Three pots. Two are thriving, and one is being encouraged.", "You say hello. The small one leans a little. It might be the draught."] }),
+    spot("photos", "The photo wall", "Look closer", 134, 74, 4, { arrowX: 112, lines: ["You’re in more of these than you expected. In most of them you’re laughing.", "The one in the middle is just a thumb. It has the best frame."] }),
+    spot("mistelle-shelf", "Her bookshelf", "Read the spines", 164, 68, 16, { lines: ["Seven cookery books, a sea chest’s worth of stories, and one manual for a sled.", "Two of these are yours. You’d been wondering."] }),
+  ],
+  perches: [
+    { id: "home-1", x: 94, y: 48, on: 62, standX: 92, standY: 72 },
+    { id: "home-2", x: 120, y: 48, on: 62, standX: 114, standY: 72 },
+    { id: "home-3", x: 32, y: 108, on: 122, standX: 32, standY: 132 },
+    { id: "home-4", x: 222, y: 90, on: 104, standX: 222, standY: 114 },
+    { id: "home-5", x: 208, y: 132, on: 148, standX: 184, standY: 146 },
+    { id: "home-6", x: 66, y: 132, on: 146, standX: 84, standY: 144 },
+  ],
+};
+
+/** Where Mistelle potters about in her cottage, and the doorway she leaves by. */
+export const POTTERING = [{ x: 150, y: 96 }, { x: 178, y: 104 }, { x: 122, y: 92 }];
+export const KITCHEN = { x: 212, y: 56 };
 
 const CAFE: Room = {
   id: "cafe", name: "Hot Chocolae Café", w: 280, h: 176, wall: 50, doorX: 150, bell: true,
@@ -251,7 +291,7 @@ const LIBRARY: Room = {
   ],
 };
 
-export const ROOMS: Record<RoomId, Room> = { home: HOME, cafe: CAFE, bookshop: BOOKSHOP, post: POST, library: LIBRARY };
+export const ROOMS: Record<RoomId, Room> = { home: HOME, mistelle: MISTELLES, cafe: CAFE, bookshop: BOOKSHOP, post: POST, library: LIBRARY };
 
 export const roomSpot = (room: RoomId, id: string): RoomSpot | undefined => ROOMS[room].spots.find((s) => s.id === id);
 

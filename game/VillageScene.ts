@@ -1,6 +1,6 @@
 import * as Phaser from "phaser";
 import { TIME_SLOTS, type TimeSlot } from "@/lib/content/types";
-import { getLevel, isChristmasEve, targetPlace } from "@/lib/levels";
+import { getLevel, isChristmasEve, isIn, targetPlace } from "@/lib/levels";
 import type { Run } from "@/lib/run";
 import { TARGET_ID, useGameStore } from "@/lib/store";
 import type { Direction } from "./art/characters";
@@ -315,7 +315,7 @@ export class VillageScene extends WalkScene {
     if (!run || run.christmas) return;
     const level = getLevel(run.levelId);
     const place = targetPlace(level, run.day, run.slot);
-    if (!place) return;
+    if (!place || isIn(level, run.day, run.slot)) return;
     const { x, y } = TARGET_STANDS[place];
     this.target = {
       spot: { id: TARGET_ID, name: level.name, action: "Chat", line: "", x, y, arrowX: x, arrowY: y - 20 },

@@ -18,8 +18,8 @@ export const PLACE_TALK: Record<PlaceId, PlaceTalk> = {
     direct: ["Quick, before our order comes: what do you want for Christmas?", "What’s the best present I could get you?"],
   },
   cottage: {
-    leads: ["I was just passing your door.", "It’s so peaceful up this end."],
-    direct: ["If I left a present on this step, what should be in it?", "What’s at the top of your wish list?"],
+    leads: ["Thanks for having me in. It’s so warm in here.", "It’s so peaceful up this end."],
+    direct: ["If I left a present on your step, what should be in it?", "What’s at the top of your wish list?"],
   },
   bookshop: {
     leads: ["They’ve changed the window display again.", "I always lose an hour here."],

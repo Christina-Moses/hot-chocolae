@@ -40,6 +40,11 @@ export function spillFor(directness: Directness, level: Level, skating = false):
 /** Gossip travels. */
 export const gossipSpill = (level: Level) => Math.round(GOSSIP_SPILL * level.spillRate);
 
+const SNOOP_SPILL = 12;
+
+/** Being seen going through someone's things. */
+export const snoopSpill = (level: Level) => Math.round(SNOOP_SPILL * level.spillRate);
+
 const normalise = (text: string) => text.toLowerCase().replace(/[’‘`]/g, "'");
 
 // --------------------------------------------------------------- directness

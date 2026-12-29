@@ -1,12 +1,13 @@
 /** What happens when the player uses something in a room. */
-import type { RoomSpot } from "@/game/rooms";
+import { ROOMS, type RoomId, type RoomSpot } from "@/game/rooms";
 import { CHATTER } from "./content/chatter";
 import { withTold } from "./eggs";
 import { ITEMS } from "./items";
 import { getLevel } from "./levels";
-import { villagerTopic } from "./offline";
+import { snoopSpill, villagerTopic } from "./offline";
 import { makeProfile } from "./profile";
 import type { Jotting, Run } from "./run";
+import { isPrivate, type PlacedThing } from "./things";
 import type { Nearby, Panel, ToastMessage } from "./store";
 
 interface RoomResult {
@@ -30,6 +31,28 @@ function listenIn(run: Run, times: number): Pick<RoomResult, "run" | "message" |
   if (!topic) return idle;
   const jotting: Jotting = { text: topic.gossip, source: "the next table", topicId: topic.id, isHerring: profile.herrings.includes(topic) };
   return { run: { ...withTold(run, topic.id), overheard: run.day }, message: `The next table is talking about ${level.name}: “${topic.gossip}”`, jotting };
+}
+
+const CAUGHT = [
+  "“Ooh, what have you found?” Mistelle is watching you from across the room.",
+  "“Are you looking for something?” Mistelle’s eyebrows have gone all the way up.",
+  "“That’s a very interested face!” Mistelle has stopped humming.",
+];
+
+/** Looks at something of somebody's. Being seen gives the game away a little, and shows nothing. */
+export function lookAt(thing: PlacedThing, run: Run, timesSoFar: number, room: RoomId | null, watched: boolean): Omit<RoomResult, "panel" | "nearby" | "toast"> {
+  const result = { timesInARow: timesSoFar + 1 };
+  if (watched && isPrivate(room)) {
+    const spill = run.spill + snoopSpill(getLevel(run.levelId));
+    return { ...result, run: { ...run, spill }, message: `${CAUGHT[(run.spill + timesSoFar) % CAUGHT.length]} The Spill mug fills.`, jotting: null };
+  }
+  const { topicId, isHerring, line } = thing;
+  return {
+    ...result,
+    run: topicId ? withTold(run, topicId) : run,
+    message: line,
+    jotting: { text: line, source: room ? ROOMS[room].name : "the village", topicId, isHerring },
+  };
 }
 
 /** Null when this is something the eggs look after. */

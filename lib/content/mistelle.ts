@@ -25,7 +25,7 @@ export const MISTELLE: Level = {
     { morning: "cafe", afternoon: "square", evening: "cottage" },
     { morning: "post", afternoon: "bookshop", evening: "pond" },
     { morning: "cafe", afternoon: "pond", evening: "cottage" },
-    { morning: "cottage", afternoon: "market", evening: "bookshop" },
+    { morning: "bookshop", afternoon: "market", evening: "cottage" },
     { morning: "square", afternoon: "post", evening: "cafe" },
   ],
   interests: [

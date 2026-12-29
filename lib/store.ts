@@ -4,10 +4,11 @@ import { PLACES, roomBehind, VILLAGERS, type PlaceId } from "@/game/map";
 import { ROOMS, roomSpot, type RoomId } from "@/game/rooms";
 import { aiIsResting, askChat, askJudge } from "./aiClient";
 import { HISTORY_MAX } from "./aiContract";
+import { MISTELLE } from "./content/mistelle";
 import { TIME_SLOTS } from "./content/types";
 import { EGG_TOTAL, EGGS, eggsFound, explore, withTold, type EggId } from "./eggs";
 import { answerChoice, makeChoices, type Choice, type GuideContext, type Thread } from "./guide";
-import { getLevel, isChristmasEve, targetPlace } from "./levels";
+import { getLevel, isChristmasEve, isIn, targetPlace } from "./levels";
 import {
   gossipSpill, judge, namesUsual, offlineChat, spillFor, villagerTopic,
   type ChatReply, type Clue, type Judgement, type Mood,
@@ -15,9 +16,10 @@ import {
 import { makeProfile, newSeed } from "./profile";
 import { newRun, type Jotting, type Mark, type Note, type Run } from "./run";
 import { clearGames, loadGames, NO_GAMES, readCode, writeCode, writeGame, type Games } from "./saves";
-import { actInRoom } from "./roomActions";
+import { actInRoom, lookAt } from "./roomActions";
 import { useSettings } from "./settings";
 import { playSound } from "./sounds";
+import { isPrivate, thingAt } from "./things";
 import { EMPTY_SAVE, loadSave, mergeProgress, progressSchema, writeSave, type Save } from "./storage";
 
 export const MESSAGES_PER_CHAT = 3;
@@ -35,6 +37,8 @@ export interface Nearby {
   id: string;
   name: string;
   action: string;
+  /** Somebody's belongings, by the perch they sit on. */
+  perch?: string;
 }
 
 export interface ToastMessage {
@@ -85,6 +89,8 @@ interface GameState {
   panel: Panel | null;
   /** The room the player is in. Null out in the village. */
   room: RoomId | null;
+  /** Mistelle is in the room, and can see what the player looks at. */
+  watched: boolean;
   run: Run | null;
   chat: Chat | null;
   villager: VillagerTalk | null;
@@ -107,6 +113,7 @@ interface GameState {
   setReady: (ready: boolean) => void;
   loadSaved: () => void;
   setNearby: (nearby: Nearby | null) => void;
+  setWatched: (watched: boolean) => void;
   /** Starts again in the same save slot, unless told which one to use. */
   startRun: (levelId: string, saveSlot?: number) => void;
   continueRun: (saveSlot: number) => void;
@@ -172,7 +179,9 @@ function endSlot(run: Run, next = nextSlot(run)): Partial<GameState> {
   if (run.spill >= SPILL_MAX) return { ...cleared, room: null, screen: "spilled" };
   // Everyone gathers at the big tree, wherever they were.
   const isEve = isChristmasEve(getLevel(next.levelId), next.day, next.slot);
-  return { ...cleared, run: next, ...(isEve ? { room: null, panel: "gathering" } : {}) };
+  // Nobody is still in her cottage by the morning.
+  const goesHome = isPrivate(useGameStore.getState().room);
+  return { ...cleared, run: next, ...(isEve ? { room: null, panel: "gathering" } : goesHome ? { room: null } : {}) };
 }
 
 /** Records an egg. It is only announced the first time ever. */
@@ -279,6 +288,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
   screen: "title",
   panel: null,
   room: null,
+  watched: false,
   run: null,
   chat: null,
   villager: null,
@@ -298,6 +308,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
     useSettings.getState().load(); // first, while any older choices are still in the save
     set({ save: loadSave(), games: loadGames() });
   },
+  setWatched: (watched) => set({ watched }),
   setNearby: (nearby) => set({ nearby, message: null, jotting: null, timesInARow: 0 }),
 
   startRun: (levelId, saveSlot = get().saveSlot ?? Math.max(0, get().games.indexOf(null))) =>
@@ -355,6 +366,12 @@ export const useGameStore = create<GameState>()((set, get) => ({
     const { screen, panel, room, run, nearby, save } = get();
     if (screen !== "village" || panel || !run || !nearby) return;
 
+    const thing = nearby.perch && thingAt(run, nearby.perch);
+    if (thing) {
+      const seen = lookAt(thing, run, get().timesInARow, room, get().watched);
+      set(seen.run.spill >= SPILL_MAX ? { ...seen, message: null, room: null, screen: "spilled" } : seen);
+      return;
+    }
     const spot = room && roomSpot(room, nearby.id);
     if (spot) {
       const found = actInRoom(spot, run, get().timesInARow);
@@ -364,6 +381,15 @@ export const useGameStore = create<GameState>()((set, get) => ({
       }
     }
     const behind = room ? undefined : roomBehind(nearby.id);
+    if (behind && isPrivate(behind) && !isIn(getLevel(run.levelId), run.day, run.slot)) {
+      const isBusy = run.levelId !== MISTELLE.id && run.slot === "evening";
+      set({
+        message: isBusy
+          ? "“I’m in my slippers, so I’m not opening the door! Merry nearly-Christmas!” calls Mistelle."
+          : (PLACES.find((place) => place.id === nearby.id)?.line ?? null),
+      });
+      return;
+    }
     if (behind) {
       playSound("creak", ...(ROOMS[behind].bell ? (["bell"] as const) : []));
       set({ room: behind, nearby: null, message: null, jotting: null });

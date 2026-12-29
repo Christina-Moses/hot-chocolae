@@ -5,6 +5,7 @@ import { CHARACTER_NAMES, DIRECTIONS, FRAMES_PER_DIRECTION, characterFrame } fro
 import { FURNITURE, glow, roomShell } from "./furniture";
 import type { Grid } from "./grid";
 import { paint, RGB } from "./paint";
+import { THING_ART } from "./things";
 import * as scenery from "./scenery";
 
 function canvasTexture(
@@ -100,6 +101,7 @@ export function createTextures(textures: Phaser.Textures.TextureManager): void {
   add("bulb", scenery.bulb);
   add("shadow", scenery.shadow);
 
+  Object.entries(THING_ART).forEach(([id, picture]) => add(`thing-${id}`, picture));
   Object.entries(FURNITURE).forEach(([key, draw]) => add(key, draw()));
   Object.values(ROOMS).forEach((room) => add(`room-${room.id}`, roomShell(room)));
   add("glow", glow());

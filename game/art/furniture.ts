@@ -278,9 +278,72 @@ function rug(w: number, h: number, ink: string, edge: string): Grid {
   return g;
 }
 
+function plantStand(): Grid {
+  const g = new Grid(36, 48);
+  g.rect(2, 26, 32, 3, "l").rect(2, 42, 32, 3, "l").rect(4, 29, 2, 17, "c").rect(30, 29, 2, 17, "c");
+  const pot = (x: number, y: number, ink: string) => g.rect(x, y, 9, 2, ink).rect(x + 1, y + 2, 7, 5, ink).rect(x + 1, y + 2, 7, 1, "C");
+  pot(4, 19, "O");
+  pot(21, 19, "r");
+  pot(13, 35, "D");
+  g.stamp(["...G....", "..GpG..G", "G.pGp.Gp", "pGpppGp.", ".ppGppp.", "..pppp.."], 4, 13);
+  // This one is trying its best.
+  g.stamp(["c......", "cc..c..", ".c.cc..", ".ccc...", "..c..G.", "..c.Gp.", "..cGp.."], 22, 12);
+  g.stamp(["r..G..r", ".G.p.G.", ".pGpGp.", "..ppp.."], 14, 31);
+  return g.outline();
+}
+
+function sideboard(): Grid {
+  const g = top(60, 28, 17);
+  for (const x of [4, 31]) g.rect(x, 13, 24, 12, "l").rect(x + 1, 14, 22, 10, "c").rect(x + 11, 18, 3, 2, "y");
+  return g.outline();
+}
+
+function photoWall(): Grid {
+  const g = new Grid(64, 24);
+  const frame = (x: number, y: number, w: number, h: number, sky: string, land: string) =>
+    g.rect(x, y, w, h, "l").rect(x + 1, y + 1, w - 2, h - 2, sky).rect(x + 1, y + h - 4, w - 2, 3, land);
+  frame(1, 4, 14, 12, "y", "s");
+  g.rect(6, 8, 2, 4, "r").rect(9, 8, 2, 4, "p"); // two small people in the snow
+  frame(19, 1, 11, 14, "D", "p");
+  frame(34, 6, 15, 12, "a", "d");
+  frame(53, 2, 10, 13, "e", "r");
+  frame(21, 17, 9, 7, "I", "w");
+  return g.outline();
+}
+
+function kitchenDoor(): Grid {
+  const g = new Grid(36, 46);
+  g.rect(0, 2, 36, 44, "l").rect(2, 4, 32, 42, "c").rect(4, 6, 28, 40, "y");
+  g.rect(4, 6, 28, 14, "O").rect(4, 34, 28, 12, "E");
+  for (let x = 4; x < 32; x += 7) g.rect(x, 34, 1, 12, "l");
+  // Pans on hooks, and a beaded curtain pulled to each side.
+  g.rect(9, 10, 18, 1, "c").rect(10, 11, 5, 4, "d").rect(18, 11, 4, 5, "R").rect(24, 11, 3, 3, "d");
+  for (let y = 6; y < 40; y++) g.px(5, y, y % 3 ? "r" : "e").px(7, y - (y > 30 ? 6 : 0), y % 3 ? "p" : "e").px(30, y, y % 3 ? "r" : "e").px(28, y - (y > 30 ? 6 : 0), y % 3 ? "p" : "e");
+  return g;
+}
+
+function smallTable(cloth: string, shade: string): Grid {
+  const g = new Grid(26, 26);
+  g.rect(3, 2, 20, 10, cloth).rect(2, 4, 22, 7, cloth).rect(2, 11, 22, 4, shade).rect(11, 15, 4, 8, "c").rect(8, 22, 10, 2, "C");
+  for (let x = 4; x < 23; x += 4) g.rect(x, 12, 2, 3, "e");
+  return g.outline();
+}
+
+function trunk(): Grid {
+  const g = new Grid(38, 26);
+  g.rect(1, 1, 36, 10, "l").rect(1, 11, 36, 14, "c").rect(1, 11, 36, 1, "C");
+  for (const x of [6, 29]) g.rect(x, 1, 3, 24, "C").px(x + 1, 6, "y").px(x + 1, 18, "y");
+  g.rect(17, 10, 4, 5, "y").px(18, 12, "n");
+  return g.outline();
+}
+
 export const FURNITURE: Record<string, () => Grid> = {
   bed, desk, wrappingTable, ribbonSpool, cinnamonJar, strayStamp, stove, menuBoard, chair, pigeonholes, parcels, postCounter,
   readingTable, mugShelf,
+  plantStand, sideboard, photoWall, kitchenDoor, trunk,
+  writingDesk: () => legs(top(44, 28, 13), 8).outline(),
+  smallTable: () => smallTable("p", "P"),
+  stool: () => smallTable("e", "E"),
   hearth: () => hearth(false),
   hearthOn: () => hearth(true),
   smallTree: () => smallTree(false),

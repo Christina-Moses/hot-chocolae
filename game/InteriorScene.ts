@@ -1,10 +1,14 @@
 import * as Phaser from "phaser";
 import { TIME_SLOTS, type TimeSlot } from "@/lib/content/types";
 import type { Run } from "@/lib/run";
-import { useGameStore } from "@/lib/store";
-import { nearestOf, type Point } from "./map";
-import { canStandIn, isLeaving, roomEntrance, ROOMS, type Room, type RoomId, type RoomProp, type RoomSpot } from "./rooms";
-import { WalkScene } from "./WalkScene";
+import { getLevel, isIn } from "@/lib/levels";
+import { TARGET_ID, useGameStore } from "@/lib/store";
+import { thingAt } from "@/lib/things";
+import { THING_ART } from "./art/things";
+import type { Direction } from "./art/characters";
+import { nearestOf, type Point, type Spot } from "./map";
+import { canStandIn, isLeaving, KITCHEN, POTTERING, roomEntrance, ROOMS, type Room, type RoomId, type RoomProp, type RoomSpot } from "./rooms";
+import { STEP_LENGTH, WalkScene } from "./WalkScene";
 
 const DEPTH = { floor: -1000, flat: -900, shadow: -800, hung: -700, shade: 1000, glow: 1010, outside: 1020, prompt: 1200 };
 
@@ -13,7 +17,7 @@ const OUTSIDE = 120;
 
 /** The colour laid over the whole room at each time of day. */
 const SHADE: Record<TimeSlot, number> = { morning: 0xf2f1ff, afternoon: 0xffeedb, evening: 0xa9a3cf };
-const GLOW: Record<TimeSlot, number> = { morning: 0.1, afternoon: 0.16, evening: 0.34 };
+const GLOW: Record<TimeSlot, number> = { morning: 0.08, afternoon: 0.12, evening: 0.2 };
 
 interface Piece {
   prop: RoomProp;
@@ -21,11 +25,31 @@ interface Piece {
   glow?: Phaser.GameObjects.Image;
 }
 
+const HOST_SPEED = 34;
+/** How long she stays in the room, and then in the kitchen. */
+const HOST_STAYS = 9000;
+const HOST_AWAY = 9000;
+
+/** Mistelle at home, in and out of the kitchen. */
+interface Host {
+  spot: Spot;
+  image: Phaser.GameObjects.Image;
+  shadow: Phaser.GameObjects.Image;
+  facing: Direction;
+  walked: number;
+  goal: Point | null;
+  /** Milliseconds until she next moves. */
+  rest: number;
+  visits: number;
+}
+
 /** Whichever room the player has walked into. Built afresh each time. */
 export class InteriorScene extends WalkScene {
   private room!: Room;
   private pieces: Piece[] = [];
   private spots: RoomSpot[] = [];
+  private belongings: RoomSpot[] = [];
+  private host: Host | null = null;
   private shade!: Phaser.GameObjects.Rectangle;
   /** Where to stand on getting up. Null while on their feet. */
   private standAt: Point | null = null;
@@ -55,7 +79,12 @@ export class InteriorScene extends WalkScene {
     this.standAt = null;
     this.lastMessage = null;
     this.shownRun = null;
-    this.follow(useGameStore.getState().run);
+    const { run } = useGameStore.getState();
+    this.spots = [];
+    this.follow(run);
+    this.host = null;
+    if (run) this.addBelongings(run);
+    useGameStore.getState().setWatched(this.host !== null);
     this.showPlayer();
     this.placeCamera(this.room.w, this.room.h);
     this.comeIn();
@@ -74,14 +103,19 @@ export class InteriorScene extends WalkScene {
     if (settled && run !== this.shownRun) this.follow(run);
     const playing = settled && !this.leaving && screen === "village";
     const before = this.pos;
-    this.walk(playing && !panel ? Math.min(delta, 50) : 0, [], (x, y) => this.standAt !== null || canStandIn(this.room, x, y));
+    const elapsed = playing && !panel ? Math.min(delta, 50) : 0;
+    this.potter(elapsed);
+    const people = this.host?.image.visible ? [this.host.spot] : [];
+    this.walk(elapsed, people, (x, y) => this.standAt !== null || canStandIn(this.room, x, y));
     if (this.standAt && (this.pos.x !== before.x || this.pos.y !== before.y)) {
       this.pos = this.standAt;
       this.standAt = null;
     }
     if (playing && isLeaving(this.room, this.pos.x, this.pos.y)) leaveRoom();
     else if (!this.leaving) {
-      const spot = playing ? nearestOf(this.pos.x, this.pos.y, this.spots) : null;
+      const { x, y } = this.pos;
+      const host = nearestOf(x, y, this.host?.image.visible ? [this.host.spot] : []);
+      const spot: RoomSpot | null = playing ? (host ?? nearestOf(x, y, [...this.spots, ...this.belongings])) : null;
       this.showPrompt(time, spot);
       if (spot?.seat && message && message !== this.lastMessage && !this.standAt) {
         this.standAt = { x: spot.x, y: spot.y };
@@ -101,6 +135,76 @@ export class InteriorScene extends WalkScene {
       ? this.add.image(prop.x, prop.y - prop.h / 2, "glow").setDepth(DEPTH.glow).setBlendMode(Phaser.BlendModes.ADD)
       : undefined;
     return { prop, image, glow };
+  }
+
+  /** Things that differ from run to run, and whoever lives here. */
+  private addBelongings(run: Run): void {
+    this.belongings = (this.room.perches ?? []).flatMap((perch) => {
+      const thing = thingAt(run, perch.id);
+      if (!thing) return [];
+      const { w, h } = THING_ART[thing.id];
+      this.add.image(perch.x - w / 2, perch.y - h, `thing-${thing.id}`).setOrigin(0).setDepth(perch.on + 0.5);
+      return [{
+        id: perch.id, perch: perch.id, name: thing.name, action: "Take a look", line: "",
+        x: perch.standX, y: perch.standY, arrowX: perch.x, arrowY: perch.y - h - 2,
+      }];
+    });
+    const level = getLevel(run.levelId);
+    if (this.room.id !== "mistelle" || !isIn(level, run.day, run.slot)) return;
+    const [{ x, y }] = POTTERING;
+    this.host = {
+      spot: { id: TARGET_ID, name: level.name, action: "Chat", line: "", x, y, arrowX: x, arrowY: y - 20 },
+      shadow: this.add.image(x, y, "shadow").setAlpha(0.25).setDepth(DEPTH.shadow),
+      image: this.add.image(x, y, level.sprite, "down-0").setOrigin(0.5, 1).setDepth(y),
+      facing: "down", walked: 0, goal: null, rest: HOST_STAYS, visits: 0,
+    };
+  }
+
+  /** She goes to the kitchen and comes back, over and over. While she is gone, nobody is watching. */
+  private potter(delta: number): void {
+    const { host } = this;
+    if (!host || delta === 0) return;
+    const { spot, image, shadow } = host;
+    const met = image.visible && Math.hypot(this.pos.x - spot.x, this.pos.y - spot.y) < 20;
+    if (!host.goal) {
+      if (!met) host.rest -= delta;
+      if (host.rest > 0) {
+        image.setFrame(`${met ? this.directionTo(spot) : host.facing}-0`);
+        return;
+      }
+      if (image.visible) host.goal = KITCHEN;
+      else {
+        host.visits++;
+        host.goal = POTTERING[host.visits % POTTERING.length];
+        image.setVisible(true);
+        shadow.setVisible(true);
+        useGameStore.getState().setWatched(true);
+      }
+    }
+    const { goal } = host;
+    // Sideways first on the way out, and last on the way back, to keep clear of the lamp.
+    const across = goal.x - spot.x;
+    const along = goal.y - spot.y;
+    const step = (HOST_SPEED * delta) / 1000;
+    const goesAcross = goal === KITCHEN ? Math.abs(across) > 0.5 : Math.abs(along) <= 0.5;
+    if (goesAcross) spot.x += Math.sign(across) * Math.min(step, Math.abs(across));
+    else spot.y += Math.sign(along) * Math.min(step, Math.abs(along));
+    host.facing = goesAcross ? (across > 0 ? "right" : "left") : along > 0 ? "down" : "up";
+    host.walked += step;
+    spot.arrowX = spot.x;
+    spot.arrowY = spot.y - 20;
+    if (Math.abs(goal.x - spot.x) < 0.5 && Math.abs(goal.y - spot.y) < 0.5) {
+      const away = goal === KITCHEN;
+      host.goal = null;
+      host.facing = "down";
+      host.rest = away ? HOST_AWAY : HOST_STAYS;
+      image.setVisible(!away);
+      shadow.setVisible(!away);
+      if (away) useGameStore.getState().setWatched(false);
+    }
+    const frame = host.goal ? 1 + (Math.floor(host.walked / STEP_LENGTH) % 2) : 0;
+    image.setFrame(`${host.facing}-${frame}`).setPosition(Math.round(spot.x), Math.round(spot.y)).setDepth(spot.y);
+    shadow.setPosition(Math.round(spot.x), Math.round(spot.y));
   }
 
   /** Catches the room up with the story: the light, what is switched on, and what has been taken. */

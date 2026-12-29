@@ -141,7 +141,7 @@ export abstract class WalkScene extends Phaser.Scene {
     if (changed) {
       this.spot = spot;
       this.arrow.setVisible(spot !== null);
-      useGameStore.getState().setNearby(spot && { id: spot.id, name: spot.name, action: spot.action });
+      useGameStore.getState().setNearby(spot && { id: spot.id, name: spot.name, action: spot.action, perch: spot.perch });
     }
     if (spot) {
       const bounce = this.calm ? 0 : Math.round(Math.abs(Math.sin(time / 220)) * 4);

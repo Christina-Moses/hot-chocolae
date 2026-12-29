@@ -22,6 +22,11 @@ export function targetPlace(level: Level, day: number, slot: TimeSlot): PlaceId 
   return level.schedule[(day - 1) % level.schedule.length][slot];
 }
 
+/** Mistelle is in on some evenings, and leaves the door on the latch. */
+export function isIn(level: Level, day: number, slot: TimeSlot): boolean {
+  return slot === "evening" && targetPlace(level, day, slot) === "cottage";
+}
+
 /** The last evening before Christmas, when the village gathers at the big tree. */
 export function isChristmasEve(level: Level, day: number, slot: TimeSlot): boolean {
   return day === level.days && slot === "evening";
