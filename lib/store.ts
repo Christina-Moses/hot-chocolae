@@ -1,10 +1,11 @@
 import { create } from "zustand";
 import type { IconName } from "@/game/art/icons";
-import { PLACES, VILLAGERS, type PlaceId } from "@/game/map";
+import { PLACES, roomBehind, VILLAGERS, type PlaceId } from "@/game/map";
+import { ROOMS, roomSpot, type RoomId } from "@/game/rooms";
 import { aiIsResting, askChat, askJudge } from "./aiClient";
 import { HISTORY_MAX } from "./aiContract";
 import { TIME_SLOTS } from "./content/types";
-import { EGG_TOTAL, EGGS, eggsFound, explore, type EggId } from "./eggs";
+import { EGG_TOTAL, EGGS, eggsFound, explore, withTold, type EggId } from "./eggs";
 import { answerChoice, makeChoices, type Choice, type GuideContext, type Thread } from "./guide";
 import { getLevel, isChristmasEve, targetPlace } from "./levels";
 import {
@@ -14,7 +15,9 @@ import {
 import { makeProfile, newSeed } from "./profile";
 import { newRun, type Jotting, type Mark, type Note, type Run } from "./run";
 import { clearGames, loadGames, NO_GAMES, readCode, writeCode, writeGame, type Games } from "./saves";
+import { actInRoom } from "./roomActions";
 import { useSettings } from "./settings";
+import { playSound } from "./sounds";
 import { EMPTY_SAVE, loadSave, mergeProgress, progressSchema, writeSave, type Save } from "./storage";
 
 export const MESSAGES_PER_CHAT = 3;
@@ -25,7 +28,7 @@ const TYPING_MS = 700;
 export const TARGET_ID = "target";
 
 export type Screen = "title" | "village" | "spilled" | "unwrapping" | "results";
-export type Panel = "prologue" | "chat" | "villager" | "journal" | "market" | "gathering" | "story" | "reading" | "settings" | "menu";
+export type Panel = "prologue" | "chat" | "villager" | "journal" | "market" | "gathering" | "story" | "reading" | "settings" | "menu" | "bed";
 
 /** What the player could interact with right now. */
 export interface Nearby {
@@ -80,6 +83,8 @@ interface GameState {
   ready: boolean;
   screen: Screen;
   panel: Panel | null;
+  /** The room the player is in. Null out in the village. */
+  room: RoomId | null;
   run: Run | null;
   chat: Chat | null;
   villager: VillagerTalk | null;
@@ -111,6 +116,9 @@ interface GameState {
   importCode: (code: string) => Promise<ImportResult>;
   goToTitle: () => void;
   interact: () => void;
+  leaveRoom: () => void;
+  /** Sleeps through the next part of the day, or the rest of it. */
+  sleep: (untilMorning: boolean) => void;
   closePanel: () => void;
   toggleJournal: () => void;
   /** Says one of the offered replies. */
@@ -146,9 +154,6 @@ function nextSlot(run: Run): Run {
   return { ...run, day, slot: "morning", skating: false, christmas: day > getLevel(run.levelId).days };
 }
 
-const withTold = (run: Run, topicId: string): Run =>
-  run.told.includes(topicId) ? run : { ...run, told: [...run.told, topicId] };
-
 const sameNote = (a: Jotting, b: Jotting) => a.text === b.text && a.source === b.source;
 
 /** A line from someone, ready to be written down. */
@@ -162,12 +167,12 @@ const withSpill = (run: Run, amount: number): Run => ({
 });
 
 /** Time moves on after a conversation, unless the secret is already out. */
-function endSlot(run: Run): Partial<GameState> {
-  const cleared = { panel: null, chat: null, villager: null, message: null };
-  if (run.spill >= SPILL_MAX) return { ...cleared, screen: "spilled" };
-  const next = nextSlot(run);
+function endSlot(run: Run, next = nextSlot(run)): Partial<GameState> {
+  const cleared = { panel: null, chat: null, villager: null, message: null, jotting: null };
+  if (run.spill >= SPILL_MAX) return { ...cleared, room: null, screen: "spilled" };
+  // Everyone gathers at the big tree, wherever they were.
   const isEve = isChristmasEve(getLevel(next.levelId), next.day, next.slot);
-  return { ...cleared, run: next, panel: isEve ? "gathering" : null };
+  return { ...cleared, run: next, ...(isEve ? { room: null, panel: "gathering" } : {}) };
 }
 
 /** Records an egg. It is only announced the first time ever. */
@@ -273,6 +278,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
   ready: false,
   screen: "title",
   panel: null,
+  room: null,
   run: null,
   chat: null,
   villager: null,
@@ -299,6 +305,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
       saveSlot,
       screen: "village",
       panel: "prologue",
+      room: null,
       chat: null,
       villager: null,
       outcome: null,
@@ -312,7 +319,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
     if (!run || screen !== "title") return;
     const isEve = isChristmasEve(getLevel(run.levelId), run.day, run.slot);
     set({
-      screen: "village", saveSlot, run, panel: isEve ? "gathering" : null,
+      screen: "village", room: null, saveSlot, run, panel: isEve ? "gathering" : null,
       chat: null, villager: null, outcome: null, message: null,
     });
   },
@@ -342,11 +349,26 @@ export const useGameStore = create<GameState>()((set, get) => ({
     return free;
   },
 
-  goToTitle: () => set({ screen: "title", panel: null, chat: null, villager: null, message: null, saveSlot: null }),
+  goToTitle: () => set({ screen: "title", room: null, panel: null, chat: null, villager: null, message: null, saveSlot: null }),
 
   interact: () => {
-    const { screen, panel, run, nearby, save } = get();
+    const { screen, panel, room, run, nearby, save } = get();
     if (screen !== "village" || panel || !run || !nearby) return;
+
+    const spot = room && roomSpot(room, nearby.id);
+    if (spot) {
+      const found = actInRoom(spot, run, get().timesInARow);
+      if (found) {
+        set(found);
+        return;
+      }
+    }
+    const behind = room ? undefined : roomBehind(nearby.id);
+    if (behind) {
+      playSound("creak", ...(ROOMS[behind].bell ? (["bell"] as const) : []));
+      set({ room: behind, nearby: null, message: null, jotting: null });
+      return;
+    }
 
     if (nearby.id === TARGET_ID) {
       const place = targetPlace(getLevel(run.levelId), run.day, run.slot);
@@ -355,10 +377,6 @@ export const useGameStore = create<GameState>()((set, get) => ({
     }
     if (nearby.id === "market") {
       set({ panel: "market", message: null });
-      return;
-    }
-    if (nearby.id === "cafe") {
-      set({ panel: "menu", message: null, run: { ...run, readMenu: true } });
       return;
     }
     const villager = VILLAGERS.find((v) => v.id === nearby.id);
@@ -380,6 +398,21 @@ export const useGameStore = create<GameState>()((set, get) => ({
       return;
     }
     set({ message: PLACES.find((place) => place.id === nearby.id)?.line ?? null });
+  },
+
+  leaveRoom: () => {
+    if (get().room === null) return;
+    playSound("creak");
+    set({ room: null, nearby: null, message: null, jotting: null });
+  },
+
+  sleep: (untilMorning) => {
+    const { run, panel } = get();
+    if (!run || run.christmas || panel !== "bed") return;
+    let next = nextSlot(run);
+    // Nobody sleeps through Christmas Eve.
+    if (untilMorning && run.day < getLevel(run.levelId).days) while (next.slot !== "morning") next = nextSlot(next);
+    set(endSlot(run, next));
   },
 
   closePanel: () => set({ panel: null }),
@@ -560,7 +593,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
     clearGames();
     set({
       games: NO_GAMES, saveSlot: null,
-      save: EMPTY_SAVE, screen: "title", panel: null, run: null, outcome: null,
+      save: EMPTY_SAVE, screen: "title", room: null, panel: null, run: null, outcome: null,
       toast: { title: "Fresh snow", text: "Not a footprint on it. Off you go.", icon: "snowflake" },
     });
   },

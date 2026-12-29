@@ -1,6 +1,7 @@
 import * as Phaser from "phaser";
 import { PALETTE } from "@/lib/palette";
 import { WORLD_H, WORLD_W } from "./map";
+import { InteriorScene } from "./InteriorScene";
 import { VillageScene } from "./VillageScene";
 
 const ART_SCALE = 3;
@@ -32,7 +33,7 @@ export function createGame(parent: HTMLElement): () => void {
     banner: false,
     audio: { noAudio: true },
     scale: { mode: Phaser.Scale.NONE },
-    scene: VillageScene,
+    scene: [VillageScene, InteriorScene],
   });
 
   const fit = () => {

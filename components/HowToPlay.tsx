@@ -7,7 +7,7 @@ import Dialog from "./Dialog";
 import { PixelIcon } from "./PixelArt";
 
 const STEPS: { icon: IconName; title: string; text: string }[] = [
-  { icon: "sun", title: "Find them", text: "The person you’re shopping for moves around all day. The villagers know where to look." },
+  { icon: "sun", title: "Find them", text: "The person you’re shopping for moves around all day. The villagers know where to look, and most doors open." },
   { icon: "letter", title: "Chat about small things", text: "You can say three things, then time moves on. Ask about their life, then follow up on what they tell you." },
   { icon: "mug", title: "Don’t spill the tea", text: "Small talk is safe. Asking about wishes fills the Spill mug, and so does gossip. If it overflows, the surprise is ruined." },
   { icon: "journal", title: "Jot things down", text: "Tap the pencil beside anything worth remembering, then sort it in your journal. Some things are real passions. Some are red herrings: things they already own, or can’t stand." },

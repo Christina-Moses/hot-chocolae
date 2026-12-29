@@ -5,6 +5,7 @@ import type { IconName } from "@/game/art/icons";
 import { aiIsResting } from "@/lib/aiClient";
 import { COPYRIGHT } from "@/lib/copyright";
 import { previewMusicBox } from "@/lib/musicBox";
+import { playSound } from "@/lib/sounds";
 import { TEXT_SPEEDS, useSettings, type Settings as SettingValues, type TextSpeed } from "@/lib/settings";
 import { useGameStore } from "@/lib/store";
 import Button from "./Button";
@@ -65,6 +66,7 @@ function Volume({ title, note, value, disabled, onChange, onRelease }: {
 function SoundTab() {
   const muted = useSettings((state) => state.muted);
   const music = useSettings((state) => state.music);
+  const effects = useSettings((state) => state.effects);
   const change = useSettings((state) => state.change);
   return (
     <>
@@ -76,6 +78,14 @@ function SoundTab() {
         disabled={muted}
         onChange={(value) => change({ music: value })}
         onRelease={() => previewMusicBox(useSettings.getState().music)}
+      />
+      <Volume
+        title="Sound effects"
+        note="Doors, bells and other small noises."
+        value={effects}
+        disabled={muted}
+        onChange={(value) => change({ effects: value })}
+        onRelease={() => playSound("bell")}
       />
     </>
   );

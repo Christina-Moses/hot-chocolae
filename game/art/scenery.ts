@@ -117,6 +117,14 @@ export function cottage(): Grid {
   return g.outline();
 }
 
+export function home(): Grid {
+  const g = shell({ w: 48, h: 48, roofH: 26, roof: ["p", "P"], wall: ["e", "E"], beam: "c", chimney: 4 });
+  windowPane(g, 7, 32, 9, 8);
+  windowPane(g, 32, 32, 9, 8);
+  door(g, 19, "r");
+  return g.outline();
+}
+
 export function cafe(): Grid {
   const g = shell({ w: 80, h: 64, roofH: 32, roof: ["c", "C"], wall: ["e", "E"], beam: "c", chimney: 63 });
   windowPane(g, 8, 43, 18, 11);
@@ -333,15 +341,6 @@ export function balcony(): Grid {
   g.rect(1, 15, 30, 2, "C").rect(1, 14, 30, 1, "s");
   for (let x = 1; x < 31; x += 4) g.rect(x, 16, 2, 7, "C");
   g.rect(29, 16, 2, 7, "C");
-  return g.outline();
-}
-
-export function counter(): Grid {
-  const g = new Grid(32, 16);
-  g.rect(1, 4, 30, 3, "l").rect(1, 3, 30, 1, "s").rect(2, 7, 28, 8, "c");
-  for (let x = 6; x < 30; x += 6) g.rect(x, 7, 1, 8, "C");
-  g.rect(22, 0, 4, 4, "e").px(26, 1, "e").px(26, 2, "e").rect(23, 0, 2, 1, "c"); // a forgotten mug
-  g.rect(1, 14, 30, 1, "s");
   return g.outline();
 }
 

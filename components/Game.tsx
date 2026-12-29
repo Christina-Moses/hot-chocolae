@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { useSettings } from "@/lib/settings";
 import { useGameStore, type Screen } from "@/lib/store";
 import { useTouchScreen } from "@/lib/useTouchScreen";
+import Bedtime from "./Bedtime";
 import ChatBox from "./ChatBox";
 import DayCard from "./DayCard";
 import EveStory from "./EveStory";
@@ -37,6 +38,7 @@ const PANELS = {
   journal: <Journal />,
   market: <Market />,
   menu: <Menu />,
+  bed: <Bedtime />,
   gathering: <Gathering />,
   story: null, // these are drawn over every screen, below
   reading: null,

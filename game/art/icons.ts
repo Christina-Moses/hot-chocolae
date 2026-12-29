@@ -56,6 +56,17 @@ export const ICONS = {
     ".ceEeEeEeEc...",
     ".cccccccccc...",
   ],
+  cinnamon: [
+    "..........", ".cl....cl.", ".cll..cll.", "..cllcll..", "..rrrrrr..",
+    "..clllcl..", ".cll..cll.", ".cl....cl.", "..........",
+  ],
+  ribbon: [
+    "..rr...rr..", ".rRRr.rRRr.", ".rRRrrrRRr.", "..rrrRrrr..", "...rrrrr...",
+    "..rr.r.rr..", ".rr..r..rr.", ".r.......r.",
+  ],
+  stamp: [
+    "s.s.s.s.s", "sssssssss", ".saaaaas.", "ssarrrass", ".sareras.", "ssarrrass", ".saaaaas.", "sssssssss", "s.s.s.s.s",
+  ],
   bell: [
     "....c....",
     "...yyy...",

@@ -1,8 +1,6 @@
 import * as Phaser from "phaser";
 import { TIME_SLOTS, type TimeSlot } from "@/lib/content/types";
 import { getLevel, isChristmasEve, targetPlace } from "@/lib/levels";
-import { pad } from "@/lib/pad";
-import { useSettings } from "@/lib/settings";
 import type { Run } from "@/lib/run";
 import { TARGET_ID, useGameStore } from "@/lib/store";
 import type { Direction } from "./art/characters";
@@ -11,17 +9,14 @@ import { createTextures } from "./art/textures";
 import { lightKey, paintLightMap } from "./lighting";
 import {
   BIG_TREE, CHIMNEYS, COTTAGE, PLAYER_START, PROPS, VILLAGERS, VILLAGERS_ON_EVE, WORLD_H, WORLD_W,
-  POND, TARGET_STANDS, isBehindCottage, isPathTile, nearestSpot, pondDistance, step, TILE,
+  POND, TARGET_STANDS, canStand, isBehindCottage, isPathTile, nearestSpot, pondDistance, step, TILE,
   type Prop, type Spot, type Villager,
 } from "./map";
+import { STEP_LENGTH, WalkScene } from "./WalkScene";
 
-const WALK_SPEED = 62; // art pixels per second
-const STEP_LENGTH = 9; // art pixels between footprints
 const FOOTPRINT_LIFE = 5000;
 const LAPS = 3;
 const LIGHT_FADE = 900;
-/** How long the day card takes to turn solid. The village changes behind it. */
-const CARD_FADE = 250;
 /** How many times further apart the flakes fall when motion is reduced. */
 const CALM_SNOW = 5;
 const STROLL_SPEED = 16;
@@ -43,34 +38,18 @@ interface Stroller {
   restUntil: number;
 }
 
-type KeyName = "UP" | "DOWN" | "LEFT" | "RIGHT" | "W" | "A" | "S" | "D" | "E" | "SPACE";
-
-export class VillageScene extends Phaser.Scene {
-  private keys!: Record<KeyName, Phaser.Input.Keyboard.Key>;
-  private pos = { ...PLAYER_START };
-  private facing: Direction = "down";
-  private walked = 0;
+export class VillageScene extends WalkScene {
   private leftFoot = false;
   /** How far round the pond the player has skated, in radians. Turning back undoes it. */
   private skated = 0;
   private flakes: Phaser.GameObjects.Particles.ParticleEmitter[] = [];
-  private marshmallow = false;
-  private player!: Phaser.GameObjects.Image;
-  private playerShadow!: Phaser.GameObjects.Image;
-  private arrow!: Phaser.GameObjects.Image;
   private backWindow!: Phaser.GameObjects.Image;
-  private spot: Spot | null = null;
   private villagers: Stroller[] = [];
   /** Copies of the villagers, which move as they stroll. */
   private crowd: Villager[] = [];
-  private calm = false;
   private target: { spot: Spot; image: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image } | null = null;
-  /** The run and light last drawn, to notice when the store moves on. */
-  private shownRun: Run | null = null;
   private shownLight: TimeSlot = "evening";
   private lightLayers!: Record<TimeSlot, Phaser.GameObjects.Image>;
-  /** When the change waiting behind the day card may happen. */
-  private changeAt: number | null = null;
   private fading: { prop: Prop; image: Phaser.GameObjects.Image; extras: Phaser.GameObjects.Image[] }[] = [];
 
   constructor() {
@@ -80,12 +59,13 @@ export class VillageScene extends Phaser.Scene {
   create(): void {
     createTextures(this.textures);
     TIME_SLOTS.forEach((slot) => paintLightMap(this.textures, slot));
-    this.calm = useSettings.getState().reduceMotion;
+    this.pos = { ...PLAYER_START };
+    this.followSettings();
 
     this.add.image(0, 0, "ground").setOrigin(0).setDepth(DEPTH.ground);
     this.addProps();
     this.addPeople();
-    this.marshmallow = useGameStore.getState().save.marshmallow;
+    this.addPlayer(DEPTH);
     this.addSnowfall();
     this.addSmoke();
     const light = (slot: TimeSlot) =>
@@ -96,41 +76,38 @@ export class VillageScene extends Phaser.Scene {
         .setBlendMode(Phaser.BlendModes.MULTIPLY)
         .setAlpha(slot === this.shownLight ? 1 : 0);
     this.lightLayers = { morning: light("morning"), afternoon: light("afternoon"), evening: light("evening") };
-    this.arrow = this.add.image(0, 0, "arrow").setOrigin(0.5, 1).setDepth(DEPTH.prompt).setVisible(false);
 
-    const keyboard = this.input.keyboard;
-    if (!keyboard) throw new Error("Keyboard input is unavailable");
-    // Not captured, so typing in the React overlay still works.
-    this.keys = keyboard.addKeys("UP,DOWN,LEFT,RIGHT,W,A,S,D,E,SPACE", false) as typeof this.keys;
-    // Events rather than per-frame checks, so a tap shorter than a frame still counts.
-    const interact = () => {
-      if (this.spot) useGameStore.getState().interact();
-    };
-    this.keys.E.on("down", interact);
-    this.keys.SPACE.on("down", interact);
-
-    this.placeCamera();
+    this.events.on(Phaser.Scenes.Events.WAKE, () => {
+      // Whatever happened indoors has already happened out here.
+      this.followRun(useGameStore.getState().run, useGameStore.getState().screen === "title", true);
+      this.comeIn();
+    });
+    this.placeCamera(WORLD_W, WORLD_H);
     useGameStore.getState().setReady(true);
   }
 
   update(time: number, delta: number): void {
     // A long pause (a hidden tab) should not become one giant step through a wall.
-    const { run, screen, panel, save } = useGameStore.getState();
-    const { reduceMotion } = useSettings.getState();
-    if (save.marshmallow !== this.marshmallow || reduceMotion !== this.calm) {
-      this.marshmallow = save.marshmallow;
-      this.calm = reduceMotion;
-      this.addSnowfall();
+    const { run, screen, panel, room } = useGameStore.getState();
+    if (this.followSettings()) this.addSnowfall();
+    if (room) {
+      this.goThroughDoor(() => {
+        this.scene.launch("interior", { room });
+        this.scene.sleep();
+      });
     }
     const settled = this.waitForCard(run, time);
     if (settled) this.followRun(run, screen === "title");
-    const playing = settled && screen === "village";
+    const playing = settled && !this.leaving && screen === "village";
     const elapsed = Math.min(delta, 50);
-    this.walk(playing && !panel ? elapsed : 0);
+    const from = this.pos;
+    const people = this.target ? [...this.crowd, this.target.spot] : this.crowd;
+    this.walk(playing && !panel ? elapsed : 0, people, canStand, () => this.leaveFootprint());
+    if (this.pos !== from) this.countLaps(from);
     if (screen === "title" || (playing && !panel)) this.stroll(time, elapsed);
     this.fadeWhatHidesThePlayer();
-    this.updatePrompt(time, playing);
-    this.placeCamera();
+    if (!this.leaving) this.updatePrompt(time, playing);
+    this.placeCamera(WORLD_W, WORLD_H);
   }
 
   // ------------------------------------------------------------- set-up
@@ -185,8 +162,6 @@ export class VillageScene extends Phaser.Scene {
       shadow: shadow(spot.x, spot.y),
       image: this.add.image(spot.x, spot.y, spot.texture, "down-0").setOrigin(0.5, 1).setDepth(spot.y),
     }));
-    this.playerShadow = shadow(0, 0);
-    this.player = this.add.image(0, 0, "player", "down-0").setOrigin(0.5, 1);
   }
 
   /** Starts the snow, replacing any that is already falling. */
@@ -230,28 +205,14 @@ export class VillageScene extends Phaser.Scene {
 
   // --------------------------------------------------------- every frame
 
-  /** False while the day card is still fading in over a change of day or time. */
-  private waitForCard(run: Run | null, time: number): boolean {
-    const shown = this.shownRun;
-    const moved = run && shown && (run.seed !== shown.seed || run.day !== shown.day || run.slot !== shown.slot);
-    if (!moved) {
-      this.changeAt = null;
-      return true;
-    }
-    this.changeAt ??= time + CARD_FADE;
-    if (time < this.changeAt) return false;
-    this.changeAt = null;
-    return true;
-  }
-
   /** Catches the village up with the story: the light, and where the target is. */
-  private followRun(run: Run | null, onTitle: boolean): void {
+  private followRun(run: Run | null, onTitle: boolean, atOnce = false): void {
     const light = onTitle || !run ? "evening" : run.slot;
     if (light !== this.shownLight) {
       this.shownLight = light;
       for (const slot of TIME_SLOTS) {
         this.tweens.killTweensOf(this.lightLayers[slot]);
-        this.tweens.add({ targets: this.lightLayers[slot], alpha: slot === light ? 1 : 0, duration: LIGHT_FADE });
+        this.tweens.add({ targets: this.lightLayers[slot], alpha: slot === light ? 1 : 0, duration: atOnce ? 0 : LIGHT_FADE });
       }
     }
     if (run === this.shownRun) return;
@@ -389,41 +350,6 @@ export class VillageScene extends Phaser.Scene {
     useGameStore.getState().finishLaps();
   }
 
-  private walk(delta: number): void {
-    const { UP, DOWN, LEFT, RIGHT, W, A, S, D } = this.keys;
-    const right = Number(RIGHT.isDown || D.isDown) - Number(LEFT.isDown || A.isDown) || pad.right;
-    const down = Number(DOWN.isDown || S.isDown) - Number(UP.isDown || W.isDown) || pad.down;
-
-    if (delta > 0 && (right || down)) {
-      // Keep facing the same way when a diagonal still includes it.
-      const facings: Direction[] = [];
-      if (right) facings.push(right > 0 ? "right" : "left");
-      if (down) facings.push(down > 0 ? "down" : "up");
-      if (!facings.includes(this.facing)) this.facing = facings[0];
-
-      const distance = (WALK_SPEED * delta) / 1000 / Math.hypot(right, down);
-      const people = this.target ? [...this.crowd, this.target.spot] : this.crowd;
-      const next = step(this.pos.x, this.pos.y, right * distance, down * distance, people);
-      const moved = Math.hypot(next.x - this.pos.x, next.y - this.pos.y);
-      const from = this.pos;
-      this.pos = next;
-      this.countLaps(from);
-      const before = Math.floor(this.walked / STEP_LENGTH);
-      this.walked = moved > 0 ? this.walked + moved : 0;
-      if (moved > 0 && Math.floor(this.walked / STEP_LENGTH) > before) this.leaveFootprint();
-    } else {
-      this.walked = 0;
-    }
-
-    const frame = this.walked > 0 ? 1 + (Math.floor(this.walked / STEP_LENGTH) % 2) : 0;
-    const x = Math.round(this.pos.x);
-    const y = Math.round(this.pos.y);
-    this.player
-      .setTexture(this.marshmallow ? "playerScarf" : "player", `${this.facing}-${frame}`)
-      .setPosition(x, y).setDepth(this.pos.y);
-    this.playerShadow.setPosition(x, y);
-  }
-
   private leaveFootprint(): void {
     const { x, y } = this.pos;
     if (pondDistance(x, y) < 1.05) return; // ice keeps no prints
@@ -462,40 +388,12 @@ export class VillageScene extends Phaser.Scene {
   }
 
   private updatePrompt(time: number, playing: boolean): void {
-    const store = useGameStore.getState();
     const spot = playing
       ? nearestSpot(this.pos.x, this.pos.y, this.target?.spot ?? null, this.crowd)
       : null;
 
-    if (spot !== this.spot) {
-      this.spot = spot;
-      this.arrow.setVisible(spot !== null);
-      store.setNearby(spot && { id: spot.id, name: spot.name, action: spot.action });
-      this.villagers.forEach((villager) => this.showVillager(villager));
-      this.target?.image.setFrame(`${this.target.spot === spot ? this.directionTo(spot) : "down"}-0`);
-    }
-    if (!spot) return;
-
-    const bounce = this.calm ? 0 : Math.round(Math.abs(Math.sin(time / 220)) * 4);
-    this.arrow.setPosition(Math.round(spot.arrowX), Math.round(spot.arrowY) - bounce);
-  }
-
-  /** The way someone at `from` turns to look at the player. */
-  private directionTo(from: Spot): Direction {
-    const dx = this.pos.x - from.x;
-    const dy = this.pos.y - from.y;
-    if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? "right" : "left";
-    return dy > 0 ? "down" : "up";
-  }
-
-  /** Follows in whole pixels, in step with the player, so nothing shimmers. */
-  private placeCamera(): void {
-    const { width, height } = this.scale;
-    const centre = (at: number, view: number, world: number) =>
-      Phaser.Math.Clamp(Math.round(at) - Math.floor(view / 2), 0, Math.max(0, world - view));
-    this.cameras.main.setScroll(
-      centre(this.pos.x, width, WORLD_W),
-      centre(this.pos.y - 8, height, WORLD_H),
-    );
+    if (!this.showPrompt(time, spot)) return;
+    this.villagers.forEach((villager) => this.showVillager(villager));
+    this.target?.image.setFrame(`${this.target.spot === spot ? this.directionTo(spot) : "down"}-0`);
   }
 }

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { HISTORY_MAX } from "./aiContract";
 import { TIME_SLOTS } from "./content/types";
 import { EGG_IDS, type EggId } from "./eggs";
+import { ITEM_IDS } from "./items";
 import { LEVELS } from "./levels";
 
 /** Something that was said or seen, which the player may write down. */
@@ -56,6 +57,12 @@ export const runSchema = z
     warmedUp: z.boolean(),
     /** The player skated enough laps this time slot. */
     skating: z.boolean(),
+    /** What is in the player's pocket. */
+    items: z.array(z.enum(ITEM_IDS)).default([]),
+    /** Lamps, fires and the like that have been turned on. */
+    switched: ids.default([]),
+    /** The last day the next table in the café gave something away. */
+    overheard: z.number().int().min(0).default(0),
   })
   .refine(({ levelId, day, christmas }) => {
     const days = LEVELS[levelId]?.days ?? 0;
@@ -81,4 +88,7 @@ export const newRun = (levelId: string, seed: number): Run => ({
   readMenu: false,
   warmedUp: false,
   skating: false,
+  items: [],
+  switched: [],
+  overheard: 0,
 });

@@ -35,7 +35,7 @@ export interface Discovery {
   egg?: EggId;
 }
 
-const withTold = (run: Run, id: string): Run => (run.told.includes(id) ? run : { ...run, told: [...run.told, id] });
+export const withTold = (run: Run, id: string): Run => (run.told.includes(id) ? run : { ...run, told: [...run.told, id] });
 
 /** A real interest the player has not heard about yet, in words they can write down as shown. */
 function realHint(run: Run, source: string, describe: (topic: Interest) => string, random: Random) {

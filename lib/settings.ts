@@ -15,6 +15,7 @@ const volume = z.number().min(0).max(1);
 const settingsSchema = z.object({
   muted: z.boolean().catch(true),
   music: volume.catch(0.7),
+  effects: volume.catch(0.7),
   /** Never ask the AI. */
   offlineOnly: z.boolean().catch(false),
   textSpeed: z.enum(TEXT_SPEEDS).catch("normal"),

@@ -67,7 +67,7 @@ Cozy winter night village with warm lights. Think "Stardew Valley meets a snowy 
 
 **Settings:** a small knitted mitten peeks in from the edge of the title screen and the village, and opens one panel with tabs. Nothing else on those screens is a toggle.
 
-- **Sound:** mute all (on by default) and music volume.
+- **Sound:** mute all (on by default), music volume and sound effects volume. Doors creak, and shop doors ring a little bell.
 - **Play:** play offline, the AI's status (online, offline or resting), and text speed (slow, normal, instant). Speech is written out letter by letter, and Continue finishes a line before moving on.
 - **Controls:** the keys, or what to tap on a touch screen.
 - **Saves:** the three save slots, copy a save code, bring one in, a way back to the title screen, and start fresh, which clears all progress after a confirmation and keeps the settings.
@@ -101,13 +101,29 @@ One screen-sized town, about 30×20 tiles, with the camera following the player.
 Places (each has an "interact" spot shown with a small bouncing arrow when the player is near):
 
 1. **Town square** with the big Christmas tree (center).
-2. **Hot Chocolae Café**: the cozy heart of town. A menu board on the wall. Hidden teapot behind the counter (easter egg).
+2. **Hot Chocolae Café**: the cozy heart of town.
 3. **Mistelle's cottage** with a balcony garden. The back window is visible only by walking behind the cottage.
 4. **Bookshop & records**.
 5. **Frozen pond**, where you can skate (easter egg). A snowman stands beside it (easter egg).
 6. **Post office** with a mailbox (easter egg).
 7. **Christmas market**: the stalls where you buy the gift. Browsable any day; buying happens only on Christmas morning.
 8. **Library and co-working space**: where Sécrétte works (secret level only).
+
+9. **Your cottage**, just below the square. Home, with a bed.
+
+### Rooms
+
+Every building has a door. E at a door fades into its room; walking out through the doorway fades back to the same spot outside. Mistelle's cottage stays shut until its room is built. Rooms are plain data in `game/rooms.ts`, their furniture is drawn in `game/art/furniture.ts`, and what things do is in `lib/roomActions.ts`. Things in a room show the E prompt and do one of these:
+
+- **Look:** a cozy line. Windows change with the time of day.
+- **Use:** switches something on or off, such as a fire or a lamp, and lights the room.
+- **Take:** puts something in the player's pocket, shown at the top of the journal.
+
+**Your cottage:** the bed naps to the next part of the day or sleeps until morning, after asking. Nobody can sleep through Christmas Eve. The desk opens the journal. There is a fireplace, a small tree, a lamp, an armchair and a wrapping table.
+
+**The café:** the counter, Bram's stove, the menu board, the hidden teapot (easter egg) and three tables. Sitting at a table overhears the next one, which gives one free hint a day about the target, dealt from the run's seed. It may be a herring. It costs no time and no Spill.
+
+The bookshop, post office and library have simple rooms to look around.
 
 Three scripted villagers (no AI) wander the square: Old Bram the baker, Pip the kid with a sled, and Wren who runs the post office. Each has a few cozy lines. They can also gossip about the target, which gives a strong hint but raises the Spill meter, because gossip travels.
 

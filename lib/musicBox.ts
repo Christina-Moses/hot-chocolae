@@ -1,4 +1,5 @@
 /** A music box playing "Silent Night" (Franz Gruber, 1818), made with Web Audio. */
+import { getAudio, pluck } from "./audio";
 
 const SEMITONES: Record<string, number> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 const frequency = (note: string) =>
@@ -38,36 +39,17 @@ const NOTES = (() => {
   return [...melody, ...bass].sort((a, b) => a.at - b.at);
 })();
 
-let context: AudioContext | null = null;
-
-function pluck(ctx: AudioContext, out: AudioNode, pitch: number, volume: number, at: number): void {
-  // A struck metal tooth: a clear tone with faint, quickly fading overtones.
-  for (const [ratio, level, ring] of [[1, 1, 1.8], [2, 0.25, 0.9], [5.4, 0.08, 0.25]]) {
-    const tone = ctx.createOscillator();
-    const envelope = ctx.createGain();
-    tone.frequency.value = pitch * ratio;
-    envelope.gain.setValueAtTime(0, at);
-    envelope.gain.linearRampToValueAtTime(volume * level, at + 0.006);
-    envelope.gain.exponentialRampToValueAtTime(0.0001, at + ring);
-    tone.connect(envelope).connect(out);
-    tone.start(at);
-    tone.stop(at + ring);
-  }
-}
-
 /** The first few notes, to judge the volume by. */
 export function previewMusicBox(volume: number): void {
-  if (typeof AudioContext === "undefined") return;
-  const ctx = (context ??= new AudioContext());
-  void ctx.resume();
+  const ctx = getAudio();
+  if (!ctx) return;
   MELODY.slice(0, 4).forEach(({ pitch }, i) => pluck(ctx, ctx.destination, pitch, 0.16 * volume, ctx.currentTime + 0.05 + i * 0.22));
 }
 
 /** Starts playing, on a loop. Returns a function that fades it out. */
 export function playMusicBox(volume: number): () => void {
-  if (typeof AudioContext === "undefined") return () => {};
-  const ctx = (context ??= new AudioContext());
-  void ctx.resume();
+  const ctx = getAudio();
+  if (!ctx) return () => {};
   const out = ctx.createGain();
   out.gain.value = volume;
   out.connect(ctx.destination);

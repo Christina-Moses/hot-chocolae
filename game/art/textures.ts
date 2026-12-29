@@ -1,6 +1,8 @@
 import * as Phaser from "phaser";
 import { WORLD_H, WORLD_W, isPathTile, pondDistance, TILE } from "../map";
+import { ROOMS } from "../rooms";
 import { CHARACTER_NAMES, DIRECTIONS, FRAMES_PER_DIRECTION, characterFrame } from "./characters";
+import { FURNITURE, glow, roomShell } from "./furniture";
 import type { Grid } from "./grid";
 import { paint, RGB } from "./paint";
 import * as scenery from "./scenery";
@@ -71,6 +73,7 @@ export function createTextures(textures: Phaser.Textures.TextureManager): void {
   ground.refresh();
 
   add("cottage", scenery.cottage());
+  add("home", scenery.home());
   add("cafe", scenery.cafe());
   add("bookshop", scenery.bookshop());
   add("postOffice", scenery.postOffice());
@@ -87,7 +90,6 @@ export function createTextures(textures: Phaser.Textures.TextureManager): void {
   add("mailbox", scenery.mailbox());
   add("sled", scenery.sled());
   add("balcony", scenery.balcony());
-  add("counter", scenery.counter());
   add("arrow", scenery.arrow);
   add("footprint", scenery.footprint);
   add("flakeSmall", scenery.flakeSmall);
@@ -97,6 +99,10 @@ export function createTextures(textures: Phaser.Textures.TextureManager): void {
   add("smoke", scenery.smoke);
   add("bulb", scenery.bulb);
   add("shadow", scenery.shadow);
+
+  Object.entries(FURNITURE).forEach(([key, draw]) => add(key, draw()));
+  Object.values(ROOMS).forEach((room) => add(`room-${room.id}`, roomShell(room)));
+  add("glow", glow());
 
   for (const name of CHARACTER_NAMES) {
     const sheet = canvasTexture(textures, name, FRAMES_PER_DIRECTION * 16, DIRECTIONS.length * 16);

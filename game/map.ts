@@ -1,3 +1,5 @@
+import type { RoomId } from "./rooms";
+
 /**
  * The village layout. Pure data and geometry with no Phaser imports.
  * Unless a name says "tile", every number is in art pixels (before scaling).
@@ -41,6 +43,8 @@ export interface Spot {
   /** Where the bouncing arrow hovers. */
   arrowX: number;
   arrowY: number;
+  /** A door, and the room behind it. */
+  room?: RoomId;
 }
 
 export interface Place extends Spot {
@@ -77,7 +81,7 @@ const PATHS_IN_TILES: Rect[] = [
   { x: 21, y: 8, w: 1, h: 4 }, // library lane
   { x: 8, y: 8, w: 1, h: 4 }, // post lane
   { x: 17, y: 14, w: 2, h: 3 }, // down to the market
-  { x: 17, y: 17, w: 10, h: 1 }, // market front
+  { x: 13, y: 17, w: 14, h: 1 }, // your doorstep and the market front
 ];
 
 export function isPathTile(col: number, row: number): boolean {
@@ -115,7 +119,7 @@ function building(texture: string, col: number, row: number, cols: number, rows:
   };
 }
 
-function prop(texture: string, x: number, y: number, w: number, h: number, base?: [number, number]): Prop {
+export function prop(texture: string, x: number, y: number, w: number, h: number, base?: [number, number]): Prop {
   return {
     texture,
     x,
@@ -127,6 +131,8 @@ function prop(texture: string, x: number, y: number, w: number, h: number, base?
 }
 
 export const COTTAGE = building("cottage", 3, 3, 3, 3);
+/** Where the player lives, just off the square. */
+const HOME = building("home", 12, 14, 3, 3);
 export const BIG_TREE: Prop = { ...prop("bigTree", 240, 190, 64, 80, [30, 12]), fades: true };
 
 const LAMPS: [number, number][] = [
@@ -157,7 +163,7 @@ function pines(): Prop[] {
   spots.push(
     [144, 62], [158, 72], [322, 60],
     [40, 134], [36, 226], [108, 160], [120, 172],
-    [352, 164], [440, 240], [196, 256], [212, 268], [186, 276], [236, 280], [428, 74],
+    [352, 164], [440, 240], [184, 276], [428, 74],
   );
   return spots.map(([x, y]) => prop("pine", x, y, 20, 28, [10, 5]));
 }
@@ -166,8 +172,7 @@ export const PROPS: Prop[] = [
   COTTAGE,
   prop("balcony", 113, 95, 32, 24, [32, 14]),
   building("cafe", 12, 2, 5, 4),
-  prop("counter", 289, 95, 32, 16, [32, 9]),
-  prop("teapot", 284, 90, 16, 16, [14, 8]),
+  HOME,
   building("bookshop", 21, 3, 4, 3),
   building("postOffice", 3, 9, 3, 3),
   prop("mailbox", 106, 190, 16, 16, [10, 5]),
@@ -242,9 +247,9 @@ export const PLACES: Place[] = [
     x: 240, y: 197, arrowX: 240, arrowY: 166,
   },
   {
-    id: "cafe", name: "Hot Chocolae Café", action: "Read the menu board",
+    id: "cafe", name: "Hot Chocolae Café", action: "Go in", room: "cafe",
     sighting: "outside the café",
-    line: "Warm air, cinnamon, and a menu board you could read all evening.",
+    line: "",
     x: 232, y: 102, arrowX: 232, arrowY: 72,
   },
   {
@@ -254,9 +259,9 @@ export const PLACES: Place[] = [
     x: 72, y: 102, arrowX: 72, arrowY: 74,
   },
   {
-    id: "bookshop", name: "Bookshop & records", action: "Peer in",
+    id: "bookshop", name: "Bookshop & records", action: "Go in", room: "bookshop",
     sighting: "by the bookshop",
-    line: "Someone left a record spinning between the shelves.",
+    line: "",
     x: 368, y: 102, arrowX: 368, arrowY: 74,
   },
   {
@@ -266,9 +271,9 @@ export const PLACES: Place[] = [
     x: 104, y: 230, arrowX: 104, arrowY: 250,
   },
   {
-    id: "post", name: "Post office", action: "Look in",
+    id: "post", name: "Post office", action: "Go in", room: "post",
     sighting: "near the post office",
-    line: "Parcels are stacked right up to the window.",
+    line: "",
     x: 72, y: 198, arrowX: 72, arrowY: 170,
   },
   {
@@ -278,16 +283,21 @@ export const PLACES: Place[] = [
     x: 368, y: 278, arrowX: 368, arrowY: 236,
   },
   {
-    id: "library", name: "Library & co-working", action: "Look in",
+    id: "library", name: "Library & co-working", action: "Go in", room: "library",
     sighting: "outside the library",
-    line: "Long tables, green lamps, and somebody has sharpened every pencil.",
+    line: "",
     x: 408, y: 198, arrowX: 408, arrowY: 168,
   },
 ];
 
+/** The player's own front door. Nobody else is ever waiting there. */
+const HOME_DOOR: Spot = { id: "home", name: "Your cottage", action: "Go in", room: "home", line: "", x: 216, y: 278, arrowX: 216, arrowY: 246 };
+
+/** The room behind a door, if that is what this is. */
+export const roomBehind = (id: string): RoomId | undefined => [HOME_DOOR, ...PLACES].find((spot) => spot.id === id)?.room;
+
 /** Places that keep something to themselves. What they do is in lib/eggs.ts. */
 export const SECRET_SPOTS: Spot[] = [
-  { id: "teapot", name: "A forgotten teapot", action: "Hold it", line: "", x: 286, y: 78, arrowX: 284, arrowY: 66 },
   { id: "snowman", name: "Snowman", action: "Say hello", line: "", x: 170, y: 250, arrowX: 170, arrowY: 218 },
   { id: "mailbox", name: "Mailbox", action: "Check the post", line: "", x: 110, y: 196, arrowX: 106, arrowY: 170 },
   { id: "window", name: "Mistelle’s back window", action: "Peek in", line: "", x: 72, y: 60, arrowX: 72, arrowY: 40 },
@@ -319,17 +329,11 @@ export const VILLAGERS_ON_EVE: Villager[] = VILLAGERS.map((villager) => {
 
 const INTERACT_RADIUS = 20;
 
-export function nearestSpot(
-  x: number,
-  y: number,
-  target: Spot | null,
-  villagers: Villager[],
-): Spot | null {
-  // The person you came to see always wins over the scenery beside them.
-  if (target && Math.hypot(target.x - x, target.y - y) < INTERACT_RADIUS) return target;
-  let best: Spot | null = null;
+/** The closest of these within reach. */
+export function nearestOf<T extends Spot>(x: number, y: number, spots: readonly T[]): T | null {
+  let best: T | null = null;
   let bestDistance = INTERACT_RADIUS;
-  for (const spot of [...villagers, ...PLACES, ...SECRET_SPOTS]) {
+  for (const spot of spots) {
     const distance = Math.hypot(spot.x - x, spot.y - y);
     if (distance < bestDistance) {
       best = spot;
@@ -339,6 +343,10 @@ export function nearestSpot(
   return best;
 }
 
+/** The person you came to see always wins over the scenery beside them. */
+export const nearestSpot = (x: number, y: number, target: Spot | null, villagers: Villager[]): Spot | null =>
+  nearestOf(x, y, target ? [target] : []) ?? nearestOf(x, y, [...villagers, HOME_DOOR, ...PLACES, ...SECRET_SPOTS]);
+
 /** Behind Mistelle's cottage, where her back window can be seen. */
 export function isBehindCottage(x: number, y: number): boolean {
   return x > COTTAGE.x - 24 && x < COTTAGE.x + 24 && y > 28 && y < COTTAGE.y - COTTAGE.h + 20;
@@ -347,8 +355,8 @@ export function isBehindCottage(x: number, y: number): boolean {
 // ------------------------------------------------------------ collisions
 
 const BOUNDS = { left: 28, right: 452, top: 36, bottom: 296 };
-const FEET_W = 10;
-const FEET_H = 5;
+export const FEET_W = 10;
+export const FEET_H = 5;
 
 const SOLIDS: Rect[] = PROPS.flatMap((p) => (p.solid ? [p.solid] : []));
 
@@ -362,17 +370,17 @@ export function canStand(x: number, y: number): boolean {
   );
 }
 
-type Point = { x: number; y: number };
+export type Point = { x: number; y: number };
 
 const bumps = (x: number, y: number, person: Point) =>
   Math.abs(x - person.x) < 11 && Math.abs(y - person.y) < 5;
 
 /** Moves one axis at a time so walking diagonally into a wall slides along it. */
-export function step(x: number, y: number, dx: number, dy: number, people: Point[]): Point {
+export function step(x: number, y: number, dx: number, dy: number, people: Point[], fits = canStand): Point {
   // Someone can turn up right where the player is standing. Let them step apart.
   const inTheWay = people.filter((person) => !bumps(x, y, person));
   const free = (toX: number, toY: number) =>
-    canStand(toX, toY) && !inTheWay.some((person) => bumps(toX, toY, person));
+    fits(toX, toY) && !inTheWay.some((person) => bumps(toX, toY, person));
   const nextX = free(x + dx, y) ? x + dx : x;
   const nextY = free(nextX, y + dy) ? y + dy : y;
   return { x: nextX, y: nextY };
@@ -395,6 +403,8 @@ export const LIGHTS: Light[] = [
   { x: 86, y: 180, radius: 30, strength: 0.75 },
   { x: 382, y: 176, radius: 36, strength: 0.75 }, // library
   { x: 434, y: 176, radius: 36, strength: 0.75 },
+  { x: 203, y: 260, radius: 30, strength: 0.8 }, // your cottage
+  { x: 229, y: 260, radius: 30, strength: 0.8 },
   { x: 320, y: 256, radius: 36, strength: 0.85 }, // market
   { x: 368, y: 256, radius: 36, strength: 0.85 },
   { x: 416, y: 256, radius: 36, strength: 0.85 },
@@ -404,4 +414,5 @@ export const CHIMNEYS: [number, number][] = [
   [87, 48],
   [259, 32],
   [391, 48],
+  [200, 224],
 ];

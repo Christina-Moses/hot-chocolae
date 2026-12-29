@@ -20,7 +20,7 @@ export default function VillageCanvas() {
     <div
       ref={parent}
       role="img"
-      aria-label="A snowy village at night, seen from above"
+      aria-label="Marshmallow Hollow, seen from above"
       className="absolute inset-0 overflow-hidden"
     />
   );

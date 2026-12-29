@@ -1,5 +1,6 @@
 "use client";
 
+import { ITEMS } from "@/lib/items";
 import type { Mark } from "@/lib/run";
 import { useGameStore } from "@/lib/store";
 import Button from "./Button";
@@ -25,6 +26,16 @@ export default function Journal() {
         <h2 className="flex items-center gap-3 font-pixel text-2xl text-cocoa"><PixelIcon name="journal" /> Journal</h2>
         <Button tone="plain" onClick={closePanel}>Close</Button>
       </div>
+      {run.items.length > 0 && (
+        <section aria-label="In your pocket" className="mt-2 flex flex-wrap items-center gap-2">
+          <h3 className="font-pixel text-sm text-cocoa-light">In your pocket</h3>
+          {run.items.map((id) => (
+            <span key={id} className="flex items-center gap-2 rounded-full border border-cocoa/30 bg-[#fffaf0] py-0.5 pr-3 pl-2 text-sm">
+              <PixelIcon name={ITEMS[id].icon} scale={2} /> {ITEMS[id].name}
+            </span>
+          ))}
+        </section>
+      )}
       {run.notes.length === 0 ? (
         <p className="py-8 text-center">Nothing yet. When somebody says something worth remembering, tap the pencil to jot it down.</p>
       ) : (
