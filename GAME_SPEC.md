@@ -213,6 +213,8 @@ Input: `seed`, `level`, `giftId`, `note`. The server rebuilds the profile and as
 ```
 Code then enforces the rules: generic gifts cap at 2 hearts; a gift that matches 2 or more real interests is at least 4 hearts; a note that refers to a real hint adds 1 heart (maximum 5); a gift that matches a herring caps at 1 heart.
 
+**Every run can reach 5 hearts.** A profile is only used if some affordable gift matches 2 or more of its real interests and none of its herrings; otherwise the seed draws again. That gift earns at least 4 hearts, and a note that refers to a real hint makes it 5. `npm run check:hearts` proves this for both levels by running the real profile and scoring code over thousands of seeds. Run it again after changing gifts, prices, budgets, interests, herrings or the scoring rules.
+
 ### Offline engine (build this first)
 
 A scripted fallback in `lib/offline.ts` that needs no API:
