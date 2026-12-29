@@ -164,10 +164,10 @@ Three scripted villagers (no AI) wander the square: Old Bram the baker, Pip the 
 
 1. **Title screen:** logo, level select (locked levels show a padlock), best scores, eggs found (for example "Eggs: 2/7"), a How to play panel. **Prologue:** choosing a level opens a short visual-novel prologue (5 panels for Mistelle, 3 for Sécrétte) with Continue and Skip. It ends with the tip: "Talk about her life, not about gifts."
 2. **Each day has four moments:** Morning, Midday, Afternoon and Evening. The top bar shows them as four small bars.
-   - Walking about outside, benches, eggs and saying hello are free.
-   - **Going into a building uses one moment**, whatever is done inside. The bar half-empties on the way in, and the moment passes on the way out. A saved visit carries on indoors.
+   - Walking about outside, benches, eggs and saying hello are free. So is the player's own cottage: only a nap or a sleep there uses time.
+   - **Going into any other building uses one moment**, whatever is done inside. The bar half-empties on the way in, and the moment passes on the way out. A saved visit carries on indoors.
    - **A chat with the target** uses one moment and gives **3 messages**. **Gossip with a villager** uses one.
-   - A nap, or a chat, during a visit is the moment that visit costs. It is never charged twice.
+   - A chat during a visit is the moment that visit costs. It is never charged twice.
    - The last moment of the last day is the Christmas Eve gathering, so there are 19 moments on Mistelle's level and 11 on Sécrétte's.
 3. **The target appears in different places at different times** (a simple schedule per level). Finding them is part of the game.
 4. **Chat:** a dialogue box opens with their portrait. They speak one line at a time, with a Continue button. You pick one of **3 replies** (see Guided conversations), or type your own when the AI is on. Clue lines look exactly like ordinary ones.

@@ -8,7 +8,7 @@ import { PixelIcon } from "./PixelArt";
 
 const STEPS: { icon: IconName; title: string; text: string }[] = [
   { icon: "sun", title: "Find them", text: "The person you’re shopping for moves around all day. The villagers know where to look." },
-  { icon: "moon", title: "Spend your moments", text: "Each day has four. Walking about is free, but a visit indoors uses one, and so does a chat or some gossip. You can look closely at two things per visit." },
+  { icon: "moon", title: "Spend your moments", text: "Each day has four. Walking about and popping home are free, but any other visit indoors uses one, and so does a chat or some gossip. You can look closely at two things per visit." },
   { icon: "letter", title: "Chat about small things", text: "You can say three things. Ask about their life, then follow up on what they tell you." },
   { icon: "mug", title: "Don’t spill the tea", text: "Small talk is safe. Asking about wishes fills the Spill mug, and so does gossip. If it overflows, the surprise is ruined." },
   { icon: "journal", title: "Jot things down", text: "Tap the pencil beside anything worth remembering, or Notice things that catch your eye, then sort them in your journal. Some things are real passions. Some are red herrings: things they already own, or can’t stand." },
