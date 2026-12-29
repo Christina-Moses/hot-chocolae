@@ -76,6 +76,8 @@ Cozy winter night village with warm lights. Think "Stardew Valley meets a snowy 
 
 Settings live in `lib/settings.ts` and their own localStorage key, `hot-chocolae-settings`. An option appears only once its feature exists.
 
+**Installable:** "Add to Home Screen" gives the game a pixel-art icon (a steaming mug with a tiny marshmallow) and opens it full screen. The manifest is `app/manifest.ts`. Every icon size is drawn by `npm run make:icons`. There is no service worker, so opening it still needs a connection.
+
 ---
 
 ## Art (all drawn in code)

@@ -10,10 +10,11 @@ export const metadata: Metadata = {
   title: "Hot Chocolae: Hold the T(ea)",
   description:
     "A cozy pixel-art Christmas village game about finding the perfect gift without spilling the surprise.",
+  appleWebApp: { title: "Hot Chocolae" },
 };
 
 export const viewport: Viewport = {
-  themeColor: PALETTE.night,
+  themeColor: PALETTE.cocoa,
   // Keeps the chat box above a phone's keyboard.
   interactiveWidget: "resizes-content",
 };
