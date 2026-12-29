@@ -227,7 +227,7 @@ export default function Settings() {
     <div className="absolute inset-0 z-40">
       <Dialog label="Settings" onClose={closePanel} className="max-w-lg">
         <div className="flex items-center justify-between">
-          <h2 className="flex items-center gap-3 font-pixel text-2xl text-cocoa"><PixelIcon name="mitten" scale={2} /> Settings</h2>
+          <h2 className="flex items-center gap-3 font-pixel text-2xl text-cocoa"><PixelIcon name="gingerbread" scale={2} /> Settings</h2>
           <Button tone="plain" onClick={closePanel}>Close</Button>
         </div>
         <div ref={tabs} role="tablist" aria-label="Settings" onKeyDown={onArrow} className="mt-3 grid grid-cols-3 gap-1.5 sm:grid-cols-6">

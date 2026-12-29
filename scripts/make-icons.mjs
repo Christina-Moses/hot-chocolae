@@ -1,5 +1,5 @@
 /**
- * Draws the app icon, a steaming mug with a tiny marshmallow, in every size that
+ * Draws the app icon, a chunky mug with a marshmallow and a curl of steam, in every size that
  * phones and browsers ask for. Run `npm run make:icons` after changing the art.
  */
 import { mkdir, writeFile } from "node:fs/promises";
@@ -12,62 +12,62 @@ const jiti = createJiti(import.meta.url, { alias: { "@": root("") } });
 const { Grid } = await jiti.import("../game/art/grid.ts");
 const { INK } = await jiti.import("../lib/palette.ts");
 
-const ART = 32;
+/** A few colours and a thick outline, so it still reads as a mug on a crowded home screen. */
 const MUG = [
-  "......e.....e...............",
-  ".....ee....ee...............",
-  ".....e.....e................",
-  ".....ee....ee...............",
-  "......e.....e...............",
-  "............................",
-  "........cccccc..............",
-  "....cccceeeeeEcccc..........",
-  "..cceeeeseeeeEeeeecc........",
-  ".ceeCCCCeeeeeECCCCeec.......",
-  ".ceCllllEeeeEEllllCec.......",
-  ".ceeCCllllllllllCCeecccc....",
-  ".ceeeeCCCCCCCCCCeeeeceeec...",
-  ".ceseeeeeeeeeeeeeeeEccceec..",
-  ".ceseeeeeeeeeeeeeeeEc..ceec.",
-  ".ceseeerreerreeeeeeEc...cec.",
-  ".ceseerrrrrrrreeeeeEc...cec.",
-  ".ceseerrrrrrrreeeeeEc...cec.",
-  ".ceseeerrrrrreeeeeeEc..ceec.",
-  ".ceeeeeerrrreeeeeeEEccceec..",
-  "..ceeeeeerreeeeeeeEcceeec...",
-  "..ceeeeeeeeeeeeeeEEccccc....",
-  "...ceeeeeeeeeeeEEEc.........",
-  "....cccccccccccccc..........",
+  "........................",
+  "...............CC.......",
+  "..............CC........",
+  "..............CC........",
+  "...............CC.......",
+  "...............CC.......",
+  ".......CCCCC..CC........",
+  "......CCeeeCC...........",
+  "...CCCCeeeeeCCCCCC......",
+  "...CCllleeelllllCC......",
+  "...CCCCCCCCCCCCCCCCC....",
+  "...CCrrrrrrrrrrrCCCCCC..",
+  "...CCrrrrrrrrrrrCC..CC..",
+  "...CCrrrrrrrrrrrCC..CC..",
+  "...CCrrrrrrrrrrrCC..CC..",
+  "...CCrrrrrrrrrrrCCCCCC..",
+  "...CCrrrrrrrrrrrCCCCC...",
+  "...CCrrrrrrrrrrrCC......",
+  "...CCCrrrrrrrrrCCC......",
+  "....CCCCCCCCCCCCC.......",
+  ".....CCCCCCCCCCC........",
+  "........................",
+  "........................",
+  "........................",
 ];
-/** For browser tabs, where there is only room for the idea of it. */
-const TINY = [
-  "....e...e.......",
-  "...e...e........",
-  "....e...e.......",
+/** Simpler still, for the 16 pixels of a browser tab. */
+const TINY_MUG = [
   "................",
-  "....cccccc......",
-  ".ccceseeEccc....",
-  "ceCCeeeeECCec...",
-  "ceellEEEllleccc.",
-  "ceeeeeeeeeeceeec",
-  "ceeerereeeEc..cc",
-  "ceeerrreeeEc..cc",
-  "ceeeereeeeEceeec",
-  "ceeeeeeeeeEcccc.",
-  ".ceeeeeeeeEc....",
-  "..ccccccccc.....",
+  "..........CC....",
+  ".........CC.....",
+  "..........CC....",
+  "...CCCC..CC.....",
+  "..CCeeCCCCC.....",
+  "..CleeelllC.....",
+  "..CCCCCCCCC.....",
+  "..CrrrrrrrCCC...",
+  "..CrrrrrrrC.CC..",
+  "..CrrrrrrrC.CC..",
+  "..CrrrrrrrCCC...",
+  "..CrrrrrrrC.....",
+  "..CCCCCCCCC.....",
+  "...CCCCCCC......",
   "................",
 ];
-const FLAKES = [[3, 5], [26, 3], [22, 9], [29, 14], [2, 15], [17, 2], [28, 22]];
 
-/** The mug on fresh snow, with `size` cells to a side. Extra room goes all around it. */
-function scene(size) {
-  const edge = (size - ART) / 2;
-  const ground = edge + 25;
-  const grid = new Grid(size, size, "d");
-  grid.rect(0, ground, size, size - ground, "s").rect(0, ground + 3, size, size - ground - 3, "w");
-  for (const [x, y] of FLAKES) grid.px(x + edge, y + edge, "w");
-  return grid.stamp(MUG, edge + 3, edge + 4);
+/** The mug on a warm cream circle. `corners` fills what the circle leaves over. */
+function icon(mug, corners = ".") {
+  const size = mug.length;
+  const middle = (size - 1) / 2;
+  const grid = new Grid(size, size, corners);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) if (Math.hypot(x - middle, y - middle) < size / 2) grid.px(x, y, "e");
+  }
+  return grid.stamp(mug, 0, 0);
 }
 
 /** A crisp PNG with `scale` real pixels per cell. */
@@ -101,13 +101,22 @@ function ico(images) {
   return Buffer.concat([header, ...images.map(({ data }) => data)]);
 }
 
-const tiny = Grid.from(TINY);
+/** The picture in the middle of a square. Phones trim it, so `edge` runs right to the sides. */
+async function framed(grid, scale, size, edge) {
+  const pad = (size - grid.w * scale) / 2;
+  const background = edge ? INK[edge] : { r: 0, g: 0, b: 0, alpha: 0 };
+  return sharp(await png(grid, scale)).extend({ top: pad, bottom: pad, left: pad, right: pad, background }).png().toBuffer();
+}
+
 await mkdir(root("public/icons"), { recursive: true });
-await writeFile(root("app/favicon.ico"), ico(await Promise.all([1, 2, 3].map(async (n) => ({ size: 16 * n, data: await png(tiny, n) })))));
-await writeFile(root("app/apple-icon.png"), await png(scene(36), 5)); // 180
-await writeFile(root("public/icons/icon-192.png"), await png(scene(ART), 6));
-await writeFile(root("public/icons/icon-512.png"), await png(scene(ART), 16));
-// Android trims this one to a circle or a squircle, so the mug keeps to the middle.
-const trimmed = await png(scene(40), 13);
-await writeFile(root("public/icons/maskable-512.png"), await sharp(trimmed).extract({ left: 4, top: 4, width: 512, height: 512 }).png().toBuffer());
+await writeFile(root("app/favicon.ico"), ico([
+  { size: 16, data: await png(icon(TINY_MUG), 1) },
+  { size: 32, data: await png(icon(TINY_MUG), 2) },
+  { size: 48, data: await png(icon(MUG), 2) },
+]));
+await writeFile(root("public/icons/icon-192.png"), await png(icon(MUG), 8));
+await writeFile(root("public/icons/icon-512.png"), await framed(icon(MUG), 21, 512));
+await writeFile(root("app/apple-icon.png"), await framed(icon(MUG, "c"), 7, 180, "c"));
+// Android trims this one to a circle or a squircle, which leaves the cream. The mug keeps to the middle.
+await writeFile(root("public/icons/maskable-512.png"), await framed(icon(MUG, "e"), 18, 512, "e"));
 console.log("Icons drawn.");

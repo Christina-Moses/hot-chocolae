@@ -65,7 +65,7 @@ Cozy winter night village with warm lights. Think "Stardew Valley meets a snowy 
 - Soft sound effects made with the Web Audio API (no audio files): a step crunch, a dialogue blip per character, a chime for a new hint, a kettle whistle when the Spill meter rises. Muted by default, and controlled from the settings.
 - Rounded, chunky UI panels in `dusk` and `cream` with `cocoa` borders. Small bounce animations on buttons.
 
-**Settings:** a small knitted mitten peeks in from the edge of the title screen and the village, and opens one panel with tabs. Nothing else on those screens is a toggle.
+**Settings:** a gingerbread cookie shaped like a cog sits in the top-right corner of the title screen and the village, wobbles when touched, and opens one panel with tabs. Nothing else on those screens is a toggle.
 
 - **Sound:** mute all (on by default) and music volume.
 - **Play:** play offline, the AI's status (online, offline or resting), and text speed (slow, normal, instant). Speech is written out letter by letter, and Continue finishes a line before moving on.
@@ -82,7 +82,7 @@ Settings live in `lib/settings.ts` and their own localStorage key, `hot-chocolae
 - A run is described and checked by `lib/run.ts`. Give every new field a default there, so older saves and codes still load.
 - A save code (`COCOA1-…`) carries one run plus best hearts, eggs and secrets. It is compressed and has a checksum. Lines already heard are stored as short fingerprints, and nothing the player typed is included. Bringing one in never lowers a best score.
 
-**Installable:** "Add to Home Screen" gives the game a pixel-art icon (a steaming mug with a tiny marshmallow) and opens it full screen. The manifest is `app/manifest.ts`. Every icon size is drawn by `npm run make:icons`. There is no service worker, so opening it still needs a connection.
+**Installable:** "Add to Home Screen" gives the game a chunky pixel-art icon (a red mug with a marshmallow and a curl of steam, on a cream circle) and opens it full screen. The manifest is `app/manifest.ts`. Every icon size is drawn by `npm run make:icons`. There is no service worker, so opening it still needs a connection.
 
 ---
 

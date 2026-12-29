@@ -26,7 +26,7 @@ export default function Logo() {
 
   return (
     <h1 aria-label="Hot Chocolae: Hold the T(ea)" className="text-center font-pixel text-cream">
-      <span aria-hidden className="logo-shadow block text-5xl font-semibold sm:text-7xl">
+      <span aria-hidden className="logo-shadow block text-[min(3rem,12vw)] font-semibold whitespace-nowrap sm:text-7xl">
         Hot Chocola
         <span data-testid="held-t" className="relative inline-block touch-manipulation" onPointerDown={tapT}>
           <span className="opacity-55">t</span>

@@ -45,8 +45,8 @@ export default function HowToPlay({ onClose }: { onClose: () => void }) {
         </p>
       </div>
       <p className="mt-3 flex items-center gap-3 text-sm">
-        <PixelIcon name="mitten" scale={2} />
-        Sound, offline play and comfort options are in the settings. Look for the mitten in the corner.
+        <PixelIcon name="gingerbread" scale={2} />
+        Sound, offline play and comfort options are in the settings. Look for the gingerbread cookie in the corner.
       </p>
       <Button className="mt-4 w-full" onClick={onClose}>Got it</Button>
     </Dialog>
