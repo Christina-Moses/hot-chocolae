@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { IconName } from "@/game/art/icons";
 import { aiIsResting } from "@/lib/aiClient";
+import { COPYRIGHT } from "@/lib/copyright";
 import { previewMusicBox } from "@/lib/musicBox";
 import { TEXT_SPEEDS, useSettings, type Settings as SettingValues, type TextSpeed } from "@/lib/settings";
 import { useGameStore } from "@/lib/store";
@@ -172,8 +173,8 @@ function ComfortTab() {
 const CREDITS = [
   ["Pixel art", "Drawn by hand, in code"],
   ["Music", "“Silent Night”, Franz Gruber, 1818"],
-  ["The Christmas story", "Luke 2, King James Version"],
-  ["Lettering", "Pixelify Sans and Nunito"],
+  ["The Christmas story", "Luke 2, King James Version (public domain)"],
+  ["Lettering", "Pixelify Sans and Nunito (open font licences)"],
   ["Made with", "Next.js, React and Phaser"],
 ];
 
@@ -192,6 +193,7 @@ function AboutTab() {
         ))}
       </dl>
       <Button tone="plain" className="w-full" onClick={() => setHelpOpen(true)}>How to play</Button>
+      <p className="mt-3 text-center text-xs text-cocoa">{COPYRIGHT}</p>
       {helpOpen && <div className="fixed inset-0 z-10"><HowToPlay onClose={() => setHelpOpen(false)} /></div>}
     </div>
   );

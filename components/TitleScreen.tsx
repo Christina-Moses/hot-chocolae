@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { COPYRIGHT } from "@/lib/copyright";
 import { EGG_TOTAL, eggsFound } from "@/lib/eggs";
 import { isUnlocked, LEVELS, gold, VILLAGE } from "@/lib/levels";
 import { useGameStore } from "@/lib/store";
@@ -112,6 +113,7 @@ export default function TitleScreen() {
             Eggs: <span className="font-digits font-bold">{eggsFound(save).length}/{EGG_TOTAL}</span>
           </Button>
         </div>
+        <p className="text-center text-xs text-snow-shadow/80">{COPYRIGHT}</p>
       </div>
 
       <div className="fixed right-4 bottom-0"><SettingsButton /></div>

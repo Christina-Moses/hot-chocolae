@@ -134,3 +134,11 @@ For a production build:
 npm run build
 npm start
 ```
+
+## Copyright
+
+The scripture text is from the King James Version, which is in the public domain. The fonts, Pixelify Sans and Nunito, are used under their open licences (SIL Open Font License 1.1).
+
+The code may be viewed, but not copied, modified or redistributed without permission. See [LICENSE](LICENSE).
+
+© 2026 Christina Moses. All rights reserved.
