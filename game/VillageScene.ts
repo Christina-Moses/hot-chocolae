@@ -3,6 +3,7 @@ import { SECRETTE } from "@/lib/content/secrette";
 import { TIME_SLOTS, type TimeSlot } from "@/lib/content/types";
 import { getLevel, isChristmasEve, isIn, targetPlace } from "@/lib/levels";
 import { hiddenAt } from "@/lib/memories";
+import { cracksToday, holeToday, isInHole } from "@/lib/ice";
 import { areSinging } from "@/lib/carols";
 import { eventOn } from "@/lib/events";
 import { arrowTo } from "@/lib/guidance";
@@ -18,12 +19,13 @@ import { lightKey, paintLightMap } from "./lighting";
 import {
   BIG_TREE, CHIMNEYS, COTTAGE, PLAYER_START, PROPS, WORLD_H, WORLD_W,
   LETTER_SPOT, PERCHES, SCRAP_SPOTS, SINGERS, SINGERS_SPOT, POND, TARGET_STANDS, areaAt, canStand, doorstepOf, isBehindCottage, isPathTile, nearestSpot, placesOn, pondDistance, step, TILE, villagersAt,
-  type Prop, type Spot, type Villager,
+  type Point, type Prop, type Spot, type Villager,
 } from "./map";
 import { STEP_LENGTH, WalkScene } from "./WalkScene";
 
 const FOOTPRINT_LIFE = 5000;
 const LAPS = 3;
+const OFF_THE_POND = 1.3;
 const LIGHT_FADE = 900;
 /** How many times further apart the flakes fall when motion is reduced. */
 const CALM_SNOW = 5;
@@ -50,6 +52,10 @@ interface Stroller {
 const WAY_REACH = 20;
 const WAY_SHOWN = 48;
 
+const DUNK_MS = 1100;
+/** Any lower, and the trees in front would hide whoever climbs out. */
+const LOWEST_BANK = 281;
+
 export class VillageScene extends WalkScene {
   private leftFoot = false;
   /** How far round the pond the player has skated, in radians. Turning back undoes it. */
@@ -71,6 +77,10 @@ export class VillageScene extends WalkScene {
   private way!: Phaser.GameObjects.Image;
   /** Coming down twice as thick. */
   private heavySnow = false;
+  private cracks: Phaser.GameObjects.Image[] = [];
+  /** Under the ice until this time. */
+  private dunkedUntil: number | null = null;
+  private wobbleUntil = 0;
   private shownLight: TimeSlot = "evening";
   private lightLayers!: Record<TimeSlot, Phaser.GameObjects.Image>;
   private fading: { prop: Prop; image: Phaser.GameObjects.Image; extras: Phaser.GameObjects.Image[] }[] = [];
@@ -129,12 +139,15 @@ export class VillageScene extends WalkScene {
     const elapsed = Math.min(delta, 50);
     const from = this.pos;
     const people = [...this.crowd, ...this.singers, ...(this.target ? [this.target.spot] : [])];
-    this.walk(playing && !panel ? elapsed : 0, people, canStand, () => this.leaveFootprint());
+    const hole = holeToday(this.shownRun);
+    const fits = (x: number, y: number) => canStand(x, y) && !isInHole(hole, x, y);
+    this.walk(playing && !panel && this.dunkedUntil === null ? elapsed : 0, people, fits, () => this.leaveFootprint());
+    this.feelTheCold(time, people);
     if (this.pos !== from) this.countLaps(from);
     if (screen === "title" || (playing && !panel)) this.stroll(time, elapsed);
     this.fadeWhatHidesThePlayer();
     this.sing(time);
-    if (!this.leaving) this.updatePrompt(time, playing);
+    if (!this.leaving) this.updatePrompt(time, playing && this.dunkedUntil === null);
     this.pointTheWay(time, playing && !panel);
     const { area, setArea } = useGameStore.getState();
     const here = areaAt(this.pos.x, this.pos.y);
@@ -251,12 +264,14 @@ export class VillageScene extends WalkScene {
     }
     if (run === this.shownRun) return;
     this.layFinds(run);
+    this.crackIce(run);
     this.dressCottage(run?.levelId === SECRETTE.id);
     const previous = this.shownRun;
     this.shownRun = run;
     if (run && run.seed !== previous?.seed) {
       this.pos = { ...PLAYER_START };
       this.facing = "down";
+      this.dunkedUntil = null;
     }
     if (
       run && run.seed === previous?.seed && run.day === previous.day && run.slot === previous.slot
@@ -449,13 +464,77 @@ export class VillageScene extends WalkScene {
     shadow.setPosition(x, y);
   }
 
-  /** Adds up the way round the pond, for as long as the player stays on the ice. */
+  protected isOnIce(): boolean {
+    return pondDistance(this.pos.x, this.pos.y) < 1;
+  }
+
+  /** Coming down on the ice. The third time in a day, it has had enough. */
+  protected land(): void {
+    const { shownRun: run, pos } = this;
+    if (!run || !this.isOnIce() || holeToday(run)) return;
+    // Cracks stay on the ice, however close to the edge the jump was.
+    let { x, y } = pos;
+    while (pondDistance(x, y) > 0.62) {
+      x += (POND.x - x) * 0.1;
+      y += (POND.y - y) * 0.1;
+    }
+    const now = this.time.now;
+    const stage = useGameStore.getState().jumpOnIce({ x: Math.round(x), y: Math.round(y) });
+    if (stage === 2) this.wobbleUntil = now + 500;
+    if (stage < 3) return;
+    this.dunkedUntil = now + DUNK_MS;
+    this.speed = { x: 0, y: 0 };
+    const splash = this.add.image(Math.round(x), Math.round(y) + 2, "splash-0").setOrigin(0.5, 1).setScale(2).setDepth(pos.y + 1);
+    [1, 2].forEach((frame) => this.time.delayedCall(frame * 170, () => splash.setTexture(`splash-${frame}`)));
+    this.time.delayedCall(600, () => splash.destroy());
+  }
+
+  /** Draws today's cracks where they were made. */
+  private crackIce(run: Run | null): void {
+    this.cracks.forEach((crack) => crack.destroy());
+    const marks = cracksToday(run);
+    this.cracks = marks.map(({ x, y }, i) =>
+      this.add.image(x, y, ["crackSmall", "crackBig", "iceHole"][i]).setDepth(DEPTH.footprint + i));
+  }
+
+  /** Under the water, back out on the bank, and blue until there has been cocoa. */
+  private feelTheCold(time: number, people: Point[]): void {
+    if (this.dunkedUntil !== null && time >= this.dunkedUntil) {
+      this.dunkedUntil = null;
+      this.pos = this.nearestBank(people);
+      this.facing = "down";
+      this.showPlayer();
+      useGameStore.getState().climbOut();
+    }
+    this.setPlayerVisible(this.dunkedUntil === null);
+    const isCold = this.shownRun?.cold ?? false;
+    const shakes = !this.calm && (time < this.wobbleUntil || (isCold && time % 1400 < 420));
+    if (shakes) this.player.x += Math.floor(time / 60) % 2 ? 1 : 0;
+  }
+
+  /** The closest dry snow to where the player went in. */
+  private nearestBank(people: Point[]): Point {
+    const { x, y } = this.pos;
+    let best: Point = { x: 104, y: 230 };
+    let nearest = Infinity;
+    for (let turn = 0; turn < 48; turn++) {
+      const angle = (turn / 48) * Math.PI * 2;
+      const at = { x: Math.round(POND.x + Math.cos(angle) * (POND.rx + 9)), y: Math.round(POND.y + Math.sin(angle) * (POND.ry + 9)) };
+      const away = Math.hypot(at.x - x, at.y - y);
+      const isFree = at.y <= LOWEST_BANK && canStand(at.x, at.y) && !people.some((person) => Math.hypot(person.x - at.x, person.y - at.y) < 14);
+      if (isFree && away < nearest) [best, nearest] = [at, away];
+    }
+    return best;
+  }
+
+  /** Adds up the way round the pond, for as long as the player stays on the ice, or close to it. */
   private countLaps(from: { x: number; y: number }): void {
     const { x, y } = this.pos;
     const away = pondDistance(x, y);
-    if (away >= 1) this.skated = 0;
+    // Sliding onto the bank for a moment is forgiven. Walking off is not.
+    if (away >= OFF_THE_POND) this.skated = 0;
     // Spinning on the spot in the middle is not a lap.
-    if (away >= 1 || away < 0.3) return;
+    if (away >= OFF_THE_POND || away < 0.3) return;
     const turn = Math.atan2(y - POND.y, x - POND.x) - Math.atan2(from.y - POND.y, from.x - POND.x);
     this.skated += Phaser.Math.Angle.Wrap(turn);
     if (Math.abs(this.skated) < LAPS * Math.PI * 2) return;

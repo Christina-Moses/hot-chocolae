@@ -70,7 +70,37 @@ function carol(ctx: AudioContext, volume: number): void {
   });
 }
 
-const SOUNDS = { creak, bell, carol, chime, ding, rustle, thump };
+/** Ice, complaining: a low groan that slides upwards. */
+function iceCreak(ctx: AudioContext, volume: number): void {
+  const now = ctx.currentTime;
+  const tone = ctx.createOscillator();
+  const envelope = ctx.createGain();
+  tone.type = "triangle";
+  tone.frequency.setValueAtTime(190, now);
+  tone.frequency.exponentialRampToValueAtTime(340, now + 0.3);
+  tone.frequency.exponentialRampToValueAtTime(250, now + 0.42);
+  envelope.gain.setValueAtTime(0, now);
+  envelope.gain.linearRampToValueAtTime(0.14 * volume, now + 0.05);
+  envelope.gain.linearRampToValueAtTime(0, now + 0.45);
+  tone.connect(envelope).connect(ctx.destination);
+  tone.start(now);
+  tone.stop(now + 0.46);
+}
+
+/** Three sharp snaps, running away across the pond. */
+function iceCrack(ctx: AudioContext, volume: number): void {
+  [0, 0.07, 0.19].forEach((after, i) =>
+    hush(ctx, ctx.destination, { pitch: 2400 - i * 500, volume: (0.34 - i * 0.07) * volume, at: ctx.currentTime + after, length: 0.06 }));
+  iceCreak(ctx, volume);
+}
+
+function splash(ctx: AudioContext, volume: number): void {
+  hush(ctx, ctx.destination, { pitch: 1900, volume: 0.36 * volume, at: ctx.currentTime, length: 0.12 });
+  hush(ctx, ctx.destination, { pitch: 700, volume: 0.42 * volume, at: ctx.currentTime + 0.05, length: 0.6 });
+  [620, 830, 540].forEach((pitch, i) => pluck(ctx, ctx.destination, pitch, 0.05 * volume, ctx.currentTime + 0.5 + i * 0.13));
+}
+
+const SOUNDS = { iceCreak, iceCrack, splash, creak, bell, carol, chime, ding, rustle, thump };
 export type SoundName = keyof typeof SOUNDS;
 
 export function playSound(...names: SoundName[]): void {

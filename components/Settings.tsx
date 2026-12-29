@@ -161,6 +161,7 @@ function PlayTab() {
 const KEYS: { does: string; keys: string[]; touch: string }[] = [
   { does: "Walk", keys: ["W", "A", "S", "D", "or arrows"], touch: "The pad" },
   { does: "Interact", keys: ["E", "Space"], touch: "The round E button" },
+  { does: "Jump", keys: ["Shift", "or C"], touch: "The small arrow button" },
   { does: "Next line", keys: ["E", "Enter"], touch: "Tap Continue" },
   { does: "Pick a reply", keys: ["1", "2", "3"], touch: "Tap it" },
   { does: "Jot down or notice", keys: ["P"], touch: "Tap the pencil or pin" },

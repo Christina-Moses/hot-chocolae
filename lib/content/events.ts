@@ -33,6 +33,7 @@ export const QUIET_TIPS = [
 ];
 
 export const TIPS = {
+  cold: "You’re blue! Nobody will chat until you’ve had a cocoa. The café will see to that as soon as you walk in.",
   spill: "The Spill mug is getting full. Stick to small talk for a bit, and leave the gossip to your friends.",
   arrow: "Haven’t seen {name} today? There’s a little arrow beside you. It knows the way.",
   ask: "Haven’t seen {name} today? Somebody in the village has. Go and ask.",

@@ -6,6 +6,7 @@ import { FURNITURE, glow } from "./furniture";
 import type { Grid } from "./grid";
 import { paint, RGB } from "./paint";
 import { roomShell } from "./shell";
+import { crackBig, crackSmall, iceHole, SPLASH } from "./ice";
 import { THING_ART } from "./things";
 import * as scenery from "./scenery";
 
@@ -98,6 +99,10 @@ export function createTextures(textures: Phaser.Textures.TextureManager): void {
   add("arrow", scenery.arrow);
   add("wayStraight", scenery.wayStraight);
   add("wayDiagonal", scenery.wayDiagonal);
+  add("crackSmall", crackSmall());
+  add("crackBig", crackBig());
+  add("iceHole", iceHole());
+  SPLASH.forEach((frame, i) => add(`splash-${i}`, frame));
   add("footprint", scenery.footprint);
   add("flakeSmall", scenery.flakeSmall);
   add("flakeBig", scenery.flakeBig);

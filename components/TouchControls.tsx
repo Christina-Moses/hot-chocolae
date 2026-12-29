@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState, type PointerEvent } from "react";
-import { pushPad } from "@/lib/pad";
+import { pushJump, pushPad } from "@/lib/pad";
 import { useGameStore } from "@/lib/store";
+import { PixelIcon } from "./PixelArt";
 
 /** Pushes shorter than this fraction of the pad's radius are ignored. */
 const DEAD_ZONE = 0.2;
@@ -78,15 +79,20 @@ export default function TouchControls() {
       onContextMenu={(event) => event.preventDefault()}
     >
       <div aria-hidden><DPad /></div>
+      <div className="mr-2 mb-10 flex items-end gap-3">
+      <button type="button" aria-label="Jump" onPointerDown={pushJump} className="touch-key pointer-events-auto size-11! animate-none! bg-cream!">
+        <PixelIcon name="arrowUp" scale={2} />
+      </button>
       <button
         type="button"
         disabled={!nearby}
         aria-label={nearby ? `${nearby.action}: ${nearby.name}` : "Nothing nearby"}
         onClick={interact}
-        className="touch-key pointer-events-auto mr-2 mb-10"
+        className="touch-key pointer-events-auto"
       >
         E
       </button>
+      </div>
     </div>
   );
 }

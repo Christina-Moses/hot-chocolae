@@ -1,6 +1,6 @@
 import { create } from "zustand";
 import type { IconName } from "@/game/art/icons";
-import { areaAt, doorstepOf, placesOn, PLAYER_START, roomBehind, VILLAGERS, type PlaceId } from "@/game/map";
+import { areaAt, doorstepOf, placesOn, PLAYER_START, roomBehind, VILLAGERS, type PlaceId, type Point } from "@/game/map";
 import { ROOMS, roomSpot, type RoomId } from "@/game/rooms";
 import { aiIsResting, askChat, askJudge } from "./aiClient";
 import { HISTORY_MAX } from "./aiContract";
@@ -19,6 +19,7 @@ import { makeProfile, newSeed } from "./profile";
 import { newRun, type Jotting, type Mark, type Note, type Notice, type Run, type Sort } from "./run";
 import { clearGames, loadGames, NO_GAMES, readCode, writeCode, writeGame, type Games } from "./saves";
 import { RECIPE_ASIDE, VILLAGER_TALK, type VillagerId } from "./content/villagers";
+import { cracksToday, landOnIce, SHIVERS } from "./ice";
 import { hearCarols } from "./carols";
 import { SINGERS_ID } from "./singers";
 import { eventOn } from "./events";
@@ -187,6 +188,9 @@ interface GameState {
   toggleDevUnlock: () => void;
   /** The player has skated enough laps of the pond. */
   finishLaps: () => void;
+  /** Comes down on the pond, and says how bad it is: 1, 2, or 3 for in. */
+  jumpOnIce: (at: Point) => number;
+  climbOut: () => void;
   clearToast: () => void;
 }
 
@@ -194,7 +198,9 @@ function nextSlot(run: Run): Run {
   const later = TIME_SLOTS[TIME_SLOTS.indexOf(run.slot) + 1];
   if (later) return { ...run, slot: later, skating: false };
   const day = run.day + 1;
-  return { ...run, day, slot: "morning", skating: false, christmas: day > getLevel(run.levelId).days };
+  const christmas = day > getLevel(run.levelId).days;
+  // Nobody spends Christmas shivering.
+  return { ...run, day, slot: "morning", skating: false, christmas, cold: run.cold && !christmas };
 }
 
 const sameNote = (a: Jotting, b: Jotting) => a.text === b.text && a.source === b.source;
@@ -207,6 +213,13 @@ export const lineToJot = (text: string, source: string, clue: Clue | null): Jott
 /** Said when the marshmallow on the mug has just caught something. */
 const caught = (before: Run, after: Run): { toast?: ToastMessage } =>
   after.lidSpent === before.lidSpent ? {} : { toast: { title: "Plop!", text: "The marshmallow caught that one. There’s only the one marshmallow.", icon: "mug" } };
+
+/** How the pond is today, after one, two and three jumps. */
+const ICE_LINES = [
+  "There’s a thin crack in it now. It creaks, a little less politely.",
+  "Cracks run all the way across. It’s holding, but it’s thinking about it.",
+  "There’s a hole in it the shape of somebody in a hurry. It’ll have frozen over by morning.",
+];
 
 let arrivals = 0;
 /** Walks into a room, or back out of one. */
@@ -501,10 +514,21 @@ export const useGameStore = create<GameState>()((set, get) => ({
         return;
       }
       playSound("creak", ...(ROOMS[behind].bell ? (["bell"] as const) : []));
-      set({ ...arriveIn(behind), run: walkIn(run, behind), nearby: null, message: null, jotting: null, noticing: null });
+      const warmsUp = run.cold && behind === "cafe";
+      set({
+        ...arriveIn(behind), run: { ...walkIn(run, behind), cold: run.cold && !warmsUp }, nearby: null, message: null, jotting: null, noticing: null,
+        ...(warmsUp ? { toast: { title: "Warm again", text: "Somebody takes one look at you, and puts a very large cocoa in your hands.", icon: "mug" as const } } : {}),
+      });
       return;
     }
 
+    if (run.cold && !run.christmas) {
+      const shiver = SHIVERS[nearby.id === TARGET_ID ? run.levelId : nearby.id];
+      if (shiver) {
+        set({ message: shiver });
+        return;
+      }
+    }
     if (nearby.id === TARGET_ID) {
       const place = targetPlace(getLevel(run.levelId), run.day, run.slot);
       if (place) set({ panel: "chat", message: null, chat: newChat(run, place) });
@@ -531,7 +555,8 @@ export const useGameStore = create<GameState>()((set, get) => ({
       set({ message, jotting, timesInARow, ...(egg ? withEgg(discovery.run, save, egg) : { run: discovery.run }) });
       return;
     }
-    set({ message: places.find((place) => place.id === nearby.id)?.line ?? null });
+    const cracks = nearby.id === "pond" ? cracksToday(run).length : 0;
+    set({ message: cracks ? ICE_LINES[cracks - 1] : places.find((place) => place.id === nearby.id)?.line ?? null });
   },
 
   leaveRoom: () => {
@@ -826,7 +851,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
     const { run, save, screen, panel } = get();
     if (!run || run.christmas || run.skating || screen !== "village" || panel) return;
     const level = getLevel(run.levelId);
-    const joins = targetPlace(level, run.day, run.slot) === "pond";
+    const joins = targetPlace(level, run.day, run.slot) === "pond" && !run.cold;
     const skating = { ...run, skating: true };
     set({
       toast: { title: "Three laps!", text: joins ? `${level.name} skates over to join you.` : "Better with company, though.", icon: "snowflake" },
@@ -834,6 +859,19 @@ export const useGameStore = create<GameState>()((set, get) => ({
       ...(joins ? { panel: "chat", message: null, chat: newChat(skating, "pond") } : {}),
     });
   },
+
+  jumpOnIce: (at) => {
+    const { run } = get();
+    if (!run) return 0;
+    const next = landOnIce(run, at);
+    const stage = cracksToday(next).length;
+    playSound((["iceCreak", "iceCrack", "splash"] as const)[stage - 1]);
+    set({ run: next });
+    return stage;
+  },
+
+  climbOut: () =>
+    set({ toast: { title: "Brrr!", text: "Out you come, blue all over. Only cocoa will fix this. The café, quickly!", icon: "snowflake" } }),
 
   clearToast: () => set({ toast: null }),
 }));

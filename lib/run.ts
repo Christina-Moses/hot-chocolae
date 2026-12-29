@@ -98,6 +98,10 @@ export const runSchema = z
     foundOn: z.number().int().min(0).default(0),
     /** The singers have given their hint away. */
     heardCarols: z.boolean().default(false),
+    /** Where the pond has been jumped on, and on which day. It mends overnight. */
+    ice: z.object({ day: z.number().int().min(1).max(31), marks: z.array(z.object({ x: z.number(), y: z.number() })).max(3) }).nullable().default(null),
+    /** Fell in, and has not had any cocoa yet. */
+    cold: z.boolean().default(false),
     /** Bought on Christmas morning, and not given yet. */
     gift: z.object({ id: z.string().max(40), note: z.string().max(NOTE_MAX) }).nullable().default(null),
     /** Bram has mentioned his grandmother's cocoa. He only does it once. */
@@ -145,6 +149,8 @@ export const newRun = (levelId: string, seed: number): Run => ({
   talks: {},
   foundOn: 0,
   heardCarols: false,
+  ice: null,
+  cold: false,
   gift: null,
   heardOfRecipe: false,
   lidSpent: false,

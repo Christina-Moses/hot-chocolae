@@ -104,6 +104,11 @@ const LOOKS: Record<string, Look> = {
     down: { 10: "        rr      ", 11: "        rr      ", 12: "        RR      " },
     left: { 9: "           rrr  ", 10: "            RrR " },
   },
+  // Straight out of the pond.
+  playerCold: {
+    slots: { H: "d", h: "n", K: "i", S: "I", T: "D", t: "d", L: "d", B: "n" },
+    all: { ...beanie("g", "I"), 0: ".......II......." },
+  },
   mistelle: {
     slots: { H: "C", h: "n", K: "3", S: "e", T: "r", t: "R", L: "d", B: "c" },
     all: { 1: "     oooooyy    ", 2: "         yyo    " },

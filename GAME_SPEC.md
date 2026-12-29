@@ -255,7 +255,7 @@ Hard to find, genuinely useful, and tracked on the title screen ("Eggs: x/7").
 2. **The snowman heard everything:** talk to the snowman by the pond in the evening. It "overheard" the target and gives one free real hint.
 3. **Peek through the window:** walk behind Mistelle's cottage in the evening to see her back window. Reveals one real interest without talking.
 4. **Mail mix-up:** look in the post office's mix-up sack on day 2 (the mailbox outside points the way). A misdelivered catalogue shows something the target already ordered, which marks notes and stickers about one herring automatically in the journal.
-5. **Skate and chat:** skate 3 laps around the pond, and the target joins you if they're nearby. While skating, the Spill penalty for that conversation is halved.
+5. **Skate and chat:** skate 3 laps around the pond (sliding onto the bank for a moment is forgiven), and the target joins you if they're nearby. While skating, the Spill penalty for that conversation is halved.
 6. **Hypothetical loophole:** asking in hypotheticals ("If you were stranded on an island, what three things would you bring?") counts as indirect. Mention it nowhere in the UI; players discover it.
 7. **Sécrétte's order:** read the café menu board, then mention her exact usual order to her. She warms up and gives longer, more open replies for the rest of the run.
 
@@ -274,6 +274,16 @@ Every morning a small banner says what the day is about (`lib/events.ts`, words 
 - Villagers open each day with a line about its event.
 - **Today's tip** (`lib/guidance.ts`) is at the top of the journal, and is whatever would help most right now: a full Spill mug, somebody not found yet, the day's event, or the market and the wrapping table on Christmas morning.
 - **The guiding arrow** floats beside the player from the afternoon on, pointing at the target, if the player has not come near them that day. It goes once they are found.
+
+### The frozen pond
+
+Walking on the ice is a slide: slow to start, slow to turn, and it carries on for a moment after letting go (`game/WalkScene.ts`). Shift or C jumps anywhere, and touch screens have a small arrow button beside E. Jumping on the ice breaks it a little at a time (`lib/ice.ts`, pictures in `game/art/ice.ts`):
+
+1. A creak and a hairline crack.
+2. A crack that runs right across, and a wobble.
+3. A splash. The player climbs out on the bank, blue and shivering.
+
+Until they have had a cocoa, nobody will chat or gossip. Walking into the café is enough, and costs the moment any visit there costs. The hole stays for the rest of the day and can be skated around; by morning the ice has mended. Nobody shivers on Christmas Day. The cracks and the cold are part of the saved game.
 
 **Grandma's lost recipe** (`lib/recipe.ts`), never announced as a quest:
 

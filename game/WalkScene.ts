@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import { pad } from "@/lib/pad";
+import { pad, pushJump } from "@/lib/pad";
 import type { Run } from "@/lib/run";
 import { useSettings } from "@/lib/settings";
 import { useGameStore } from "@/lib/store";
@@ -7,13 +7,21 @@ import type { Direction } from "./art/characters";
 import { step, type Point, type Spot } from "./map";
 
 const WALK_SPEED = 62; // art pixels per second
+/** On ice: a little quicker, slow to turn, and slower still to stop. In milliseconds to get most of the way there. */
+const GLIDE_SPEED = 74;
+const GLIDE_TURN = 340;
+const GLIDE_STOP = 480;
+const JUMP_MS = 380;
+const JUMP_HEIGHT = 10;
+/** How far off an axis a push must lean to count as going that way too (the sine of 22.5°). */
+const LEAN = 0.383;
 export const STEP_LENGTH = 9; // art pixels between footprints
 /** How long the day card takes to turn solid. The scene changes behind it. */
 const CARD_FADE = 250;
 const DOOR_FADE = 220;
 const NIGHT = [27, 35, 64] as const;
 
-type KeyName = "UP" | "DOWN" | "LEFT" | "RIGHT" | "W" | "A" | "S" | "D" | "E" | "SPACE";
+type KeyName = "UP" | "DOWN" | "LEFT" | "RIGHT" | "W" | "A" | "S" | "D" | "E" | "SPACE" | "SHIFT" | "C";
 
 /** Anywhere the player can walk about and use what is near: the village, and every room. */
 export abstract class WalkScene extends Phaser.Scene {
@@ -21,6 +29,10 @@ export abstract class WalkScene extends Phaser.Scene {
   protected pos: Point = { x: 0, y: 0 };
   protected facing: Direction = "down";
   private walked = 0;
+  /** Art pixels per second. Off the ice, it is only ever what is being pushed. */
+  protected speed: Point = { x: 0, y: 0 };
+  /** How far into a jump, in milliseconds. Null with both feet down. */
+  private jumping: number | null = null;
   protected player!: Phaser.GameObjects.Image;
   private playerShadow!: Phaser.GameObjects.Image;
   private arrow!: Phaser.GameObjects.Image;
@@ -41,12 +53,15 @@ export abstract class WalkScene extends Phaser.Scene {
     this.arrow = this.add.image(0, 0, "arrow").setOrigin(0.5, 1).setDepth(depth.prompt).setVisible(false);
     this.spot = null;
     this.walked = 0;
+    this.speed = { x: 0, y: 0 };
+    this.jumping = null;
+    pad.jump = false;
     this.leaving = false;
 
     const keyboard = this.input.keyboard;
     if (!keyboard) throw new Error("Keyboard input is unavailable");
     // Not captured, so typing in the React overlay still works.
-    this.keys = keyboard.addKeys("UP,DOWN,LEFT,RIGHT,W,A,S,D,E,SPACE", false) as typeof this.keys;
+    this.keys = keyboard.addKeys("UP,DOWN,LEFT,RIGHT,W,A,S,D,E,SPACE,SHIFT,C", false) as typeof this.keys;
     // Events rather than per-frame checks, so a tap shorter than a frame still counts.
     const interact = (_key: unknown, event: KeyboardEvent) => {
       // Still held from the other side of a door.
@@ -54,6 +69,11 @@ export abstract class WalkScene extends Phaser.Scene {
     };
     this.keys.E.on("down", interact);
     this.keys.SPACE.on("down", interact);
+    const jump = (_key: unknown, event: KeyboardEvent) => {
+      if (!event.repeat && !event.ctrlKey && !event.metaKey) pushJump();
+    };
+    this.keys.SHIFT.on("down", jump);
+    this.keys.C.on("down", jump);
   }
 
   /** Picks up changes to how the player likes things. True when there were any. */
@@ -105,34 +125,80 @@ export abstract class WalkScene extends Phaser.Scene {
     const right = Number(RIGHT.isDown || D.isDown) - Number(LEFT.isDown || A.isDown) || pad.right;
     const down = Number(DOWN.isDown || S.isDown) - Number(UP.isDown || W.isDown) || pad.down;
 
-    if (delta > 0 && (right || down)) {
+    const push = Math.hypot(right, down);
+    const isOnIce = this.isOnIce();
+
+    if (delta > 0 && push) {
       // Keep facing the same way when a diagonal still includes it.
       const facings: Direction[] = [];
-      if (right) facings.push(right > 0 ? "right" : "left");
-      if (down) facings.push(down > 0 ? "down" : "up");
+      if (Math.abs(right) > push * LEAN) facings.push(right > 0 ? "right" : "left");
+      if (Math.abs(down) > push * LEAN) facings.push(down > 0 ? "down" : "up");
       if (!facings.includes(this.facing)) this.facing = facings[0];
+    }
+    const top = (isOnIce ? GLIDE_SPEED : WALK_SPEED) / Math.max(1, push);
+    const wish = { x: right * top, y: down * top };
+    if (delta === 0) this.speed = { x: 0, y: 0 };
+    else if (isOnIce) {
+      const ease = 1 - Math.exp((-2 * delta) / (push ? GLIDE_TURN : GLIDE_STOP));
+      this.speed = { x: this.speed.x + (wish.x - this.speed.x) * ease, y: this.speed.y + (wish.y - this.speed.y) * ease };
+      if (!push && Math.hypot(this.speed.x, this.speed.y) < 3) this.speed = { x: 0, y: 0 };
+    } else this.speed = wish;
 
-      const distance = (WALK_SPEED * delta) / 1000 / Math.hypot(right, down);
-      const next = step(this.pos.x, this.pos.y, right * distance, down * distance, people, fits);
+    if (this.speed.x || this.speed.y) {
+      const next = step(this.pos.x, this.pos.y, (this.speed.x * delta) / 1000, (this.speed.y * delta) / 1000, people, fits);
       const moved = Math.hypot(next.x - this.pos.x, next.y - this.pos.y);
+      // A bump takes the speed out of a slide.
+      if (next.x === this.pos.x) this.speed.x = 0;
+      if (next.y === this.pos.y) this.speed.y = 0;
       this.pos = next;
       const before = Math.floor(this.walked / STEP_LENGTH);
-      this.walked = moved > 0 ? this.walked + moved : 0;
-      if (moved > 0 && Math.floor(this.walked / STEP_LENGTH) > before) onStep?.();
+      // Gliding on with both feet together.
+      this.walked = moved > 0 && push ? this.walked + moved : 0;
+      if (Math.floor(this.walked / STEP_LENGTH) > before) onStep?.();
     } else {
       this.walked = 0;
     }
+    this.jump(delta);
     this.showPlayer();
   }
 
+  /** Whether the ground here is slippery. */
+  protected isOnIce(): boolean {
+    return false;
+  }
+
+  /** Both feet back on the ground. */
+  protected land(): void {}
+
+  private jump(delta: number): void {
+    const wanted = pad.jump;
+    pad.jump = false;
+    if (delta === 0) this.jumping = null;
+    else if (this.jumping === null) this.jumping = wanted ? 0 : null;
+    else {
+      this.jumping += delta;
+      if (this.jumping < JUMP_MS) return;
+      this.jumping = null;
+      this.land();
+    }
+  }
+
   protected showPlayer(): void {
-    const frame = this.walked > 0 ? 1 + (Math.floor(this.walked / STEP_LENGTH) % 2) : 0;
+    const part = (this.jumping ?? 0) / JUMP_MS;
+    const lift = Math.round(4 * JUMP_HEIGHT * part * (1 - part));
+    const frame = lift ? 1 : this.walked > 0 ? 1 + (Math.floor(this.walked / STEP_LENGTH) % 2) : 0;
     const x = Math.round(this.pos.x);
     const y = Math.round(this.pos.y);
     this.player
-      .setTexture(this.marshmallow ? "playerScarf" : "player", `${this.facing}-${frame}`)
-      .setPosition(x, y).setDepth(this.pos.y);
+      .setTexture(this.shownRun?.cold ? "playerCold" : this.marshmallow ? "playerScarf" : "player", `${this.facing}-${frame}`)
+      .setPosition(x, y - lift).setDepth(this.pos.y);
     this.playerShadow.setPosition(x, y);
+  }
+
+  /** Out of sight, shadow and all, or back again. */
+  protected setPlayerVisible(isVisible: boolean): void {
+    this.player.setVisible(isVisible);
+    this.playerShadow.setVisible(isVisible);
   }
 
   /** Points the arrow at what is near. True when that has changed. */

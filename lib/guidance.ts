@@ -24,6 +24,7 @@ const SPILL_WORRY = 60;
 export function tipFor(run: Run): string {
   const level = getLevel(run.levelId);
   const tip = () => {
+    if (run.cold && !run.christmas) return TIPS.cold;
     if (run.christmas) return run.gift ? TIPS.wrap : TIPS.buy;
     if (run.spill >= SPILL_WORRY) return TIPS.spill;
     if (arrowTo(run)) return TIPS.arrow;
