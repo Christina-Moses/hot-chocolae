@@ -580,7 +580,115 @@ function lowBench(): Grid {
   return g.outline("d");
 }
 
+/** Bram's: a brick dome with a fire that never quite goes out. */
+function bigOven(): Grid {
+  const g = new Grid(92, 70);
+  g.rect(38, 1, 16, 14, "r").rect(37, 1, 18, 3, "c");
+  // The dome, course by course.
+  for (let y = 8; y < 69; y++) {
+    const half = y > 40 ? 44 : Math.round(44 * Math.sqrt(1 - ((40 - y) / 33) ** 2));
+    for (let x = 46 - half; x < 46 + half; x++) {
+      const course = Math.floor(y / 5);
+      const seam = y % 5 === 4 || (x + (course % 2) * 5) % 10 === 0;
+      g.px(x, y, seam ? "R" : (x * 3 + course * 7) % 13 === 0 ? "O" : "r");
+    }
+  }
+  g.rect(2, 56, 88, 4, "m").rect(2, 59, 88, 1, "g");
+  // The mouth, a ring of pale stone round the fire.
+  for (let y = 22; y < 56; y++) {
+    for (let x = 18; x < 74; x++) {
+      const far = y > 42 ? Math.abs(x - 45.5) / 26 : Math.hypot((x - 45.5) / 26, (y - 42) / 20);
+      if (far > 1) continue;
+      const deep = far + (55 - y) / 60;
+      g.px(x, y, far > 0.84 ? ((x + y) % 7 === 0 ? "g" : "m") : deep > 0.98 ? "n" : deep > 0.8 ? "C" : deep > 0.62 ? "R" : "O");
+    }
+  }
+  for (let x = 28; x < 64; x++) {
+    const tall = 5 + ((x * 7) % 5) + Math.round(6 * Math.sin(((x - 28) / 36) * Math.PI));
+    g.rect(x, 55 - tall, 1, tall, "O").rect(x, 55 - Math.round(tall * 0.7), 1, Math.round(tall * 0.7), "y").rect(x, 55 - Math.round(tall * 0.3), 1, Math.round(tall * 0.3), "e");
+  }
+  g.rect(26, 54, 40, 2, "c");
+  // A loaf-shaped plate over the arch, and a peel leaning by.
+  g.rect(40, 14, 12, 5, "y").rect(41, 13, 10, 1, "y").rect(43, 15, 1, 3, "O").rect(46, 15, 1, 3, "O").rect(49, 15, 1, 3, "O");
+  g.rect(81, 22, 2, 45, "l").rect(78, 14, 8, 12, "l").rect(79, 15, 6, 10, "E");
+  return g.outline();
+}
+
+const loaf = (g: Grid, x: number, y: number, w: number, ink = "l") =>
+  g.rect(x, y + 1, w, 4, ink).rect(x + 1, y, w - 2, 1, ink).rect(x + 2, y + 1, w - 4, 1, "O").px(x + 2, y + 3, "E").px(x + w - 3, y + 3, "E");
+
+function breadShelf(): Grid {
+  const g = new Grid(50, 26);
+  g.rect(1, 9, 48, 2, "c").rect(1, 22, 48, 2, "c").rect(3, 11, 2, 3, "C").rect(45, 11, 2, 3, "C");
+  loaf(g, 4, 4, 12); loaf(g, 18, 4, 10, "c"); loaf(g, 32, 4, 13);
+  loaf(g, 5, 17, 10, "c"); loaf(g, 19, 17, 14); loaf(g, 36, 17, 9);
+  for (const [x, y] of [[9, 12], [22, 12], [37, 12]]) g.rect(x, y, 4, 3, "e").px(x + 1, y + 1, "g");
+  return g;
+}
+
+function flourSacks(): Grid {
+  const g = new Grid(40, 28);
+  for (const [x, y, w, h] of [[1, 8, 19, 19], [20, 10, 19, 17], [11, 2, 18, 16]]) {
+    g.rect(x, y + 2, w, h - 2, "e").rect(x + 2, y, w - 4, 2, "E").rect(x + w - 3, y + 3, 2, h - 4, "E").rect(x, y + h - 1, w, 1, "E");
+    g.rect(x + 4, y + 7, w - 9, 1, "O").rect(x + 5, y + 9, w - 11, 1, "O").rect(x + 3, y + 1, w - 6, 1, "l");
+  }
+  return g.outline();
+}
+
+function coolingRack(): Grid {
+  const g = new Grid(34, 44);
+  g.rect(2, 1, 2, 42, "g").rect(30, 1, 2, 42, "g");
+  for (let row = 0; row < 4; row++) {
+    const y = 8 + row * 10;
+    g.rect(3, y, 28, 2, "m");
+    for (let i = 0; i < 4; i++) g.rect(5 + i * 6, y - 4, 5, 4, row % 2 ? "l" : "O").rect(6 + i * 6, y - 5, 3, 1, row % 2 ? "l" : "O").px(7 + i * 6, y - 3, "e");
+  }
+  return g.outline();
+}
+
+function doughTable(): Grid {
+  const g = legs(top(78, 32, 13, "E", "c"), 8);
+  g.rect(8, 3, 22, 10, "e").rect(10, 2, 18, 1, "e").rect(9, 12, 20, 1, "E").rect(13, 5, 1, 6, "r").rect(24, 5, 1, 6, "r"); // dough under a cloth
+  g.rect(36, 5, 16, 6, "s").px(35, 7, "s").px(53, 8, "s").px(40, 4, "s"); // flour
+  g.rect(42, 7, 2, 2, "E").px(41, 6, "E").px(43, 5, "E").px(45, 6, "E"); // a small handprint
+  g.rect(58, 6, 14, 3, "l").rect(55, 7, 3, 1, "c").rect(72, 7, 3, 1, "c"); // a rolling pin
+  return g.outline();
+}
+
+function butterChurn(): Grid {
+  const g = new Grid(20, 34);
+  g.rect(9, 1, 2, 12, "l").rect(6, 3, 8, 2, "l").rect(4, 12, 12, 21, "l").rect(3, 18, 14, 14, "l");
+  g.rect(3, 16, 14, 2, "g").rect(3, 27, 14, 2, "g").rect(4, 12, 12, 2, "O").rect(7, 19, 1, 8, "c").rect(12, 19, 1, 8, "c");
+  return g.outline();
+}
+
+/** An easel in the bookshop, with cards pinned to it. */
+function picksBoard(): Grid {
+  const g = new Grid(26, 38);
+  g.rect(4, 26, 2, 11, "c").rect(20, 26, 2, 11, "c").rect(12, 28, 2, 7, "C");
+  g.rect(1, 1, 24, 27, "l").rect(3, 3, 20, 23, "O");
+  for (const [x, y, ink] of [[4, 5, "e"], [14, 4, "s"], [8, 15, "e"]] as [number, number, string][]) {
+    g.rect(x, y, 8, 9, ink).rect(x + 1, y + 3, 6, 1, "g").rect(x + 1, y + 5, 5, 1, "g").rect(x + 1, y + 7, 4, 1, "g").rect(x + 3, y, 2, 2, "r");
+  }
+  return g.outline();
+}
+
+function mailSack(): Grid {
+  const g = new Grid(26, 28);
+  g.rect(3, 11, 20, 15, "E").rect(2, 16, 22, 9, "E").rect(5, 9, 16, 2, "l").rect(19, 13, 3, 12, "l").rect(3, 25, 20, 1, "l");
+  g.rect(6, 3, 8, 6, "e").px(7, 4, "g").px(12, 4, "g").px(8, 5, "g").px(11, 5, "g").rect(14, 5, 7, 4, "i").rect(10, 6, 5, 3, "s").px(12, 7, "r");
+  g.rect(8, 16, 9, 6, "D").rect(9, 17, 7, 1, "e").px(12, 19, "e").px(12, 20, "e");
+  return g.outline();
+}
+
+function coatStand(): Grid {
+  const g = new Grid(20, 40);
+  g.rect(9, 2, 2, 34, "c").rect(3, 5, 14, 2, "c").rect(3, 3, 2, 3, "l").rect(15, 3, 2, 3, "l").rect(8, 1, 4, 2, "l").rect(4, 36, 12, 2, "C").rect(7, 34, 6, 2, "c");
+  return g.outline();
+}
+
 export const FURNITURE: Record<string, () => Grid> = {
+  bigOven, breadShelf, flourSacks, coolingRack, doughTable, butterChurn, picksBoard, mailSack, coatStand,
   copperUrn, ladderShelves, recordCrates, sleeves, mailTubes, globe, rugRound, rugQuilt, rugPlain,
   recordShelf, paperDoor, penDesk, fern, lowBed, plainChair, cube, lowBench,
   gardenWindow: () => gardenWindow(false),

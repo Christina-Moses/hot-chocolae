@@ -48,6 +48,8 @@ const DRAWN: Record<string, string> = {
   buttons: ".rrr....../rr.rr..DDD/rrrrrwDDDD/rr.rr.D.D./.rrr.wDDDD/...yyyw.../..yy.yy.../...yyy....",
   robin: "...lll..../..lnlll.../.Ollllll../..rrrlll../.rrrrlllyy/..rrrll.y./...rrl..yy/....g...../...ggg....",
   sock: "..eeeee.../..rrrrr.../..eeeee.../..rrrrr.../..eeeee.../..rrrrrr../..eeeeeee./...rrrrrr.",
+  herCoat: "....mm..../...dddd.../.ddDDDDdd./dDDdDDdDDd/dDDDddDDDd/dDdDDDyDdd/dDdDDDDDdd/dddDDDyDdd/.ddDDDDDd./.dDDDDyDd./.dDgDDDDd./.dDDDDDDd./.dDDDDDDd./.ddddddDd.",
+  herCrossword: "eeeeeeeeee/enneeenene/eeeeneeeee/enegegenee/eeeeeeeene/eneneeeeee/eeeeeenenD/eeneeeeeD./eeeeeeeD..",
   whistle: "........../.rrr....../r...r...../.DDDDDDD../DDDDDnDDDD/DDsDDDDDDD/DDDDD...../.DDD......",
 };
 

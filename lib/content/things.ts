@@ -46,6 +46,46 @@ export const TOPIC_THINGS: Record<string, Thing> = {
   cute: { name: "A tiny knitted bear", line: "He’s been sat facing the wall. Gently, but facing the wall." },
 };
 
+/** What her coat gives away, hanging in the library on Sécrétte's level. */
+export const COAT_LINES: Record<string, string> = {
+  pens: "There’s a dot of midnight blue on the right cuff, exactly where a hand would rest.",
+  records: "A paper sleeve sticks out of the inside pocket, perfectly square and carefully flat.",
+  crosswords: "The back page of the paper is folded in the pocket. The rest of the paper is in the bin.",
+  evergreen: "The pocket holds a small tin that smells of hay and rain, and a twist of bamboo.",
+  climbing: "Chalk on both cuffs, and a metal clip on the belt that could hold a person.",
+  plainDesign: "No pattern, no label, and no buttons on show. It’s the nicest coat you’ve ever seen.",
+  foxes: "Something small and wooden is in the pocket. It has pointed ears.",
+  sourdough: "Flour on the hem. A note in the pocket says, “Feed him at six.”",
+  birds: "Tiny field glasses in one pocket, and seeds in the other.",
+  shadowPlays: "Three ticket stubs. Same title, same seat: front row, by the lantern.",
+  planner: "A planner is in the inside pocket, which seems to have been made to fit it.",
+  clutter: "The pockets are completely empty. A small card says, “Please keep them that way.”",
+  alcohol: "A wine ticket from the lantern party, never used. On the back: “Kind, but no.”",
+  earmuffs: "Very good earmuffs hang from the same hook, in their own little bag.",
+  cute: "Somebody has pinned a smiling snowman badge to the collar. It has been turned round.",
+};
+export const PLAIN_COAT = "It has its own hanger. Everybody else’s coat gets a hook.";
+
+/** The one answer in her handwriting, in the crossword everybody in the library shares. */
+export const CROSSWORD_ANSWERS: Record<string, string> = {
+  pens: "“NIB”.",
+  records: "“REED”.",
+  crosswords: "“ACROSTIC”. She has also corrected the clue.",
+  evergreen: "“WHISK”.",
+  climbing: "“FOOTHOLD”.",
+  plainDesign: "“UNADORNED”.",
+  foxes: "“VIXEN”.",
+  sourdough: "“LEAVEN”.",
+  birds: "“GOLDCREST”.",
+  shadowPlays: "“SILHOUETTE”.",
+  planner: "“DIARY”, and in the margin, “I have one.”",
+  clutter: "“KNICK-KNACK”, and in the margin, “No.”",
+  alcohol: "“CLARET”, and in the margin, “Not for me.”",
+  earmuffs: "“EARMUFFS”, and in the margin, “I have a good pair.”",
+  cute: "“BUNNY”, and in the margin, “Why?”",
+};
+export const PLAIN_ANSWER = "“THURSDAY”.";
+
 /** Lovely, and no help at all. */
 export const DETAILS: Record<string, Thing> = {
   glove: { name: "A single red glove", line: "Its other half is presumably having an adventure." },

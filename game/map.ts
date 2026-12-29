@@ -62,6 +62,9 @@ export interface Villager extends Spot {
   sighting: string;
   awayLine: string;
   christmasLine: string;
+  /** What they say when given a cookie, and once a postcard has reached them. */
+  cookieLine: string;
+  postcardLine: string;
   /** Different greetings, so they don't say the same thing every time. */
   lines: string[];
   texture: string;
@@ -140,7 +143,7 @@ const HOME = building("home", 12, 14, 3, 3);
 export const BIG_TREE: Prop = { ...prop("bigTree", 240, 190, 64, 80, [30, 12]), fades: true };
 
 const LAMPS: [number, number][] = [
-  [152, 94],
+  [124, 142],
   [312, 94],
   [168, 142],
   [312, 142],
@@ -170,7 +173,7 @@ function pines(): Prop[] {
   }
   // A few strays inside.
   spots.push(
-    [144, 62], [158, 72], [322, 60],
+    [322, 60],
     [40, 134], [36, 226], [108, 160], [120, 172],
     [352, 164], [440, 240], [184, 276], [428, 74],
   );
@@ -180,6 +183,7 @@ function pines(): Prop[] {
 export const PROPS: Prop[] = [
   COTTAGE,
   prop("balcony", 113, 95, 32, 24, [32, 14]),
+  building("bakery", 8.5, 3, 3, 3),
   building("cafe", 12, 2, 5, 4),
   HOME,
   building("bookshop", 21, 3, 4, 3),
@@ -207,6 +211,8 @@ export const VILLAGERS: Villager[] = [
     sighting: "Looking for {name}? Saw her {place}, not five minutes ago.",
     awayLine: "{name}? Home by now. Goes in at dusk and draws the curtains.",
     christmasLine: "Merry Christmas! Market’s open. Follow your nose, then your heart.",
+    cookieLine: "From my own oven? Let’s see. Crisp edge, soft middle. Oh, love. I could retire tomorrow.",
+    postcardLine: "Your postcard came! It’s up behind the till, next to the first bun I ever sold.",
     line: "",
     lines: [
       "Mind the ice, love. And save room for a cinnamon bun.",
@@ -222,6 +228,8 @@ export const VILLAGERS: Villager[] = [
     sighting: "{name}’s {place}! I waved and she waved back with BOTH hands!",
     awayLine: "{name}’s gone home! I said goodnight and she said, “Goodnight, Philip.” That’s not even my name!",
     christmasLine: "It’s CHRISTMAS! Go go go! The market’s got everything!",
+    cookieLine: "For ME? A whole one? You’re my best grown-up. Don’t tell the others!",
+    postcardLine: "I got POST! With my NAME on it! I’ve shown it to everyone and also to the snowman!",
     line: "",
     lines: [
       "This sled is the fastest in the whole village. Probably the world.",
@@ -237,6 +245,8 @@ export const VILLAGERS: Villager[] = [
     sighting: "{name} went by just now. She’s {place}, if you’re after her.",
     awayLine: "You’ve missed {name}. Home at six, every evening. I set my clock by her.",
     christmasLine: "Merry Christmas. Last delivery of the year is yours to make. Try the market.",
+    cookieLine: "Oh! It’s still warm. I’ve carried other people’s parcels all day, and nobody ever hands me one.",
+    postcardLine: "I delivered a card to myself this morning. I knocked and everything. Thank you.",
     line: "",
     lines: [
       "Forty-one parcels today, and every one of them rattles.",
@@ -303,6 +313,12 @@ export const PLACES: Place[] = [
 /** The player's own front door. Nobody else is ever waiting there. */
 const HOME_DOOR: Spot = { id: "home", name: PLACE_NAMES.home, action: "Go in", room: "home", line: "", x: 216, y: 278, arrowX: 216, arrowY: 246 };
 
+/** Bram's, squeezed in between Balcony Row and the café. */
+const BAKERY_DOOR: Spot = { id: "bakery", name: PLACE_NAMES.bakery, action: "Go in", room: "bakery", line: "", x: 160, y: 102, arrowX: 160, arrowY: 74 };
+
+/** Doors where the person the player is shopping for is never waiting. */
+const OTHER_DOORS = [HOME_DOOR, BAKERY_DOOR];
+
 /** On Sécrétte's level, the cottage is her flat. */
 const SECRETTE_PLACES: Place[] = PLACES.map((place) =>
   place.id === "cottage"
@@ -315,11 +331,11 @@ export const placesOn = (levelId?: string): Place[] => (levelId === "secrette" ?
 
 /** The room behind a door, if that is what this is. */
 export const roomBehind = (id: string, levelId?: string): RoomId | undefined =>
-  [HOME_DOOR, ...placesOn(levelId)].find((spot) => spot.id === id)?.room;
+  [...OTHER_DOORS, ...placesOn(levelId)].find((spot) => spot.id === id)?.room;
 
 /** Where the player steps out of a room. */
 export function doorstepOf(room: RoomId): Point {
-  const { x, y } = [HOME_DOOR, ...PLACES, ...SECRETTE_PLACES].find((spot) => spot.room === room) ?? PLAYER_START;
+  const { x, y } = [...OTHER_DOORS, ...PLACES, ...SECRETTE_PLACES].find((spot) => spot.room === room) ?? PLAYER_START;
   return { x, y };
 }
 
@@ -328,6 +344,7 @@ const AREAS: [string, Rect][] = [
   [PLACE_NAMES.pond, { x: 0, y: 220, w: 182, h: 100 }],
   [PLACE_NAMES.market, { x: 290, y: 228, w: 190, h: 92 }],
   ["Your Doorstep", { x: 182, y: 236, w: 108, h: 84 }],
+  ["Baker’s Corner", { x: 130, y: 0, w: 56, h: 126 }],
   ["Behind the Café", { x: 160, y: 0, w: 160, h: 96 }],
   [PLACE_NAMES.square, { x: 160, y: 96, w: 164, h: 140 }],
   ["Balcony Row", { x: 0, y: 0, w: 160, h: 130 }],
@@ -393,7 +410,7 @@ export function nearestOf<T extends Spot>(x: number, y: number, spots: readonly 
 
 /** The person you came to see always wins over the scenery beside them. */
 export const nearestSpot = (x: number, y: number, target: Spot | null, villagers: Villager[], finds: Spot[] = [], levelId?: string): Spot | null =>
-  nearestOf(x, y, target ? [target] : []) ?? nearestOf(x, y, [...villagers, ...finds, HOME_DOOR, ...placesOn(levelId), ...(levelId === "secrette" ? SECRETTE_SECRETS : SECRET_SPOTS)]);
+  nearestOf(x, y, target ? [target] : []) ?? nearestOf(x, y, [...villagers, ...finds, ...OTHER_DOORS, ...placesOn(levelId), ...(levelId === "secrette" ? SECRETTE_SECRETS : SECRET_SPOTS)]);
 
 /** Behind Mistelle's cottage, where her back window can be seen. */
 export function isBehindCottage(x: number, y: number): boolean {
@@ -443,6 +460,8 @@ export const LIGHTS: Light[] = [
   { x: 60, y: 84, radius: 30, strength: 0.8 }, // cottage
   { x: 84, y: 84, radius: 30, strength: 0.8 },
   { x: 72, y: 46, radius: 24, strength: 0.7 }, // cottage back window
+  { x: 148, y: 84, radius: 32, strength: 0.9 }, // bakery
+  { x: 172, y: 84, radius: 32, strength: 0.9 },
   { x: 206, y: 82, radius: 40, strength: 0.9 }, // cafe
   { x: 258, y: 82, radius: 40, strength: 0.9 },
   { x: 348, y: 84, radius: 32, strength: 0.8 }, // bookshop
@@ -460,6 +479,7 @@ export const LIGHTS: Light[] = [
 
 export const CHIMNEYS: [number, number][] = [
   [87, 48],
+  [147, 48],
   [259, 32],
   [391, 48],
   [200, 224],

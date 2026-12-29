@@ -66,6 +66,9 @@ export const ICONS = {
     "..........", ".cl....cl.", ".cll..cll.", "..cllcll..", "..rrrrrr..",
     "..clllcl..", ".cll..cll.", ".cl....cl.", "..........",
   ],
+  cookie: [
+    "..cccccc..", ".cllOlllc.", "cllCllOllc", "clOlllllCc", "cllllCOllc", "cOClllllOc", "cllllOCllc", ".clOllllc.", "..cccccc..",
+  ],
   ribbon: [
     "..rr...rr..", ".rRRr.rRRr.", ".rRRrrrRRr.", "..rrrRrrr..", "...rrrrr...",
     "..rr.r.rr..", ".rr..r..rr.", ".r.......r.",

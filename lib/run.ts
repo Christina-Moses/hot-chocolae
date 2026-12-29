@@ -92,6 +92,13 @@ export const runSchema = z
       })
       .nullable()
       .default(null),
+    /** The last day the player baked, and the cookies still in their pocket. */
+    baked: z.number().int().min(0).default(0),
+    cookies: z.number().int().min(0).max(99).default(0),
+    /** Villagers who have been won over. */
+    friends: ids.default([]),
+    /** Postcards sent, and the day each was posted. They arrive the next morning. */
+    postcards: z.array(z.object({ to: z.string().max(40), day: z.number().int().min(1).max(31) })).max(31).default([]),
     /** The last day the next table in the café gave something away. */
     overheard: z.number().int().min(0).default(0),
   })
@@ -123,5 +130,9 @@ export const newRun = (levelId: string, seed: number): Run => ({
   items: [],
   switched: [],
   visit: null,
+  baked: 0,
+  cookies: 0,
+  friends: [],
+  postcards: [],
   overheard: 0,
 });

@@ -24,6 +24,7 @@ const { TIME_SLOTS } = await jiti.import("../lib/content/types.ts");
 const { MESSAGES_PER_CHAT } = await jiti.import("../lib/config.ts");
 const { thingAt } = await jiti.import("../lib/things.ts");
 const { LOOKS_PER_VISIT } = await jiti.import("../lib/visits.ts");
+const { staffPicks } = await jiti.import("../lib/staffPicks.ts");
 const { ROOMS } = await jiti.import("../game/rooms.ts");
 
 /**
@@ -70,7 +71,11 @@ function crowdedRooms(level, seed) {
   let crowded = 0;
   for (let day = 1; day <= level.days; day++) {
     for (const room of Object.values(ROOMS)) {
-      const things = (room.perches ?? []).map(({ id }) => thingAt({ seed, levelId: level.id, day }, id)).filter(Boolean);
+      const run = { seed, levelId: level.id, day };
+      const things = [
+        ...(room.perches ?? []).map(({ id }) => thingAt(run, id)).filter(Boolean),
+        ...(room.id === "bookshop" ? staffPicks(run) : []),
+      ];
       if (things.filter(({ topicId, isHerring }) => topicId && !isHerring).length > 1) crowded += 1;
     }
   }

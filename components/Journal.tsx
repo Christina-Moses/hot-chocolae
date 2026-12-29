@@ -34,9 +34,14 @@ export default function Journal() {
         <h2 className="flex items-center gap-3 font-pixel text-2xl text-cocoa"><PixelIcon name="journal" /> Journal</h2>
         <Button tone="plain" onClick={closePanel}>Close</Button>
       </div>
-      {run.items.length > 0 && (
+      {(run.items.length > 0 || run.cookies > 0) && (
         <section aria-label="In your pocket" className="mt-2 flex flex-wrap items-center gap-2">
           <h3 className="font-pixel text-sm text-cocoa-light">In your pocket</h3>
+          {run.cookies > 0 && (
+            <span className="flex items-center gap-2 rounded-full border border-cocoa/30 bg-[#fffaf0] py-0.5 pr-3 pl-2 text-sm">
+              <PixelIcon name="cookie" scale={2} /> {run.cookies === 1 ? "A cookie" : `${run.cookies} cookies`}, to share
+            </span>
+          )}
           {run.items.map((id) => (
             <span key={id} className="flex items-center gap-2 rounded-full border border-cocoa/30 bg-[#fffaf0] py-0.5 pr-3 pl-2 text-sm">
               <PixelIcon name={ITEMS[id].icon} scale={2} /> {ITEMS[id].name}

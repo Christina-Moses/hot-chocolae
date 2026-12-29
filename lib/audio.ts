@@ -23,3 +23,22 @@ export function pluck(ctx: AudioContext, out: AudioNode, pitch: number, volume: 
     tone.stop(at + ring);
   }
 }
+
+/** A breath of soft noise around one pitch, for paper and crackle. */
+export function hush(ctx: AudioContext, out: AudioNode, { pitch, volume, at, length }: { pitch: number; volume: number; at: number; length: number }): void {
+  const noise = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * length), ctx.sampleRate);
+  const data = noise.getChannelData(0);
+  for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+  const source = ctx.createBufferSource();
+  const band = ctx.createBiquadFilter();
+  const envelope = ctx.createGain();
+  source.buffer = noise;
+  band.type = "bandpass";
+  band.frequency.value = pitch;
+  band.Q.value = 0.8;
+  envelope.gain.setValueAtTime(0, at);
+  envelope.gain.linearRampToValueAtTime(volume, at + length * 0.3);
+  envelope.gain.linearRampToValueAtTime(0, at + length);
+  source.connect(band).connect(envelope).connect(out);
+  source.start(at);
+}

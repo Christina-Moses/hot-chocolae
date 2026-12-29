@@ -228,7 +228,7 @@ export class InteriorScene extends WalkScene {
       glow?.setVisible(on || prop.switchId === undefined).setAlpha(GLOW[slot]);
     }
     // Keep the same objects, so whatever is in reach stays in reach.
-    const here = this.room.spots.filter(({ take }) => !take || !items.includes(take));
+    const here = this.room.spots.filter(({ take, level }) => (!take || !items.includes(take)) && (!level || level === run.levelId));
     this.spots = here.map((spot) => {
       const known = this.spots.find(({ id }) => id === spot.id) ?? { ...spot };
       return Object.assign(known, { action: spot.use && switched.includes(spot.id) ? spot.use.undo : spot.action });

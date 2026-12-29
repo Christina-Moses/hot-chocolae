@@ -135,6 +135,20 @@ export function home(): Grid {
   return g.outline();
 }
 
+/** A loaf over the door, and a window that glows like the oven behind it. */
+export function bakery(): Grid {
+  const g = shell({ w: 48, h: 48, roofH: 25, roof: ["O", "l"], wall: ["e", "E"], beam: "c", chimney: 7 });
+  for (const x of [6, 33]) {
+    windowPane(g, x, 33, 9, 8);
+    // Loaves on the sill.
+    g.rect(x + 1, 39, 3, 2, "l").rect(x + 5, 39, 3, 2, "c");
+    for (let i = -1; i < 10; i++) g.rect(x + i, 30, 1, 2, Math.floor((i + 1) / 2) % 2 ? "e" : "O");
+  }
+  door(g, 19, "c");
+  sign(g, ["..OOOOOO..", ".OyOOyOOO.", "OOOyOOyOOO", "OOOOOOOOOO", ".llllllll."], 24, 15);
+  return g.outline();
+}
+
 export function cafe(): Grid {
   const g = shell({ w: 80, h: 64, roofH: 32, roof: ["c", "C"], wall: ["e", "E"], beam: "c", chimney: 63 });
   windowPane(g, 8, 43, 18, 11);

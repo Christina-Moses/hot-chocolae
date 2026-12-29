@@ -17,6 +17,8 @@ import { hiddenAt, remember, type MemoryId } from "./memories";
 import { makeProfile, newSeed } from "./profile";
 import { newRun, type Jotting, type Mark, type Note, type Notice, type Run, type Sort } from "./run";
 import { clearGames, loadGames, NO_GAMES, readCode, writeCode, writeGame, type Games } from "./saves";
+import { befriend, isFriend, postcardArrived } from "./friends";
+import { playRecord } from "./record";
 import { actInRoom, lookAt } from "./roomActions";
 import { useSettings } from "./settings";
 import { playSound } from "./sounds";
@@ -31,7 +33,7 @@ const TYPING_MS = 700;
 export const TARGET_ID = "target";
 
 export type Screen = "title" | "village" | "spilled" | "unwrapping" | "results";
-export type Panel = "prologue" | "chat" | "villager" | "journal" | "market" | "gathering" | "story" | "reading" | "settings" | "menu" | "bed" | "memory";
+export type Panel = "prologue" | "chat" | "villager" | "journal" | "market" | "gathering" | "story" | "reading" | "settings" | "menu" | "bed" | "memory" | "picks" | "postcard";
 
 /** What the player could interact with right now. */
 export interface Nearby {
@@ -145,6 +147,10 @@ interface GameState {
   sendMessage: (text: string) => Promise<void>;
   leaveChat: () => void;
   gossip: () => void;
+  /** Hands over a cookie, which wins a villager over. */
+  giveCookie: () => void;
+  /** Posts a card, which arrives in the morning. */
+  sendPostcard: (villagerId: string) => void;
   leaveVillager: () => void;
   wait: () => void;
   /** Writes something down, or rubs it out again. */
@@ -427,7 +433,9 @@ export const useGameStore = create<GameState>()((set, get) => ({
     if (spot) {
       const found = actInRoom(spot, run, get().timesInARow);
       if (found) {
-        set(hidden && found.message ? { ...found, message: `${found.message} ${hidden.hint}` } : found);
+        const { sound, ...changes } = found;
+        if (sound) playSound(sound);
+        set(hidden && changes.message ? { ...changes, message: `${changes.message} ${hidden.hint}` } : changes);
         return;
       }
     }
@@ -457,10 +465,11 @@ export const useGameStore = create<GameState>()((set, get) => ({
       const level = getLevel(run.levelId);
       const where = places.find((p) => p.id === targetPlace(level, run.day, run.slot));
       const greeting = villager.lines[(run.seed + run.day * 3 + TIME_SLOTS.indexOf(run.slot)) % villager.lines.length];
+      const isPosted = postcardArrived(run, villager.id) && !run.friends.includes(villager.id);
       const line = run.christmas
         ? villager.christmasLine
-        : `${greeting} ${(where ? villager.sighting : villager.awayLine).replace("{name}", level.name).replace("{place}", where?.sighting ?? "")}`;
-      set({ panel: "villager", message: null, villager: { id: villager.id, line, clue: null, gossiped: false } });
+        : `${isPosted ? villager.postcardLine : greeting} ${(where ? villager.sighting : villager.awayLine).replace("{name}", level.name).replace("{place}", where?.sighting ?? "")}`;
+      set({ panel: "villager", message: null, run: isPosted ? befriend(run, villager.id) : run, villager: { id: villager.id, line, clue: null, gossiped: false } });
       return;
     }
     const timesInARow = get().timesInARow + 1;
@@ -582,10 +591,31 @@ export const useGameStore = create<GameState>()((set, get) => ({
       return;
     }
     const clue: Clue = { text: topic.gossip, interestId: topic.id, isHerring: profile.herrings.includes(topic) };
-    const next = withTold(withSpill(run, gossipSpill(level)), topic.id);
+    // Friends keep it to themselves.
+    const next = withTold(isFriend(run, villager.id) ? run : withSpill(run, gossipSpill(level)), topic.id);
     set({
       run: { ...next, gossiped: [...next.gossiped, villager.id] },
       villager: { ...villager, line: topic.gossip, clue, gossiped: true },
+    });
+  },
+
+  giveCookie: () => {
+    const { run, villager } = get();
+    const person = VILLAGERS.find(({ id }) => id === villager?.id);
+    if (!run || !villager || !person || run.cookies === 0 || isFriend(run, person.id)) return;
+    playSound("chime");
+    set({ run: { ...befriend(run, person.id), cookies: run.cookies - 1 }, villager: { ...villager, line: person.cookieLine, clue: null } });
+  },
+
+  sendPostcard: (villagerId) => {
+    const { run, panel } = get();
+    const person = VILLAGERS.find(({ id }) => id === villagerId);
+    if (!run || panel !== "postcard" || !person) return;
+    playSound("thump");
+    set({
+      run: { ...run, postcards: [...run.postcards, { to: villagerId, day: run.day }] },
+      panel: null,
+      toast: { title: "Thump!", text: `Stamped and in the bag. ${person.name} will have it by morning.`, icon: "stamp" },
     });
   },
 
@@ -751,3 +781,16 @@ useGameStore.subscribe(({ run, screen, chat, villager, saveSlot, outcome }) => {
     useGameStore.setState({ games: writeGame(saveSlot, { run, savedAt: Date.now() }) });
   }
 });
+
+/** The record in the bookshop plays while the needle is down and the player is there to hear it. */
+let liftNeedle: (() => void) | null = null;
+function tendRecord(): void {
+  const { room, screen, run } = useGameStore.getState();
+  const { muted, music } = useSettings.getState();
+  const wanted = screen === "village" && room === "bookshop" && !muted && music > 0 && (run?.switched.includes("records") ?? false);
+  if (wanted === (liftNeedle !== null)) return;
+  liftNeedle?.();
+  liftNeedle = wanted ? playRecord(music) : null;
+}
+useGameStore.subscribe(tendRecord);
+useSettings.subscribe(tendRecord);

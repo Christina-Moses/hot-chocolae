@@ -105,11 +105,12 @@ Places (each has an "interact" spot shown with a small bouncing arrow when the p
 3. **Mistelle's cottage** with a balcony garden. On Sécrétte's level it is **Sécrétte's flat** instead: slate roof, an "S" on the sign, and three identical, thriving pots. The back window is visible only by walking behind the cottage.
 4. **Bookshop & records**.
 5. **Frozen pond**, where you can skate (easter egg). A snowman stands beside it (easter egg).
-6. **Post office** with a mailbox (easter egg).
+6. **Post office**, with a mailbox outside and a mail mix-up inside (easter egg).
 7. **Christmas market**: the stalls where you buy the gift. Browsable any day; buying happens only on Christmas morning.
 8. **Library and co-working space**: where Sécrétte works (secret level only).
 
 9. **Your cottage**, just below the square. Home, with a bed.
+10. **Bram's Bakery**, between Balcony Row and the café. The person the player is shopping for is never waiting there.
 
 ### Rooms
 
@@ -130,7 +131,7 @@ Every building has a door. E at a door fades into its room; walking out through 
 | Bookshop & Records | S | mustard lattice | wide dark boards | dim, golden | shelves with a rolling ladder |
 | Post Office | long and shallow | pale blue tiles | grey flagstones | bright, cool | brass mail tubes |
 | Library & Co-working | cross | navy panels | green carpet | quiet, blue-green | great globe |
-| Bakery (Stage 7) | its own | its own | its own | hot orange | glowing oven |
+| Bram's Bakery | tall middle, low sides | cream and orange gingham | dark red quarry tiles | hot orange | great brick oven |
 
 **Place names:** walking into a building shows its name in a small banner at the top for just under 3 seconds, and stepping out shows "Marshmallow Hollow · " and the part of the village. The name stays in small text in the top bar, and follows the player around outside. Every name comes from `lib/content/places.ts`.
 
@@ -142,9 +143,21 @@ Every building has a door. E at a door fades into its room; walking out through 
 
 **Sécrétte's flat** (her level only): minimal, tidy and reserved, with a record shelf, a fountain pen on the desk and a fern she actually keeps alive. These furnishings never say what she loves, since that changes with every run; only her four belongings do (one real, one herring, two details). The same rules apply: she is in on the evenings of days 1 and 2, in and out of the kitchen, and being seen adds 18 (12 × her 1.5). Her blind is down, so the back-window egg stays with Mistelle.
 
+**Bram's Bakery:** the great oven bakes one batch of three cookies a day, with a ding. Cookies wait in the player's pocket. Giving one to a villager makes them a friend.
+
+**Bookshop & Records:** the story shelves and record crates to browse, and a **staff picks board** with three cards a day: two from villagers, and one from the person the player is shopping for, which hints at a real interest or a herring. Reading it counts as one of the visit's two close looks. If a real interest is already lying on a shelf there, the card is a herring. The cards are written in `lib/content/staffPicks.ts` and dealt in `lib/staffPicks.ts`. The record player plays a short waltz written for the game (`lib/record.ts`) until the needle is lifted or the player leaves.
+
+**Post Office:** one postcard a day from Wren's counter, to any villager. It arrives the next morning, they say thank you, and they are a friend from then on. None can be sent on the last day. The mail mix-up egg is in the mix-up sack, and on day 2 the mailbox outside points the way in.
+
+**Library on Sécrétte's level:** her desk, her coat and one answer in the shared crossword. One hints at a real interest, one is a herring and one says nothing, in an order dealt from the seed. Each is a close look.
+
+**Friends** (`lib/friends.ts`): a villager who has had a cookie or a postcard. A small heart shows in their box, and their gossip no longer fills the Spill mug.
+
+**Shop sounds:** an oven ding, a page rustle and a stamp thump, in `lib/sounds.ts`.
+
 ### Noticing
 
-Small belongings also turn up on three benches, in the café, the bookshop and the post office, and on the desks in the library (Sécrétte's level). Pressing E looks at one, and offers **Notice** (P, or E again), which pins a sketch in the scrapbook with the exact line that was shown. Nothing is taken. Stickers are sorted into "She'd love", "She already has" or "Not sure", and the results compare them with the truth, like notes.
+Small belongings also turn up on three benches, in the café, the bookshop and the post office, and in the library. Pressing E looks at one, and offers **Notice** (P, or E again), which pins a sketch in the scrapbook with the exact line that was shown. Nothing is taken. Stickers are sorted into "She'd love", "She already has" or "Not sure", and the results compare them with the truth, like notes.
 
 **Two looks per visit.** Indoors, the player can look closely at up to two belongings on each visit, and at most one of those can be a real clue. No room ever holds more than one real interest at a time, so nothing has to be refused in a way that gives it away. Looking again at the same thing is free, and so is anything on a bench. Furniture, windows and lamps don't count.
 
@@ -235,7 +248,7 @@ Hard to find, genuinely useful, and tracked on the title screen ("Eggs: x/7").
 1. **Hold the tea:** interact with the hidden teapot behind the café counter 3 times in a row. "You held the tea." The Spill meter drops by 30, once per run.
 2. **The snowman heard everything:** talk to the snowman by the pond in the evening. It "overheard" the target and gives one free real hint.
 3. **Peek through the window:** walk behind Mistelle's cottage in the evening to see her back window. Reveals one real interest without talking.
-4. **Mail mix-up:** check the mailbox on day 2. A misdelivered catalogue shows something the target already ordered, which marks notes and stickers about one herring automatically in the journal.
+4. **Mail mix-up:** look in the post office's mix-up sack on day 2 (the mailbox outside points the way). A misdelivered catalogue shows something the target already ordered, which marks notes and stickers about one herring automatically in the journal.
 5. **Skate and chat:** skate 3 laps around the pond, and the target joins you if they're nearby. While skating, the Spill penalty for that conversation is halved.
 6. **Hypothetical loophole:** asking in hypotheticals ("If you were stranded on an island, what three things would you bring?") counts as indirect. Mention it nowhere in the UI; players discover it.
 7. **Sécrétte's order:** read the café menu board, then mention her exact usual order to her. She warms up and gives longer, more open replies for the rest of the run.

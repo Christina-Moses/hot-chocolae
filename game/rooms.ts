@@ -3,12 +3,13 @@
  * Every number is in art pixels, measured from the room's top left corner.
  */
 import type { ItemId } from "@/lib/items";
+import type { SoundName } from "@/lib/sounds";
 import type { TimeSlot } from "@/lib/content/types";
 import { PLACE_NAMES } from "@/lib/content/places";
 import type { Perch } from "@/lib/things";
 import { FEET_H, FEET_W, prop, type Point, type Prop, type Rect, type Spot } from "./map";
 
-export type RoomId = "home" | "mistelle" | "secrette" | "cafe" | "bookshop" | "post" | "library";
+export type RoomId = "home" | "mistelle" | "secrette" | "cafe" | "bakery" | "bookshop" | "post" | "library";
 
 export interface RoomProp extends Prop {
   /** Lies flat, under everybody's feet. */
@@ -41,7 +42,13 @@ export interface RoomSpot extends Spot {
   bySlot?: Record<TimeSlot, string>;
   use?: Switch;
   take?: ItemId;
-  opens?: "bed" | "journal" | "menu";
+  opens?: "bed" | "journal" | "menu" | "picks" | "postcard";
+  /** An oven, for one batch a day. */
+  bakes?: boolean;
+  /** Heard each time it is read. */
+  sound?: SoundName;
+  /** Only there on this level. */
+  level?: string;
   /** A seat from which the next table can be overheard. */
   listen?: boolean;
   /** The player settles here on interacting. */
@@ -55,8 +62,8 @@ export interface HostRoute {
 }
 
 /** How a wall is papered and a floor is laid. Drawn in game/art/shell.ts. */
-export type WallStyle = "stripes" | "spots" | "plain" | "brick" | "lattice" | "tiles" | "panels";
-export type FloorStyle = "boards" | "herringbone" | "planks" | "checker" | "wide" | "flags" | "carpet";
+export type WallStyle = "stripes" | "spots" | "plain" | "brick" | "lattice" | "tiles" | "panels" | "gingham";
+export type FloorStyle = "boards" | "herringbone" | "planks" | "checker" | "wide" | "flags" | "carpet" | "quarry";
 
 /**
  * Every room is its own place: no two share a shape, a wall, a floor or a light,
@@ -275,6 +282,37 @@ const CAFE: Room = {
   ],
 };
 
+const BAKERY: Room = {
+  id: "bakery", name: PLACE_NAMES.bakery, w: 248, h: 168, cuts: [{ x: 0, y: 0, w: 66, h: 32 }, { x: 182, y: 0, w: 66, h: 32 }], wall: 50, doorX: 66, bell: true,
+  paper: { style: "gingham", inks: ["e", "O"], trim: "r" }, floor: { style: "quarry", inks: ["R", "C"] },
+  light: { air: 0xffdcb4, glow: 0xff9a42 }, signature: "bigOven",
+  props: [
+    { ...prop("bigOven", 124, 74, 92, 70, [88, 18]), glows: true },
+    hung("breadShelf", 34, 64, 50, 26),
+    prop("flourSacks", 34, 96, 40, 28, [38, 12]),
+    pane(214, 66),
+    prop("coolingRack", 226, 122, 34, 44, [32, 10]),
+    prop("doughTable", 142, 130, 78, 32, [76, 16]),
+    prop("butterChurn", 24, 146, 20, 34, [16, 8]),
+  ],
+  spots: [
+    spot("oven", "The great oven", "Bake a batch", 124, 84, 4, { bakes: true }),
+    spot("bakery-shelf", "The bread shelf", "Read the labels", 64, 92, 32, { arrowX: 34, lines: ["Every loaf has a name tag. “Mrs Pine, sliced.” “Wren, unsliced, she likes the crust.” “Nobody, spare.”", "The spare loaf goes to whoever looks as if they need it. Bram is never wrong."] }),
+    spot("bakery-dough", "The dough table", "Look closer", 142, 140, 96, { lines: ["Tomorrow’s dough is asleep under a cloth. You find yourself whispering.", "There’s a small handprint in the flour. Pip has been told about this."] }),
+    spot("bakery-window", "The bakery window", "Look out", 206, 92, 38, {
+      arrowX: 214,
+      bySlot: {
+        morning: "A queue already, with its hands in its pockets. Every nose is pointing the same way.",
+        midday: "Somebody walks past with a bun in each hand, trying to look as if one is for a friend.",
+        afternoon: "The snow has melted in a neat round patch, right where the oven warms the wall.",
+        evening: "The oven paints the snow outside orange. A cat has found the exact middle of it.",
+      },
+    }),
+    spot("bakery-rack", "The cooling rack", "Take a deep breath", 200, 122, 76, { arrowX: 226, lines: ["Cinnamon, butter, and something that might be Tuesday.", "Forty buns, in rows of eight. You count thirty-nine, and brush a crumb off your scarf."] }),
+    spot("bakery-churn", "The butter churn", "Give it a turn", 44, 142, 110, { arrowX: 24, lines: ["It’s much harder than it looks. Bram’s forearms suddenly make sense."] }),
+  ],
+};
+
 const BOOKSHOP: Room = {
   id: "bookshop", name: PLACE_NAMES.bookshop, w: 236, h: 178, cuts: [{ x: 0, y: 0, w: 70, h: 40 }, { x: 164, y: 126, w: 72, h: 52 }], wall: 60, doorX: 96, bell: true,
   paper: { style: "lattice", inks: ["y", "O"], trim: "c" }, floor: { style: "wide", inks: ["c", "C"] },
@@ -288,15 +326,18 @@ const BOOKSHOP: Room = {
     { ...prop("recordPlayer", 214, 108, 28, 34, [26, 12]), switchId: "records", glows: true },
     prop("armchairGreen", 24, 158, 28, 30, [26, 14]),
     { ...prop("floorLamp", 48, 146, 16, 34, [10, 5]), glows: true },
+    prop("picksBoard", 178, 112, 26, 38, [22, 6]),
     prop("smallTable", 144, 168, 26, 26, [22, 12]),
   ],
   spots: [
     spot("shop-shelf", "The story shelves", "Browse", 112, 80, 2, {
-      lines: ["Sorted by how much they made the owner cry. It’s a surprisingly good system.", "A handwritten card says, “Take the one that looks at you first.”"],
+      sound: "rustle",
+      lines: ["Sorted by how much they made the owner cry. It’s a surprisingly good system.", "A handwritten card says, “Take the one that looks at you first.”", "“The Lighthouse That Wanted a Holiday.” You read the first page, and then, somehow, the ninth.", "A cookbook falls open at buns. There’s flour in the crease, and a thumbprint you’d know anywhere."],
     }),
     spot("shop-ladder", "The rolling ladder", "Give it a push", 176, 80, 2, { lines: ["It glides the whole length of the shelves and comes back by itself, like a well-trained dog.", "A brass plate reads, “One reader at a time. Yes, even you, Pip.”"] }),
     spot("shop-window", "The window display", "Look closer", 218, 72, 14, { lines: ["Paper snowflakes, cut from old sheet music. If you hum along the edge, it’s nearly a tune."] }),
-    spot("shop-crate", "The record crates", "Flick through", 36, 118, 78, { lines: ["Fiddles, clarinets, and one record that is just an hour of rain.", "Every sleeve has a pencil note. This one says, “Play when it’s snowing. Play it twice.”"] }),
+    spot("picks", "The staff picks board", "Read the cards", 174, 119, 68, { arrowX: 178, opens: "picks" }),
+    spot("shop-crate", "The record crates", "Flick through", 36, 118, 78, { sound: "rustle", lines: ["Fiddles, clarinets, and one record that is just an hour of rain.", "Every sleeve has a pencil note. This one says, “Play when it’s snowing. Play it twice.”"] }),
     spot("records", "The record player", "Drop the needle", 192, 112, 72, {
       arrowX: 214,
       use: { on: "A crackle, a breath, and then something slow and warm.", off: "You lift the needle. The room keeps humming for a moment.", undo: "Lift the needle" },
@@ -320,14 +361,16 @@ const POST: Room = {
     { ...prop("floorLamp", 288, 94, 16, 34, [10, 5]), glows: true },
     prop("parcels", 198, 66, 36, 36, [34, 14]),
     prop("postCounter", 144, 104, 76, 30, [76, 14]),
+    prop("mailSack", 236, 98, 26, 28, [22, 10]),
     prop("parcels", 24, 122, 36, 36, [34, 14]),
     prop("stool", 66, 118, 26, 26, [22, 12]),
     { ...flat("strayStamp", 214, 114, 7, 7), item: "stamp" },
   ],
   spots: [
     spot("post-holes", "The pigeonholes", "Look closer", 40, 68, 16, { lines: ["One little box for every door in the Hollow. Yours has a paper snowflake in it, and no note."] }),
-    spot("post-tubes", "The mail tubes", "Listen", 118, 62, 4, { lines: ["Whoosh. Somewhere behind the wall, a letter goes round four corners and lands on a cushion.", "Wren once sent a sandwich through. The tubes have never been the same."] }),
-    spot("post-counter", "Wren’s counter", "Look it over", 130, 114, 70, { lines: ["The stamp has worn a dip in the wood, exactly the shape of forty years.", "A letter addressed to “The Moon” is waiting for more postage."] }),
+    spot("post-tubes", "The mail tubes", "Listen", 118, 62, 4, { lines: ["A letter addressed to “The Moon” is waiting beside them for more postage.", "Whoosh. Somewhere behind the wall, a letter goes round four corners and lands on a cushion.", "Wren once sent a sandwich through. The tubes have never been the same."] }),
+    spot("post-counter", "Wren’s counter", "Send a postcard", 130, 114, 70, { opens: "postcard" }),
+    spot("mailsack", "The mix-up sack", "Have a look", 232, 108, 68),
     spot("post-parcels", "A tower of parcels", "Listen to one", 198, 78, 28, { lines: ["It rattles. Then, a moment later, it rattles again by itself.", "The label says “Fragile. Also delicious.”"] }),
     spot("stamp", "A stray stamp", "Pick it up", 214, 118, 102, { take: "stamp" }),
   ],
@@ -354,6 +397,7 @@ const LIBRARY: Room = {
     upon(144, "deskLamp", 52, 128, 14, 16, { switchId: "green-lamp", glows: true }),
     prop("readingTable", 220, 144, 84, 32, [80, 20]),
     upon(144, "deskLampOn", 220, 128, 14, 16, { glows: true }),
+    prop("coatStand", 70, 190, 20, 40, [10, 6]),
   ],
   spots: [
     spot("library-shelf", "The tall shelves", "Read the spines", 80, 76, 14, { lines: ["“A Short History of Long Winters.” It is not short.", "Somebody has shelved a cookbook under Adventure. You leave it there."] }),
@@ -371,16 +415,18 @@ const LIBRARY: Room = {
       arrowX: 52,
       use: { on: "The table turns into a small green island.", off: "You turn it off, and mind the hush.", undo: "Turn it off" },
     }),
-    spot("library-desk", "A shared desk", "Look it over", 214, 154, 110, { arrowX: 220, lines: ["Every pencil here has been sharpened to exactly the same length."] }),
+    spot("library-desk", "A shared desk", "Look it over", 214, 154, 110, { arrowX: 220, level: "mistelle", lines: ["Every pencil here has been sharpened to exactly the same length."] }),
+    spot("her-desk", "Sécrétte’s desk", "Look it over", 214, 154, 110, { arrowX: 220, level: "secrette", lines: ["One lamp, one chair, and a square of empty wood that has been left empty on purpose.", "A small card says, “Back at two.” You get the feeling it means two exactly."] }),
   ],
   perches: [
     { id: "library-1", x: 26, y: 126, on: 144, standX: 32, standY: 154 },
     { id: "library-2", x: 196, y: 126, on: 144, standX: 188, standY: 154 },
     { id: "library-3", x: 246, y: 126, on: 144, standX: 242, standY: 154 },
+    { id: "library-coat", x: 70, y: 172, on: 190, standX: 86, standY: 190 },
   ],
 };
 
-export const ROOMS: Record<RoomId, Room> = { home: HOME, mistelle: MISTELLES, secrette: SECRETTES, cafe: CAFE, bookshop: BOOKSHOP, post: POST, library: LIBRARY };
+export const ROOMS: Record<RoomId, Room> = { home: HOME, mistelle: MISTELLES, secrette: SECRETTES, cafe: CAFE, bakery: BAKERY, bookshop: BOOKSHOP, post: POST, library: LIBRARY };
 
 export const roomSpot = (room: RoomId, id: string): RoomSpot | undefined => ROOMS[room].spots.find((s) => s.id === id);
 

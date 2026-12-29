@@ -2,6 +2,7 @@
 import { ROOMS, type RoomId, type RoomSpot } from "@/game/rooms";
 import { CHATTER } from "./content/chatter";
 import { withTold } from "./eggs";
+import { COOKIES_PER_BATCH } from "./friends";
 import { ITEMS } from "./items";
 import { getLevel } from "./levels";
 import { snoopSpill, villagerTopic } from "./offline";
@@ -9,6 +10,8 @@ import { makeProfile } from "./profile";
 import type { Jotting, Notice, Run } from "./run";
 import { isPrivate, type PlacedThing } from "./things";
 import { looksLeft } from "./visits";
+import type { SoundName } from "./sounds";
+import { PICKS_SPOT, staffPicks } from "./staffPicks";
 import type { Nearby, Panel, ToastMessage } from "./store";
 
 interface RoomResult {
@@ -19,7 +22,10 @@ interface RoomResult {
   panel?: Panel;
   nearby?: Nearby;
   toast?: ToastMessage;
+  sound?: SoundName;
 }
+
+const SEEN_ENOUGH = "You’ve had a good look at two things already. Any more, and somebody will ask what you’re up to.";
 
 /** Once a day, the next table is talking about the person the player is shopping for. */
 function listenIn(run: Run, times: number): Pick<RoomResult, "run" | "message" | "jotting"> {
@@ -58,7 +64,7 @@ export function lookAt(thing: PlacedThing, perch: string, run: Run, timesSoFar: 
   const { visit } = run;
   const isNew = visit !== null && !visit.looked.includes(perch);
   if (isNew && looksLeft(run) === 0) {
-    return { ...result, run, message: "You’ve had a good look at two things already. Any more, and somebody will ask what you’re up to.", noticing: null };
+    return { ...result, run, message: SEEN_ENOUGH, noticing: null };
   }
   const { id, name, topicId, isHerring, line } = thing;
   const looked = isNew ? { ...run, visit: { ...visit, looked: [...visit.looked, perch] } } : run;
@@ -70,13 +76,48 @@ export function lookAt(thing: PlacedThing, perch: string, run: Run, timesSoFar: 
   };
 }
 
+/** Reading the board is one of the visit's close looks. */
+function readPicks(run: Run): Pick<RoomResult, "run" | "message" | "panel" | "sound"> {
+  const { visit } = run;
+  if (!visit || visit.looked.includes(PICKS_SPOT)) return { run, message: null, panel: "picks", sound: "rustle" };
+  if (looksLeft(run) === 0) return { run, message: SEEN_ENOUGH };
+  const seen: Run = { ...run, visit: { ...visit, looked: [...visit.looked, PICKS_SPOT] } };
+  return { run: staffPicks(run).reduce<Run>((next, { topicId }) => (topicId ? withTold(next, topicId) : next), seen), message: null, panel: "picks", sound: "rustle" };
+}
+
+/** One batch a day. */
+function bake(run: Run): Pick<RoomResult, "run" | "message" | "toast" | "sound"> {
+  if (run.christmas) return { run, message: "There’s a note on the door: “Not today, love. Go and give your present. The buns can wait.”" };
+  if (run.baked === run.day) return { run, message: "One batch a day, Bram says. The oven likes a rest, and so do trousers." };
+  return {
+    run: { ...run, baked: run.day, cookies: run.cookies + COOKIES_PER_BATCH },
+    message: "In they go. You watch them all the way up, and then: ding! Golden, every one.",
+    toast: { title: "Three warm cookies", text: "Far too many for one person. Somebody out there looks hungry.", icon: "cookie" },
+    sound: "ding",
+  };
+}
+
+/** Whether a postcard sent now would still get there in time. */
+function postIsClosed(run: Run): string | null {
+  if (run.christmas) return "The shutter is down. A card on it says, “Gone home to open my own.”";
+  if (run.postcards.some(({ day }) => day === run.day)) return "“One a day each,” says the sign, “or my bag won’t close.”";
+  if (run.day >= getLevel(run.levelId).days) return "The last bag before Christmas has already gone. Better to say it in person now.";
+  return null;
+}
+
 /** Null when this is something the eggs look after. */
 export function actInRoom(spot: RoomSpot, run: Run, timesSoFar: number): RoomResult | null {
-  const { id, name, lines, bySlot, use, take, opens, listen } = spot;
+  const { id, name, lines, bySlot, use, take, opens, listen, bakes, sound } = spot;
   const result = { run, message: null, jotting: null, timesInARow: timesSoFar + 1 };
   if (opens === "menu") return { ...result, panel: "menu", run: { ...run, readMenu: true } };
   if (opens === "bed" && run.christmas) return { ...result, message: "Not today. It’s Christmas morning, and there’s somebody to see." };
+  if (opens === "picks") return { ...result, ...readPicks(run) };
+  if (opens === "postcard") {
+    const closed = postIsClosed(run);
+    return closed ? { ...result, message: closed } : { ...result, panel: opens };
+  }
   if (opens) return { ...result, panel: opens };
+  if (bakes) return { ...result, ...bake(run) };
   if (take) {
     const { icon, name: title, taken } = ITEMS[take];
     return { ...result, run: { ...run, items: [...run.items, take] }, toast: { title, text: taken, icon } };
@@ -92,6 +133,6 @@ export function actInRoom(spot: RoomSpot, run: Run, timesSoFar: number): RoomRes
   }
   if (listen) return { ...result, ...listenIn(run, timesSoFar) };
   if (bySlot) return { ...result, message: bySlot[run.slot] };
-  if (lines) return { ...result, message: lines[timesSoFar % lines.length] };
+  if (lines) return { ...result, message: lines[timesSoFar % lines.length], sound };
   return null;
 }

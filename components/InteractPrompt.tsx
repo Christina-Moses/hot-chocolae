@@ -1,6 +1,7 @@
 "use client";
 
 import { TARGET_ID, useGameStore } from "@/lib/store";
+import { PICKS_SPOT } from "@/lib/staffPicks";
 import { costsMoment, looksLeft } from "@/lib/visits";
 import JotButton from "./JotButton";
 import NoticeButton from "./NoticeButton";
@@ -17,8 +18,9 @@ export default function InteractPrompt() {
   let aside: string | null = null;
   if (nearby && run) {
     const left = looksLeft(run);
-    if (nearby.perch) {
-      if (left !== null && !watched) aside = run.visit?.looked.includes(nearby.perch) ? "seen" : left === 1 ? "1 look left" : `${left || "no"} looks left`;
+    const closeUp = nearby.perch ?? (nearby.id === PICKS_SPOT ? PICKS_SPOT : null);
+    if (closeUp) {
+      if (left !== null && !watched) aside = run.visit?.looked.includes(closeUp) ? "seen" : left === 1 ? "1 look left" : `${left || "no"} looks left`;
     } else if (nearby.id === TARGET_ID || (!run.visit && costsMoment(nearby.id, run))) aside = "uses 1 moment";
   }
 

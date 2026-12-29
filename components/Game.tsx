@@ -20,10 +20,12 @@ import LukeReader from "./LukeReader";
 import Market from "./Market";
 import MemoryScene from "./MemoryScene";
 import Menu from "./Menu";
+import Postcard from "./Postcard";
 import Results from "./Results";
 import Settings from "./Settings";
 import SettingsButton from "./SettingsButton";
 import Spilled from "./Spilled";
+import StaffPicks from "./StaffPicks";
 import TitleScreen from "./TitleScreen";
 import Toast from "./Toast";
 import TouchControls from "./TouchControls";
@@ -47,6 +49,8 @@ const PANELS = {
   market: <Market />,
   menu: <Menu />,
   bed: <Bedtime />,
+  picks: <StaffPicks />,
+  postcard: <Postcard />,
   memory: <Remembering />,
   gathering: <Gathering />,
   story: null, // these are drawn over every screen, below

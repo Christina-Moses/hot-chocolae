@@ -10,7 +10,7 @@ export const EGGS = {
   tea: { name: "Hold the tea", effect: "Holding the teapot three times lowers the Spill mug by 30, once per run." },
   snowman: { name: "The snowman heard everything", effect: "On an evening, the snowman shares one real hint per run." },
   window: { name: "Peek through the window", effect: "Behind Mistelle’s cottage, an evening light gives one of her loves away." },
-  mail: { name: "Mail mix-up", effect: "On day 2, a stray catalogue in the mailbox points out a red herring." },
+  mail: { name: "Mail mix-up", effect: "On day 2, a stray catalogue in the post office’s mix-up sack points out a red herring." },
   skate: { name: "Skate and chat", effect: "Three laps on the pond. If they’re nearby they join you, and Spill rises half as fast." },
   hypothetical: { name: "Hypothetically speaking", effect: "“If you were…” questions barely fill the Spill mug." },
   order: { name: "The usual", effect: "Mention Sécrétte’s exact café order and she warms up for the rest of the run." },
@@ -83,8 +83,16 @@ function peekThroughWindow(run: Run, random: Random): Discovery {
   return { run: found.run, message: found.text, jotting: found.jotting, egg: "window" };
 }
 
+/** The mailbox outside only points the way. */
+const openMailbox = (run: Run): Discovery => ({
+  run,
+  message: !run.christmas && run.day === MAIL_DAY
+    ? "Empty, apart from a note: “Bit of a mix-up in the sorting! Come in and see. Wren.”"
+    : "Nothing inside but a little snow.",
+});
+
 function checkMail(run: Run, random: Random): Discovery {
-  if (run.christmas || run.day !== MAIL_DAY) return { run, message: "Nothing inside but a little snow." };
+  if (run.christmas || run.day !== MAIL_DAY) return { run, message: "Post that lost its way goes in here. Today, every last letter knows where it’s going." };
   if (run.eggs.includes("mail")) return { run, message: "You put the catalogue back. You were never here." };
   const level = getLevel(run.levelId);
   const { herrings } = makeProfile(run.seed, level);
@@ -112,7 +120,8 @@ export function explore(spotId: string, run: Run, timesInARow: number, random: R
     case "teapot": return holdTeapot(run, timesInARow);
     case "snowman": return greetSnowman(run, random);
     case "window": return peekThroughWindow(run, random);
-    case "mailbox": return checkMail(run, random);
+    case "mailbox": return openMailbox(run);
+    case "mailsack": return checkMail(run, random);
     default: return null;
   }
 }

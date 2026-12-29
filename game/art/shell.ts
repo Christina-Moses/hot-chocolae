@@ -10,6 +10,8 @@ const WALLS: Record<WallStyle, (x: number, y: number) => boolean> = {
   brick: (x, y) => y % 6 === 5 || (x + (Math.floor(y / 6) % 2) * 6) % 12 === 0,
   lattice: (x, y) => (x + y) % 14 === 0 || (x - y + 1400) % 14 === 0,
   tiles: (x, y) => x % 9 === 0 || y % 9 === 0,
+  // Woven: the second colour is half as strong where only one thread crosses.
+  gingham: (x, y) => (x % 8 < 4 && y % 8 < 4) || ((x % 8 < 4 || y % 8 < 4) && (x + y) % 2 === 0),
   panels: (x, y) => x % 20 < 2 || (y % 24 === 6 && x % 20 > 4 && x % 20 < 17) || ((x % 20 === 4 || x % 20 === 17) && y % 24 > 5),
 };
 
@@ -20,6 +22,7 @@ const FLOORS: Record<FloorStyle, (x: number, y: number) => boolean> = {
   checker: (x, y) => (Math.floor(x / 12) + Math.floor(y / 12)) % 2 === 0,
   wide: (x, y) => y % 13 === 0 || (x + Math.floor(y / 13) * 31) % 71 === 0,
   flags: (x, y) => y % 14 === 0 || (x + (Math.floor(y / 14) % 2) * 11) % 22 === 0,
+  quarry: (x, y) => (x + y) % 12 === 0 || (x - y + 1200) % 12 === 0,
   carpet: (x, y) => (x % 12) + (y % 12) === 0 || ((x + 6) % 12 < 2 && (y + 6) % 12 < 2),
 };
 

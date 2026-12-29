@@ -10,4 +10,5 @@ export const PLACE_NAMES = {
   market: "Christmas Market",
   library: "Library & Co-working",
   home: "Your Cottage",
+  bakery: "Bram’s Bakery",
 } as const;

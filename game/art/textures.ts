@@ -77,6 +77,7 @@ export function createTextures(textures: Phaser.Textures.TextureManager): void {
   add("cottage", scenery.cottage());
   add("flat", scenery.flat());
   add("home", scenery.home());
+  add("bakery", scenery.bakery());
   add("cafe", scenery.cafe());
   add("bookshop", scenery.bookshop());
   add("postOffice", scenery.postOffice());
