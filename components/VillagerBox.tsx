@@ -26,7 +26,7 @@ export default function VillagerBox() {
       <div className="flex gap-3">
         <Portrait character={villager.texture} scale={4} />
         <div>
-          <SpokenLine lineKey={`${talk.line}-${speech.index}`} jotting={lineToJot(speech.line, villager.name, talk.clue)} />
+          <SpokenLine lineKey={`${talk.line}-${speech.index}`} jotting={lineToJot(speech.line, villager.name, talk.clue)} shown={speech.shown} />
         </div>
       </div>
       <div className="mt-3 flex flex-wrap gap-2">

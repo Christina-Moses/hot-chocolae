@@ -55,13 +55,21 @@ function pluck(ctx: AudioContext, out: AudioNode, pitch: number, volume: number,
   }
 }
 
+/** The first few notes, to judge the volume by. */
+export function previewMusicBox(volume: number): void {
+  if (typeof AudioContext === "undefined") return;
+  const ctx = (context ??= new AudioContext());
+  void ctx.resume();
+  MELODY.slice(0, 4).forEach(({ pitch }, i) => pluck(ctx, ctx.destination, pitch, 0.16 * volume, ctx.currentTime + 0.05 + i * 0.22));
+}
+
 /** Starts playing, on a loop. Returns a function that fades it out. */
-export function playMusicBox(): () => void {
+export function playMusicBox(volume: number): () => void {
   if (typeof AudioContext === "undefined") return () => {};
   const ctx = (context ??= new AudioContext());
   void ctx.resume();
   const out = ctx.createGain();
-  out.gain.value = 1;
+  out.gain.value = volume;
   out.connect(ctx.destination);
 
   const start = ctx.currentTime + 0.3;

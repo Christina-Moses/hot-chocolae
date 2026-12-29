@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
+import { useSettings } from "@/lib/settings";
 import { useGameStore, type Screen } from "@/lib/store";
 import { useTouchScreen } from "@/lib/useTouchScreen";
 import ChatBox from "./ChatBox";
@@ -17,6 +18,8 @@ import LukeReader from "./LukeReader";
 import Market from "./Market";
 import Menu from "./Menu";
 import Results from "./Results";
+import Settings from "./Settings";
+import SettingsButton from "./SettingsButton";
 import Spilled from "./Spilled";
 import TitleScreen from "./TitleScreen";
 import Toast from "./Toast";
@@ -35,8 +38,9 @@ const PANELS = {
   market: <Market />,
   menu: <Menu />,
   gathering: <Gathering />,
-  story: null, // these two are drawn over every screen, below
+  story: null, // these are drawn over every screen, below
   reading: null,
+  settings: null,
 };
 
 function Village() {
@@ -48,6 +52,9 @@ function Village() {
         <>
           <InteractPrompt />
           <TouchControls />
+          <div className="absolute right-4 bottom-0 z-10 touch:top-44 touch:-right-1 touch:bottom-auto touch:-rotate-90">
+            <SettingsButton />
+          </div>
         </>
       )}
       <DayCard />
@@ -93,19 +100,28 @@ export default function Game() {
   const loadSaved = useGameStore((state) => state.loadSaved);
   const telling = useGameStore((state) => state.panel === "story");
   const reading = useGameStore((state) => state.panel === "reading");
+  const choosing = useGameStore((state) => state.panel === "settings");
+  const { reduceMotion, largeText, highContrast } = useSettings();
   const closePanel = useGameStore((state) => state.closePanel);
 
   useEffect(loadSaved, [loadSaved]);
   useTouchScreen();
+  useEffect(() => {
+    const page = document.documentElement;
+    page.toggleAttribute("data-calm", reduceMotion);
+    page.toggleAttribute("data-large", largeText);
+    page.toggleAttribute("data-contrast", highContrast);
+  }, [reduceMotion, largeText, highContrast]);
 
   return (
     <main className="fixed inset-0 overflow-hidden bg-night select-none">
       <VillageCanvas />
       {ready ? (
         <>
-          <Screens inert={telling || reading} />
+          <Screens inert={telling || reading || choosing} />
           {telling && <EveStory />}
           {reading && <LukeReader onClose={closePanel} />}
+          {choosing && <Settings />}
           <Toast />
         </>
       ) : (

@@ -2,6 +2,7 @@ import * as Phaser from "phaser";
 import { TIME_SLOTS, type TimeSlot } from "@/lib/content/types";
 import { getLevel, isChristmasEve, targetPlace } from "@/lib/levels";
 import { pad } from "@/lib/pad";
+import { useSettings } from "@/lib/settings";
 import { TARGET_ID, useGameStore, type Run } from "@/lib/store";
 import type { Direction } from "./art/characters";
 import { TREE_BULBS } from "./art/scenery";
@@ -20,6 +21,8 @@ const LAPS = 3;
 const LIGHT_FADE = 900;
 /** How long the day card takes to turn solid. The village changes behind it. */
 const CARD_FADE = 250;
+/** How many times further apart the flakes fall when motion is reduced. */
+const CALM_SNOW = 5;
 const STROLL_SPEED = 16;
 /** Villagers stop and wait when the player comes this close. */
 const POLITE_DISTANCE = 30;
@@ -76,7 +79,7 @@ export class VillageScene extends Phaser.Scene {
   create(): void {
     createTextures(this.textures);
     TIME_SLOTS.forEach((slot) => paintLightMap(this.textures, slot));
-    this.calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    this.calm = useSettings.getState().reduceMotion;
 
     this.add.image(0, 0, "ground").setOrigin(0).setDepth(DEPTH.ground);
     this.addProps();
@@ -112,8 +115,10 @@ export class VillageScene extends Phaser.Scene {
   update(time: number, delta: number): void {
     // A long pause (a hidden tab) should not become one giant step through a wall.
     const { run, screen, panel, save } = useGameStore.getState();
-    if (save.marshmallow !== this.marshmallow) {
+    const { reduceMotion } = useSettings.getState();
+    if (save.marshmallow !== this.marshmallow || reduceMotion !== this.calm) {
       this.marshmallow = save.marshmallow;
+      this.calm = reduceMotion;
       this.addSnowfall();
     }
     const settled = this.waitForCard(run, time);
@@ -195,7 +200,7 @@ export class VillageScene extends Phaser.Scene {
           speedY: { min: speed[0], max: speed[1] },
           speedX: { min: -5, max: 7 },
           lifespan,
-          frequency,
+          frequency: this.calm ? frequency * CALM_SNOW : frequency,
           alpha,
           // Start with the sky already full.
           advance: lifespan,
@@ -470,7 +475,7 @@ export class VillageScene extends Phaser.Scene {
     }
     if (!spot) return;
 
-    const bounce = Math.round(Math.abs(Math.sin(time / 220)) * 4);
+    const bounce = this.calm ? 0 : Math.round(Math.abs(Math.sin(time / 220)) * 4);
     this.arrow.setPosition(Math.round(spot.arrowX), Math.round(spot.arrowY) - bounce);
   }
 

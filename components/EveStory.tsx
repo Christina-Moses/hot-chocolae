@@ -7,6 +7,7 @@ import {
   REASON_PANELS, REASON_QUESTION, REASON_TITLE, STORY_PANELS, STORY_SOURCE, STORY_TITLE,
 } from "@/lib/content/eveStory";
 import { playMusicBox } from "@/lib/musicBox";
+import { useSettings } from "@/lib/settings";
 import { useGameStore } from "@/lib/store";
 import Button from "./Button";
 import LukeReader from "./LukeReader";
@@ -29,7 +30,8 @@ const LAST_PAGE = REASONS_START + REASON_PANELS.length;
 /** The Christmas Eve story from Luke 2, then why it matters. The first and last pages are cards. */
 export default function EveStory() {
   const closePanel = useGameStore((state) => state.closePanel);
-  const muted = useGameStore((state) => state.save.muted);
+  const muted = useSettings((state) => state.muted);
+  const volume = useSettings((state) => state.music);
   const [page, setPage] = useState(0);
   const [reading, setReading] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -47,8 +49,8 @@ export default function EveStory() {
   }, [page, markStorySeen]);
 
   useEffect(() => {
-    if (!muted && !leaving) return playMusicBox();
-  }, [muted, leaving]);
+    if (!muted && !leaving) return playMusicBox(volume);
+  }, [muted, leaving, volume]);
 
   useEffect(() => {
     if (!leaving) return;

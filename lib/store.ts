@@ -12,6 +12,7 @@ import {
   type ChatReply, type Clue, type Judgement, type Mood,
 } from "./offline";
 import { makeProfile, newSeed } from "./profile";
+import { useSettings } from "./settings";
 import { EMPTY_SAVE, loadSave, writeSave, type Save } from "./storage";
 
 export const MESSAGES_PER_CHAT = 3;
@@ -22,7 +23,7 @@ const TYPING_MS = 700;
 export const TARGET_ID = "target";
 
 export type Screen = "title" | "village" | "spilled" | "unwrapping" | "results";
-export type Panel = "prologue" | "chat" | "villager" | "journal" | "market" | "gathering" | "story" | "reading" | "menu";
+export type Panel = "prologue" | "chat" | "villager" | "journal" | "market" | "gathering" | "story" | "reading" | "settings" | "menu";
 export type Mark = "real" | "herring";
 
 /** What the player could interact with right now. */
@@ -163,8 +164,9 @@ interface GameState {
   openStory: () => void;
   openReading: () => void;
   markStorySeen: () => void;
-  toggleMute: () => void;
-  toggleOfflineOnly: () => void;
+  openSettings: () => void;
+  /** Forgets all progress, and goes back to the title screen. */
+  startFresh: () => void;
   toggleMarshmallow: () => void;
   toggleDevUnlock: () => void;
   /** The player has skated enough laps of the pond. */
@@ -233,14 +235,14 @@ function guideContext(run: Run, place: PlaceId, revealed: string | null, isFirst
   };
 }
 
-const canType = (save: Save) => !save.offlineOnly && !aiIsResting();
+const canType = () => !useSettings.getState().offlineOnly && !aiIsResting();
 
-function newChat(run: Run, place: PlaceId, save: Save): Chat {
+function newChat(run: Run, place: PlaceId): Chat {
   return {
     messagesLeft: MESSAGES_PER_CHAT, playerLine: null, reply: null, waiting: false, mood: "happy",
     clue: null, hinted: false, revealed: null,
     choices: makeChoices(guideContext(run, place, null, true)),
-    canType: canType(save),
+    canType: canType(),
   };
 }
 
@@ -283,7 +285,7 @@ function finishTurn(run: Run, save: Save, turn: Turn): Partial<GameState> {
   const isNews = next.told.length > run.told.length;
   const revealed = isNews && answer.clue && !answer.clue.isHerring ? answer.clue.interestId : waiting.revealed;
   const egg: EggId | null = justWarmedUp ? "order" : directness === 1 ? "hypothetical" : null;
-  const stillTyping = canType(save);
+  const stillTyping = canType();
   return {
     ...(egg ? withEgg(next, save, egg) : { run: next }),
     offline: !stillTyping,
@@ -319,7 +321,10 @@ export const useGameStore = create<GameState>()((set, get) => ({
   toast: null,
 
   setReady: (ready) => set({ ready }),
-  loadSaved: () => set({ save: loadSave() }),
+  loadSaved: () => {
+    useSettings.getState().load(); // first, while any older choices are still in the save
+    set({ save: loadSave() });
+  },
   setNearby: (nearby) => set({ nearby, message: null, jotting: null, timesInARow: 0 }),
 
   startRun: (levelId) =>
@@ -358,7 +363,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
 
     if (nearby.id === TARGET_ID) {
       const place = targetPlace(getLevel(run.levelId), run.day, run.slot);
-      if (place) set({ panel: "chat", message: null, chat: newChat(run, place, save) });
+      if (place) set({ panel: "chat", message: null, chat: newChat(run, place) });
       return;
     }
     if (nearby.id === "market") {
@@ -415,7 +420,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
   },
 
   sendMessage: async (text) => {
-    const { run, chat, save } = get();
+    const { run, chat } = get();
     const message = text.trim();
     if (!run || !chat || !message || chat.waiting || chat.messagesLeft === 0 || run.spill >= SPILL_MAX) return;
     const level = getLevel(run.levelId);
@@ -428,7 +433,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
     set({ chat: waiting });
 
     const known = run.told;
-    const asking = save.offlineOnly
+    const asking = useSettings.getState().offlineOnly
       ? null
       : askChat({
           seed: run.seed,
@@ -525,7 +530,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
     if (!gift || gift.price > level.budget) return;
     // The box is shown while the verdict is on its way.
     set({ screen: "unwrapping", panel: null, outcome: null });
-    const fromAi = get().save.offlineOnly
+    const fromAi = useSettings.getState().offlineOnly
       ? null
       : await askJudge({ seed: run.seed, level: level.id, giftId, note });
     if (get().run !== run || get().screen !== "unwrapping") return;
@@ -557,10 +562,18 @@ export const useGameStore = create<GameState>()((set, get) => ({
     set({ save });
   },
 
-  toggleOfflineOnly: () => {
-    const save = { ...get().save, offlineOnly: !get().save.offlineOnly };
-    writeSave(save);
-    set({ save });
+  // Never on top of a conversation, which it would replace.
+  openSettings: () => {
+    const { screen, panel } = get();
+    if (panel === null && (screen === "title" || screen === "village")) set({ panel: "settings" });
+  },
+
+  startFresh: () => {
+    writeSave(EMPTY_SAVE);
+    set({
+      save: EMPTY_SAVE, screen: "title", panel: null, run: null, outcome: null,
+      toast: { title: "Fresh snow", text: "Not a footprint on it. Off you go.", icon: "snowflake" },
+    });
   },
 
   toggleMarshmallow: () => {
@@ -592,15 +605,9 @@ export const useGameStore = create<GameState>()((set, get) => ({
     set({
       toast: { title: "Three laps!", text: joins ? `${level.name} skates over to join you.` : "Better with company, though.", icon: "snowflake" },
       ...withEgg(skating, save, "skate"),
-      ...(joins ? { panel: "chat", message: null, chat: newChat(skating, "pond", save) } : {}),
+      ...(joins ? { panel: "chat", message: null, chat: newChat(skating, "pond") } : {}),
     });
   },
 
   clearToast: () => set({ toast: null }),
-
-  toggleMute: () => {
-    const save = { ...get().save, muted: !get().save.muted };
-    writeSave(save);
-    set({ save });
-  },
 }));

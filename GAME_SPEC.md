@@ -62,8 +62,19 @@ Cozy winter night village with warm lights. Think "Stardew Valley meets a snowy 
 - Warm window glow that brightens in the evening. Day, afternoon and evening tint the whole scene.
 - Footprints that fade behind the player.
 - String lights on the big tree that twinkle.
-- Soft sound effects made with the Web Audio API (no audio files): a step crunch, a dialogue blip per character, a chime for a new hint, a kettle whistle when the Spill meter rises. A mute button in the corner, muted by default.
+- Soft sound effects made with the Web Audio API (no audio files): a step crunch, a dialogue blip per character, a chime for a new hint, a kettle whistle when the Spill meter rises. Muted by default, and controlled from the settings.
 - Rounded, chunky UI panels in `dusk` and `cream` with `cocoa` borders. Small bounce animations on buttons.
+
+**Settings:** a small knitted mitten peeks in from the edge of the title screen and the village, and opens one panel with tabs. Nothing else on those screens is a toggle.
+
+- **Sound:** mute all (on by default) and music volume.
+- **Play:** play offline, the AI's status (online, offline or resting), and text speed (slow, normal, instant). Speech is written out letter by letter, and Continue finishes a line before moving on.
+- **Controls:** the keys, or what to tap on a touch screen.
+- **Saves:** start fresh, which clears all progress after a confirmation and keeps the settings.
+- **Comfort:** reduce motion (follows the device at first), larger text and high-contrast text.
+- **About:** credits, version and How to play.
+
+Settings live in `lib/settings.ts` and their own localStorage key, `hot-chocolae-settings`. An option appears only once its feature exists.
 
 ---
 
@@ -222,7 +233,7 @@ A scripted fallback in `lib/offline.ts` that needs no API:
 - Replies are chosen from 4–6 written lines per interest and per herring, picked when the player's message mentions a related topic or the current place matches the interest (balcony → gardening, pond → skating). Otherwise use a cozy small-talk line.
 - The judge scores by matching gift tags to the hidden profile.
 
-The game uses the offline engine automatically when the AI fails, and the HUD shows a tiny "offline" snowflake. There's also a dev toggle in settings.
+The game uses the offline engine automatically when the AI fails, and the HUD shows a tiny "offline" snowflake. Players can also choose "Play offline" in the settings.
 
 ---
 

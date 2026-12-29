@@ -4,8 +4,8 @@ import { useEffect } from "react";
 import type { IconName } from "@/game/art/icons";
 import { TIME_SLOTS, type TimeSlot } from "@/lib/content/types";
 import { getLevel } from "@/lib/levels";
+import { useSettings } from "@/lib/settings";
 import { useGameStore } from "@/lib/store";
-import MuteButton from "./MuteButton";
 import { PixelIcon } from "./PixelArt";
 import SpillMug from "./SpillMug";
 
@@ -18,7 +18,8 @@ const SLOT_ICONS: Record<TimeSlot, IconName> = { morning: "sun", afternoon: "clo
 
 export default function Hud() {
   const run = useGameStore((state) => state.run);
-  const offline = useGameStore((state) => state.offline || state.save.offlineOnly);
+  const offlineOnly = useSettings((state) => state.offlineOnly);
+  const offline = useGameStore((state) => state.offline) || offlineOnly;
   const wait = useGameStore((state) => state.wait);
   const toggleJournal = useGameStore((state) => state.toggleJournal);
 
@@ -104,14 +105,11 @@ export default function Hud() {
             </span>
           )}
         </button>
-        <div className="flex items-center gap-2">
-          {offline && (
-            <span role="img" aria-label="Playing offline" title="Playing offline" className="pointer-events-auto">
-              <PixelIcon name="snowflake" scale={2} />
-            </span>
-          )}
-          <MuteButton />
-        </div>
+        {offline && (
+          <span role="img" aria-label="Playing offline" title="Playing offline" className="pointer-events-auto">
+            <PixelIcon name="snowflake" scale={2} />
+          </span>
+        )}
       </div>
     </div>
   );

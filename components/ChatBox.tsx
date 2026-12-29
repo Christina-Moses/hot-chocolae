@@ -9,6 +9,7 @@ import ContinueButton from "./ContinueButton";
 import Dialog from "./Dialog";
 import { Portrait } from "./PixelArt";
 import SpokenLine from "./SpokenLine";
+import TypedLine from "./TypedLine";
 import { useSpeech } from "./useSpeech";
 
 export default function ChatBox() {
@@ -76,9 +77,9 @@ export default function ChatBox() {
               ))}
             </p>
           ) : canJot ? (
-            <SpokenLine lineKey={`${chat.messagesLeft}-${speech.index}`} jotting={lineToJot(speech.line, level.name, chat.clue)} />
+            <SpokenLine lineKey={`${chat.messagesLeft}-${speech.index}`} jotting={lineToJot(speech.line, level.name, chat.clue)} shown={speech.shown} />
           ) : (
-            <p aria-live="polite" className="mt-1 min-h-11 leading-snug">{speech.line}</p>
+            <TypedLine text={speech.line} shown={speech.shown} />
           )}
         </div>
       </div>

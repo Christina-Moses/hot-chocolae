@@ -11,8 +11,8 @@ import FrostedDoor from "./FrostedDoor";
 import Hearts from "./Hearts";
 import HowToPlay from "./HowToPlay";
 import Logo from "./Logo";
-import MuteButton from "./MuteButton";
 import { PixelIcon, Portrait } from "./PixelArt";
+import SettingsButton from "./SettingsButton";
 
 export default function TitleScreen() {
   const save = useGameStore((state) => state.save);
@@ -24,7 +24,7 @@ export default function TitleScreen() {
   useSecretCodes();
 
   return (
-    <section aria-label="Title screen" className="screen bg-night/70!">
+    <section aria-label="Title screen" className="screen bg-night/70! pb-20!">
       <div className="flex w-full max-w-xl flex-col items-center gap-6">
         <Logo />
         <p className="-mt-2 text-center text-snow-shadow">A few days before Christmas, in {VILLAGE}</p>
@@ -70,7 +70,6 @@ export default function TitleScreen() {
               Read it as Written: Luke 2
             </Button>
           )}
-          <MuteButton />
           <Button tone="dusk" className="flex items-center gap-2" onClick={() => setEggsOpen(true)}>
             <PixelIcon name="egg" scale={2} />
             Eggs: <span className="font-digits font-bold">{eggsFound(save).length}/{EGG_TOTAL}</span>
@@ -78,6 +77,7 @@ export default function TitleScreen() {
         </div>
       </div>
 
+      <div className="fixed right-4 bottom-0"><SettingsButton /></div>
       {eggsOpen && <EggList onClose={() => setEggsOpen(false)} />}
       {helpOpen && <HowToPlay onClose={() => setHelpOpen(false)} />}
     </section>

@@ -7,9 +7,6 @@ const saveSchema = z.object({
   best: z.record(z.string(), z.number().int().min(1).max(5)),
   /** Easter eggs ever found. */
   eggs: z.array(z.string()),
-  muted: z.boolean().default(true),
-  /** Never ask the AI. */
-  offlineOnly: z.boolean().default(false),
   /** The Cocoa Code's reward. */
   marshmallow: z.boolean().default(false),
   /** The Christmas Eve story has been read to the end once. */
@@ -20,7 +17,7 @@ const saveSchema = z.object({
 
 export type Save = z.infer<typeof saveSchema>;
 export const EMPTY_SAVE: Save = {
-  best: {}, eggs: [], muted: true, offlineOnly: false, marshmallow: false, storySeen: false, devUnlock: false,
+  best: {}, eggs: [], marshmallow: false, storySeen: false, devUnlock: false,
 };
 
 export function loadSave(): Save {

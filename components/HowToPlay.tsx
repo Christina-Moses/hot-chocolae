@@ -2,7 +2,6 @@
 
 import type { ReactNode } from "react";
 import type { IconName } from "@/game/art/icons";
-import { useGameStore } from "@/lib/store";
 import Button from "./Button";
 import Dialog from "./Dialog";
 import { PixelIcon } from "./PixelArt";
@@ -15,13 +14,11 @@ const STEPS: { icon: IconName; title: string; text: string }[] = [
   { icon: "present", title: "Choose one gift", text: "On Christmas morning, go to the market. The best gifts match more than one thing they love, and a tag that mentions a hint helps." },
 ];
 
-const Key = ({ children }: { children: ReactNode }) => (
+export const Key = ({ children }: { children: ReactNode }) => (
   <kbd className="rounded-md border-2 border-cocoa bg-lantern px-1.5 font-pixel text-sm">{children}</kbd>
 );
 
 export default function HowToPlay({ onClose }: { onClose: () => void }) {
-  const offlineOnly = useGameStore((state) => state.save.offlineOnly);
-  const toggleOfflineOnly = useGameStore((state) => state.toggleOfflineOnly);
   return (
     <Dialog label="How to play" onClose={onClose} className="max-w-lg">
       <h2 className="font-pixel text-2xl text-cocoa">How to play</h2>
@@ -47,10 +44,10 @@ export default function HowToPlay({ onClose }: { onClose: () => void }) {
           Walk with the pad on the left. When an arrow bounces, tap the <Key>E</Key> button.
         </p>
       </div>
-      <label className="mt-3 flex items-start gap-2 text-sm">
-        <input type="checkbox" checked={offlineOnly} onChange={toggleOfflineOnly} className="mt-0.5 size-4 accent-cranberry" />
-        Play offline. You choose what to say from the written replies, and nothing is sent to an AI.
-      </label>
+      <p className="mt-3 flex items-center gap-3 text-sm">
+        <PixelIcon name="mitten" scale={2} />
+        Sound, offline play and comfort options are in the settings. Look for the mitten in the corner.
+      </p>
       <Button className="mt-4 w-full" onClick={onClose}>Got it</Button>
     </Dialog>
   );
