@@ -59,4 +59,19 @@ export const VILLAGER_PICKS: Record<string, Pick[]> = {
     ["A Letter to the Moon", "Not enough postage. Lovely, though."],
     ["Knots and String", "I read it on my round. Twice round, in fact."],
   ],
+  nutmeg: [
+    ["The Wick and the Wax", "He’s got the wax right. Bless him, he’s no idea about wicks."],
+    ["Never Trust a Goose", "Should be taught in schools, duck."],
+    ["Sixty Winters Away", "I meant to skip to the end. I’m glad I didn’t."],
+  ],
+  tobias: [
+    ["Ladders of the North", "Gripping. I held on the whole way through."],
+    ["What the Moth Said", "Mostly “lamp”. Still, very moving."],
+    ["The Long, Dark Night", "I didn’t open it. I liked the cover in daylight."],
+  ],
+  odette: [
+    ["The Lighthouse Keeper’s Soup", "Bring a handkerchief. Bring a spoon."],
+    ["One Hundred Happy Endings", "I cried at ninety-four of them."],
+    ["A Dog Called Tuesday", "He’s FINE. He’s fine the whole way through. I still wept."],
+  ],
 };

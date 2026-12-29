@@ -29,8 +29,17 @@ export default function Dialog({ label, onClose, position = "center", className 
     if (!panel.current?.contains(document.activeElement)) panel.current?.focus();
   }, []);
 
+  // A button that goes away once pressed takes the focus with it. Catch it, or Escape and Tab stop working.
+  useEffect(() => {
+    if (document.activeElement === document.body) panel.current?.focus({ preventScroll: true });
+  });
+
   return (
     <div
+      onMouseDown={(event) => {
+        // Nor should a click beside the panel.
+        if (event.target === event.currentTarget) event.preventDefault();
+      }}
       className={`absolute inset-0 z-20 flex justify-center p-3 sm:p-6 ${POSITIONS[position]}`}
     >
       <div

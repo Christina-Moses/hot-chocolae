@@ -2,6 +2,7 @@
 
 import { VILLAGERS } from "@/game/map";
 import { isFriend } from "@/lib/friends";
+import { nextHint } from "@/lib/gossip";
 import { getLevel } from "@/lib/levels";
 import { lineToJot, SPILL_MAX, useGameStore } from "@/lib/store";
 import Button from "./Button";
@@ -22,7 +23,8 @@ export default function VillagerBox() {
   if (!run || !talk || !villager) return null;
   const level = getLevel(run.levelId);
   const friend = isFriend(run, villager.id);
-  const canGossip = !run.christmas && !run.gossiped.includes(villager.id);
+  const more = run.christmas || talk.gossiped ? null : nextHint(run, villager.id);
+  const canGossip = more === "ready";
 
   return (
     <Dialog label={`Talking to ${villager.name}`} onClose={leaveVillager} position="bottom" nameTag={villager.name} className="max-w-xl">
@@ -37,6 +39,11 @@ export default function VillagerBox() {
           <SpokenLine lineKey={`${talk.line}-${speech.index}`} jotting={lineToJot(speech.line, villager.name, talk.clue)} shown={speech.shown} />
         </div>
       </div>
+      {speech.done && more && !canGossip && (
+        <p className="mt-2 text-sm text-cocoa-light">
+          {more === "friends" ? "There’s something they’re not saying. They might tell a friend." : "They might think of more on another day."}
+        </p>
+      )}
       <div className="mt-3 flex flex-wrap gap-2">
         {!speech.done ? (
           <ContinueButton key={`${talk.line}-${speech.index}`} onClick={speech.next} />

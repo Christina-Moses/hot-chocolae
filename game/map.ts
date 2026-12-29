@@ -1,5 +1,7 @@
 import type { Perch } from "@/lib/things";
 import { PLACE_NAMES } from "@/lib/content/places";
+import { TIME_SLOTS, type TimeSlot } from "@/lib/content/types";
+import type { VillagerId } from "@/lib/content/villagers";
 import type { RoomId } from "./rooms";
 
 /**
@@ -58,15 +60,7 @@ export interface Place extends Spot {
 }
 
 export interface Villager extends Spot {
-  /** How they mention where the target is, and that they have gone home. */
-  sighting: string;
-  awayLine: string;
-  christmasLine: string;
-  /** What they say when given a cookie, and once a postcard has reached them. */
-  cookieLine: string;
-  postcardLine: string;
-  /** Different greetings, so they don't say the same thing every time. */
-  lines: string[];
+  id: VillagerId;
   texture: string;
   /** Where they may stroll. Kept clear of the spots that other things need. */
   roam?: Rect;
@@ -205,59 +199,44 @@ export const PROPS: Prop[] = [
 
 export const PLAYER_START = { x: 240, y: 214 };
 
-export const VILLAGERS: Villager[] = [
-  {
-    id: "bram", texture: "bram", name: "Old Bram", action: "Say hello",
-    sighting: "Looking for {name}? Saw her {place}, not five minutes ago.",
-    awayLine: "{name}? Home by now. Goes in at dusk and draws the curtains.",
-    christmasLine: "Merry Christmas! Market’s open. Follow your nose, then your heart.",
-    cookieLine: "From my own oven? Let’s see. Crisp edge, soft middle. Oh, love. I could retire tomorrow.",
-    postcardLine: "Your postcard came! It’s up behind the till, next to the first bun I ever sold.",
-    line: "",
-    lines: [
-      "Mind the ice, love. And save room for a cinnamon bun.",
-      "Forty years of baking, and I still burn my thumb every morning.",
-      "Smell that? That’s the second batch. The first one was for me.",
-      "Snow’s good for dough. Makes it think.",
-    ],
-    x: 200, y: 166, arrowX: 200, arrowY: 146,
-    roam: { x: 178, y: 132, w: 40, h: 66 },
-  },
-  {
-    id: "pip", texture: "pip", name: "Pip", action: "Say hello",
-    sighting: "{name}’s {place}! I waved and she waved back with BOTH hands!",
-    awayLine: "{name}’s gone home! I said goodnight and she said, “Goodnight, Philip.” That’s not even my name!",
-    christmasLine: "It’s CHRISTMAS! Go go go! The market’s got everything!",
-    cookieLine: "For ME? A whole one? You’re my best grown-up. Don’t tell the others!",
-    postcardLine: "I got POST! With my NAME on it! I’ve shown it to everyone and also to the snowman!",
-    line: "",
-    lines: [
-      "This sled is the fastest in the whole village. Probably the world.",
-      "I’m not allowed on the pond with the sled any more. Ask me why!",
-      "The snowman winked at me. Nobody believes me!",
-      "I’ve eaten nine snowflakes today. The big ones are best.",
-    ],
-    x: 280, y: 174, arrowX: 280, arrowY: 156,
-    roam: { x: 264, y: 132, w: 28, h: 66 },
-  },
-  {
-    id: "wren", texture: "wren", name: "Wren", action: "Say hello",
-    sighting: "{name} went by just now. She’s {place}, if you’re after her.",
-    awayLine: "You’ve missed {name}. Home at six, every evening. I set my clock by her.",
-    christmasLine: "Merry Christmas. Last delivery of the year is yours to make. Try the market.",
-    cookieLine: "Oh! It’s still warm. I’ve carried other people’s parcels all day, and nobody ever hands me one.",
-    postcardLine: "I delivered a card to myself this morning. I knocked and everything. Thank you.",
-    line: "",
-    lines: [
-      "Forty-one parcels today, and every one of them rattles.",
-      "Somebody addressed a letter to “The Moon”. I’m working on it.",
-      "I never shake the parcels. I do listen to them.",
-      "My bag’s heavier than I am this week.",
-    ],
-    x: 128, y: 200, arrowX: 128, arrowY: 180,
-    roam: { x: 120, y: 196, w: 66, h: 24 },
-  },
+const villager = (id: VillagerId, name: string): Pick<Villager, "id" | "name" | "texture"> => ({ id, name, texture: id });
+
+/** Everyone who lives here, apart from the people being shopped for. */
+export const VILLAGERS = [
+  villager("bram", "Old Bram"),
+  villager("pip", "Pip"),
+  villager("wren", "Wren"),
+  villager("nutmeg", "Granny Nutmeg"),
+  villager("tobias", "Tobias Wick"),
+  villager("odette", "Odette"),
 ];
+
+/** Stretches of the village where somebody can stroll without standing in anybody's way. */
+const HAUNTS = {
+  treeWest: { x: 178, y: 132, w: 40, h: 62 },
+  treeEast: { x: 264, y: 132, w: 28, h: 62 },
+  postLane: { x: 124, y: 198, w: 52, h: 20 },
+  balcony: { x: 114, y: 112, w: 24, h: 12 },
+  street: { x: 268, y: 104, w: 40, h: 18 },
+  bookLane: { x: 388, y: 108, w: 12, h: 14 },
+  libraryLane: { x: 326, y: 132, w: 16, h: 52 },
+  marketPath: { x: 276, y: 228, w: 24, h: 32 },
+  doorstep: { x: 240, y: 278, w: 40, h: 10 },
+  marketEnd: { x: 400, y: 278, w: 36, h: 12 },
+  postWest: { x: 34, y: 200, w: 18, h: 16 },
+  pondside: { x: 157, y: 268, w: 15, h: 18 },
+} satisfies Record<string, Rect>;
+type Haunt = keyof typeof HAUNTS;
+
+/** Where each of them is, moment by moment. After the last day here, the first comes round again. */
+const ROUNDS: Record<VillagerId, [Haunt, Haunt, Haunt, Haunt][]> = {
+  bram: [["treeWest", "balcony", "treeWest", "street"], ["balcony", "treeWest", "marketPath", "treeWest"], ["street", "doorstep", "balcony", "treeEast"]],
+  pip: [["treeEast", "pondside", "marketPath", "treeEast"], ["pondside", "treeEast", "postLane", "doorstep"], ["marketPath", "treeEast", "pondside", "treeWest"]],
+  wren: [["postLane", "libraryLane", "balcony", "postWest"], ["street", "postWest", "libraryLane", "balcony"], ["postLane", "bookLane", "marketEnd", "balcony"]],
+  nutmeg: [["marketEnd", "treeWest", "marketEnd", "marketPath"], ["marketEnd", "marketPath", "treeWest", "marketEnd"], ["treeWest", "marketEnd", "marketPath", "doorstep"]],
+  tobias: [["libraryLane", "street", "treeEast", "postLane"], ["treeEast", "libraryLane", "street", "libraryLane"], ["libraryLane", "postLane", "treeEast", "street"]],
+  odette: [["bookLane", "marketEnd", "libraryLane", "bookLane"], ["libraryLane", "bookLane", "treeEast", "street"], ["bookLane", "street", "treeWest", "libraryLane"]],
+};
 
 export const PLACES: Place[] = [
   {
@@ -381,16 +360,25 @@ export const TARGET_STANDS: Record<PlaceId, { x: number; y: number }> = {
 };
 
 /** Where the villagers gather around the big tree on Christmas Eve. */
-const EVE_STANDS: Record<string, { x: number; y: number }> = {
-  wren: { x: 188, y: 206 },
+const EVE_STANDS: Record<VillagerId, Point> = {
+  tobias: { x: 170, y: 212 },
+  wren: { x: 190, y: 206 },
   bram: { x: 210, y: 198 },
   pip: { x: 274, y: 200 },
+  nutmeg: { x: 292, y: 206 },
+  odette: { x: 312, y: 212 },
 };
 
-export const VILLAGERS_ON_EVE: Villager[] = VILLAGERS.map((villager) => {
-  const { x, y } = EVE_STANDS[villager.id];
-  return { ...villager, x, y, arrowX: x, arrowY: y - 20, roam: undefined };
-});
+/** Everybody, standing where they are at this moment. */
+export function villagersAt(day: number, slot: TimeSlot, isEve: boolean): Villager[] {
+  return VILLAGERS.map((who, i) => {
+    const rounds = ROUNDS[who.id];
+    const roam = isEve ? undefined : HAUNTS[rounds[(day - 1) % rounds.length][TIME_SLOTS.indexOf(slot)]];
+    // Not all in the very middle, so two neighbours never line up.
+    const { x, y } = roam ? { x: Math.round(roam.x + roam.w * (0.3 + (i % 3) * 0.2)), y: Math.round(roam.y + roam.h / 2) } : EVE_STANDS[who.id];
+    return { ...who, action: "Say hello", line: "", x, y, arrowX: x, arrowY: y - 20, roam };
+  });
+}
 
 const INTERACT_RADIUS = 20;
 

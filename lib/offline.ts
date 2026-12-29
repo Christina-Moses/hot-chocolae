@@ -32,13 +32,15 @@ export interface Judgement {
 
 const SPILL_BY_DIRECTNESS: Record<Directness, number> = { 0: 0, 1: 4, 2: 14, 3: 35 };
 const GOSSIP_SPILL = 15;
+/** Hardly worth repeating. */
+const VAGUE_SPILL = 5;
 
 export function spillFor(directness: Directness, level: Level, skating = false): number {
   return Math.round(SPILL_BY_DIRECTNESS[directness] * level.spillRate * (skating ? 0.5 : 1));
 }
 
 /** Gossip travels. */
-export const gossipSpill = (level: Level) => Math.round(GOSSIP_SPILL * level.spillRate);
+export const gossipSpill = (level: Level, isVague = false) => Math.round((isVague ? VAGUE_SPILL : GOSSIP_SPILL) * level.spillRate);
 
 const SNOOP_SPILL = 12;
 

@@ -12,8 +12,8 @@ import { THING_ART } from "./art/things";
 import { createTextures } from "./art/textures";
 import { lightKey, paintLightMap } from "./lighting";
 import {
-  BIG_TREE, CHIMNEYS, COTTAGE, PLAYER_START, PROPS, VILLAGERS, VILLAGERS_ON_EVE, WORLD_H, WORLD_W,
-  LETTER_SPOT, PERCHES, POND, TARGET_STANDS, areaAt, canStand, doorstepOf, isBehindCottage, isPathTile, nearestSpot, pondDistance, step, TILE,
+  BIG_TREE, CHIMNEYS, COTTAGE, PLAYER_START, PROPS, WORLD_H, WORLD_W,
+  LETTER_SPOT, PERCHES, POND, TARGET_STANDS, areaAt, canStand, doorstepOf, isBehindCottage, isPathTile, nearestSpot, pondDistance, step, TILE, villagersAt,
   type Prop, type Spot, type Villager,
 } from "./map";
 import { STEP_LENGTH, WalkScene } from "./WalkScene";
@@ -170,7 +170,7 @@ export class VillageScene extends WalkScene {
   private addPeople(): void {
     const shadow = (x: number, y: number) =>
       this.add.image(x, y, "shadow").setAlpha(0.25).setDepth(DEPTH.shadow);
-    this.crowd = VILLAGERS.map((villager) => ({ ...villager }));
+    this.crowd = villagersAt(1, this.shownLight, false);
     this.villagers = this.crowd.map((spot, i) => ({
       spot,
       facing: "down",
@@ -252,7 +252,7 @@ export class VillageScene extends WalkScene {
     this.placeTarget(run);
 
     const isEve = run !== null && isChristmasEve(getLevel(run.levelId), run.day, run.slot);
-    this.gatherVillagers(isEve);
+    this.moveVillagers(villagersAt(run?.day ?? 1, light, isEve));
     if (isEve) {
       // Join them in front of the tree.
       this.pos = { ...PLAYER_START };
@@ -260,10 +260,9 @@ export class VillageScene extends WalkScene {
     }
   }
 
-  /** On Christmas Eve everyone stands by the tree. Otherwise they go back to strolling. */
-  private gatherVillagers(isEve: boolean): void {
-    if (isEve === !this.crowd[0].roam) return;
-    (isEve ? VILLAGERS_ON_EVE : VILLAGERS).forEach((villager, i) => {
+  /** Everybody goes about their day, out of sight behind the day card. */
+  private moveVillagers(everyone: Villager[]): void {
+    everyone.forEach((villager, i) => {
       Object.assign(this.crowd[i], villager);
       this.villagers[i].goal = null;
       this.villagers[i].facing = "down";

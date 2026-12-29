@@ -53,7 +53,7 @@ export default function Postcard() {
             onClick={() => setTo(id)}
             className={`flex flex-col items-center rounded-xl border-2 p-2 ${to === id ? "border-cranberry bg-lantern/40" : "border-cocoa/25 bg-[#fffaf0] hover:border-cocoa"}`}
           >
-            <Portrait character={texture} scale={2} />
+            <div><Portrait character={texture} scale={2} /></div>
             <span className="mt-1 font-pixel text-sm leading-tight text-cocoa">{name}</span>
             {isFriend(run, id) && <span className="text-xs text-cranberry">Friend</span>}
           </button>

@@ -139,6 +139,29 @@ const LOOKS: Record<string, Look> = {
     all: { 2: "....orrrrrro....", 3: "...orrrrrrrro...", 4: "..oRRRRRRRRRRo.." },
     down: { 3: "...orrryyrrro...", 10: "   oTTTTTlTTo   ", 11: "   oTTTTlTTTo   ", 12: "   oKtTlTTcKo   " },
   },
+  nutmeg: {
+    // A white bun, round glasses and a big shawl.
+    slots: { H: "s", h: "w", K: "1", S: "R", T: "r", t: "R", L: "D", B: "C" },
+    all: { 0: "......osso......", 1: ".....osswwo.....", 2: "    osswwsso    ", 13: "...oDDDDDDDDo..." },
+    down: { 6: "...oHgXggXgHo...", 9: "...orrrrrrrro...", 10: "  orrRrrrrRrro  ", 11: "  orrrRyyRrrro  ", 12: "...orKRrrRKro..." },
+    up: { 9: "...orrrrrrrro...", 10: "  orrRrrrrRrro  ", 11: "  orrrRrrRrrro  ", 12: "...orrrRRrrro..." },
+    left: { 6: "...ogXgHHHHHo...", 9: "...orrrrrrro....", 10: "   orRrrrrRro   ", 11: "   orrRrrRrro   " },
+  },
+  tobias: {
+    // A tall hat, so that somebody can see over the snow.
+    slots: { H: "c", h: "C", K: "3", S: "y", T: "g", t: "D", L: "d", B: "C" },
+    all: { 0: "....odddddDo....", 1: "....odddddDo....", 2: "....odddddDo....", 3: "....oyyyyyOo....", 4: "..oddddddddddo.." },
+    down: { 8: "....occcccco....", 10: "    TTyTTTTT    ", 11: "    TTyTTTTT    ", 12: "...oKtOTTTtKo..." },
+    left: { 8: "....occccHho....", 10: "    oTTTTyyo    ", 11: "    oTTtTTyo    " },
+  },
+  odette: {
+    // A cloud of red curls, and a handkerchief at the ready.
+    slots: { H: "O", h: "l", K: "2", S: "a", T: "p", t: "P", L: "P", B: "c" },
+    all: { 0: ".....oOoOoo.....", 1: "...ooOOOOOOoo...", 2: "..oOOlOOOOlOOo..", 3: "..oOOOOlOOOOOo..", 4: "..olOOOOOOOlOo.." },
+    down: { 5: "..oOOKKOKKOOOo..", 6: "..oOlKXKKXKlOo..", 7: "..oOOKXKKXKOOo..", 8: "...oOKKKKKKOo...", 12: "...oKtTTTTssso..", 13: "....ottttossso.." },
+    up: { 5: "..oOOOOOlOOOOo..", 6: "..oOlOOOOOOlOo..", 7: "..oOOOOlOOOOOo..", 8: "...oOlOOOOlOo..." },
+    left: { 5: "...oKKKOOOOOOo..", 6: "...oKXKKOOlOOo..", 7: "...oKXKKOOOOOo..", 8: "....oKKKKOlOo..." },
+  },
 };
 
 export const CHARACTER_NAMES = Object.keys(LOOKS);

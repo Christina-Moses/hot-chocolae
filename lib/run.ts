@@ -66,7 +66,7 @@ export const runSchema = z
     history: z.array(z.object({ from: z.enum(["player", "target"]), text: z.string().max(800) })).max(HISTORY_MAX),
     /** A subject the target has opened but not explained yet. */
     thread: z.object({ topicId: z.string().max(40), heldBack: z.boolean() }).nullable(),
-    /** Villagers who have already shared what they know. */
+    /** Villagers who have shared a hint, once for each. */
     gossiped: ids,
     /** Eggs found this run. Most only work once. */
     eggs: z.array(z.enum(EGG_IDS as [EggId, ...EggId[]])),
@@ -92,6 +92,8 @@ export const runSchema = z
       })
       .nullable()
       .default(null),
+    /** How often the player has talked to each villager: on how many days, the last of them, and how many times. */
+    talks: z.record(z.string().max(40), z.object({ days: z.number().int().min(1).max(31), last: z.number().int().min(1).max(31), times: z.number().int().min(1) })).default({}),
     /** The last day the player baked, and the cookies still in their pocket. */
     baked: z.number().int().min(0).default(0),
     cookies: z.number().int().min(0).max(99).default(0),
@@ -130,6 +132,7 @@ export const newRun = (levelId: string, seed: number): Run => ({
   items: [],
   switched: [],
   visit: null,
+  talks: {},
   baked: 0,
   cookies: 0,
   friends: [],

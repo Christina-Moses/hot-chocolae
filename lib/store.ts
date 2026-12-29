@@ -10,14 +10,17 @@ import { EGG_TOTAL, EGGS, eggsFound, explore, withTold, type EggId } from "./egg
 import { answerChoice, makeChoices, type Choice, type GuideContext, type Thread } from "./guide";
 import { getLevel, isChristmasEve, targetPlace, VILLAGE } from "./levels";
 import {
-  gossipSpill, judge, namesUsual, offlineChat, spillFor, villagerTopic,
+  gossipSpill, judge, namesUsual, offlineChat, spillFor,
   type ChatReply, type Clue, type Judgement, type Mood,
 } from "./offline";
 import { hiddenAt, remember, type MemoryId } from "./memories";
 import { makeProfile, newSeed } from "./profile";
 import { newRun, type Jotting, type Mark, type Note, type Notice, type Run, type Sort } from "./run";
 import { clearGames, loadGames, NO_GAMES, readCode, writeCode, writeGame, type Games } from "./saves";
-import { befriend, isFriend, postcardArrived } from "./friends";
+import { VILLAGER_TALK, type VillagerId } from "./content/villagers";
+import { eventOn } from "./events";
+import { befriend, isFriend, postcardArrived, withTalk } from "./friends";
+import { hintFrom, hintsGiven, nextHint } from "./gossip";
 import { playRecord } from "./record";
 import { actInRoom, lookAt } from "./roomActions";
 import { useSettings } from "./settings";
@@ -69,8 +72,8 @@ interface Chat {
   canType: boolean;
 }
 
-interface VillagerTalk {
-  id: string;
+interface Conversation {
+  id: VillagerId;
   line: string;
   clue: Clue | null;
   /** True once gossip has been shared, which uses up the time slot. */
@@ -100,7 +103,7 @@ interface GameState {
   watched: boolean;
   run: Run | null;
   chat: Chat | null;
-  villager: VillagerTalk | null;
+  villager: Conversation | null;
   outcome: Outcome | null;
   /** The last answer came from the offline engine. */
   offline: boolean;
@@ -244,6 +247,22 @@ function guideContext(run: Run, place: PlaceId, revealed: string | null, isFirst
     warmedUp: run.warmedUp,
     random: Math.random,
   };
+}
+
+/** What a villager says when the player walks up: something new every day, and whoever they have seen. */
+function greet(run: Run, id: VillagerId): Pick<GameState, "run" | "villager"> {
+  const talk = VILLAGER_TALK[id];
+  const says = (line: string) => ({ id, line, clue: null, gossiped: false });
+  if (run.christmas) return { run, villager: says(talk.christmasLine) };
+  const level = getLevel(run.levelId);
+  const before = run.talks[id];
+  const isPosted = before !== undefined && postcardArrived(run, id) && !run.friends.includes(id);
+  const life = talk.life[(before?.times ?? 0) % talk.life.length];
+  const event = eventOn(level, run.day);
+  const news = !before ? talk.intro : isPosted ? talk.postcardLine : before.last !== run.day && event ? talk.events[event] : life;
+  const where = placesOn(run.levelId).find((place) => place.id === targetPlace(level, run.day, run.slot));
+  const seen = (where ? talk.sighting : talk.awayLine).replace("{name}", level.name).replace("{place}", where?.sighting ?? "");
+  return { run: withTalk(isPosted ? befriend(run, id) : run, id), villager: says(`${news} ${seen}`) };
 }
 
 const canType = () => !useSettings.getState().offlineOnly && !aiIsResting();
@@ -462,14 +481,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
     }
     const villager = VILLAGERS.find((v) => v.id === nearby.id);
     if (villager) {
-      const level = getLevel(run.levelId);
-      const where = places.find((p) => p.id === targetPlace(level, run.day, run.slot));
-      const greeting = villager.lines[(run.seed + run.day * 3 + TIME_SLOTS.indexOf(run.slot)) % villager.lines.length];
-      const isPosted = postcardArrived(run, villager.id) && !run.friends.includes(villager.id);
-      const line = run.christmas
-        ? villager.christmasLine
-        : `${isPosted ? villager.postcardLine : greeting} ${(where ? villager.sighting : villager.awayLine).replace("{name}", level.name).replace("{place}", where?.sighting ?? "")}`;
-      set({ panel: "villager", message: null, run: isPosted ? befriend(run, villager.id) : run, villager: { id: villager.id, line, clue: null, gossiped: false } });
+      set({ panel: "villager", message: null, ...greet(run, villager.id) });
       return;
     }
     const timesInARow = get().timesInARow + 1;
@@ -581,30 +593,25 @@ export const useGameStore = create<GameState>()((set, get) => ({
 
   gossip: () => {
     const { run, villager } = get();
-    if (!run || !villager || run.christmas || run.gossiped.includes(villager.id)) return;
+    if (!run || !villager || villager.gossiped || run.christmas || nextHint(run, villager.id) !== "ready") return;
     const level = getLevel(run.levelId);
-    const profile = makeProfile(run.seed, level);
-    const index = VILLAGERS.findIndex((v) => v.id === villager.id);
-    const topic = villagerTopic(profile, run.seed, index, run.told);
-    if (!topic) {
-      set({ villager: { ...villager, line: `You already know ${level.name} better than I do!`, clue: null } });
-      return;
-    }
-    const clue: Clue = { text: topic.gossip, interestId: topic.id, isHerring: profile.herrings.includes(topic) };
+    const { text, topicId, isHerring } = hintFrom(run, villager.id);
+    const isVague = hintsGiven(run, villager.id) === 0;
     // Friends keep it to themselves.
-    const next = withTold(isFriend(run, villager.id) ? run : withSpill(run, gossipSpill(level)), topic.id);
+    const spilled = isFriend(run, villager.id) ? run : withSpill(run, gossipSpill(level, isVague));
+    // Something odd is not yet something known.
+    const next = isVague ? spilled : withTold(spilled, topicId);
     set({
       run: { ...next, gossiped: [...next.gossiped, villager.id] },
-      villager: { ...villager, line: topic.gossip, clue, gossiped: true },
+      villager: { ...villager, line: text, clue: { text, interestId: topicId, isHerring }, gossiped: true },
     });
   },
 
   giveCookie: () => {
     const { run, villager } = get();
-    const person = VILLAGERS.find(({ id }) => id === villager?.id);
-    if (!run || !villager || !person || run.cookies === 0 || isFriend(run, person.id)) return;
+    if (!run || !villager || run.cookies === 0 || isFriend(run, villager.id)) return;
     playSound("chime");
-    set({ run: { ...befriend(run, person.id), cookies: run.cookies - 1 }, villager: { ...villager, line: person.cookieLine, clue: null } });
+    set({ run: { ...befriend(run, villager.id), cookies: run.cookies - 1 }, villager: { ...villager, line: VILLAGER_TALK[villager.id].cookieLine, clue: null } });
   },
 
   sendPostcard: (villagerId) => {

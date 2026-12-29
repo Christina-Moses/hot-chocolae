@@ -90,7 +90,7 @@ Settings live in `lib/settings.ts` and their own localStorage key, `hot-chocolae
 
 16×16 pixel sprites defined as palette-indexed arrays and turned into Phaser textures at startup, scaled 3× with pixel-perfect rendering.
 
-Sprites needed: player (4 directions, 2-frame walk), Mistelle, Sécrétte, 3 villagers, snow tile, path tile, pine tree, cottage (3 tiles wide), café, bookshop and record store, post office, market stall, Christmas tree (big, center of town), frozen pond tiles, lamp post, snowman, teapot, mailbox.
+Sprites needed: player (4 directions, 2-frame walk), Mistelle, Sécrétte, 6 villagers, snow tile, path tile, pine tree, cottage (3 tiles wide), café, bookshop and record store, post office, market stall, Christmas tree (big, center of town), frozen pond tiles, lamp post, snowman, teapot, mailbox.
 
 ---
 
@@ -151,8 +151,6 @@ Every building has a door. E at a door fades into its room; walking out through 
 
 **Library on Sécrétte's level:** her desk, her coat and one answer in the shared crossword. One hints at a real interest, one is a herring and one says nothing, in an order dealt from the seed. Each is a close look.
 
-**Friends** (`lib/friends.ts`): a villager who has had a cookie or a postcard. A small heart shows in their box, and their gossip no longer fills the Spill mug.
-
 **Shop sounds:** an oven ding, a page rustle and a stamp thump, in `lib/sounds.ts`.
 
 ### Noticing
@@ -169,7 +167,13 @@ Four things are hidden on Mistelle's level: under the armchair cushion at home, 
 
 The bookshop, post office and library are there to look around, until Stage 7 fills them in.
 
-Three scripted villagers (no AI) wander the square: Old Bram the baker, Pip the kid with a sled, and Wren who runs the post office. Each has a few cozy lines. They can also gossip about the target, which gives a strong hint but raises the Spill meter, because gossip travels.
+Six scripted villagers (no AI) live here: **Old Bram** the baker, **Pip** with a sled made out of a door, **Wren** who is the post, **Granny Nutmeg** who names her candles, **Tobias Wick** the lamplighter who is afraid of the dark, and **Odette** who owns the bookshop and cries at everything. Their words are in `lib/content/villagers.ts`.
+
+- **Meeting them:** the first time, each says who they are, something from before, and a quirk, one line at a time. After that they open each day with a line about that day's event (`lib/events.ts`), and have more about their own life for anyone who comes back. They never run out, and always say where the target is.
+- **Where they are:** each has a round of haunts that changes through the day and from day to day (`HAUNTS` and `ROUNDS` in `game/map.ts`). No two share one, and none is in the way of a door or the target. On Christmas Eve they all stand by the big tree.
+- **Layered hints** (`lib/gossip.ts`): the run's four real interests and two herrings are dealt out from the seed, one to each villager, and never to someone the gossip mentions. Each has three hints about theirs, and each hint uses one moment: something vague (straight away), the gossip itself (after talking on two days, or as a friend), and the plain truth (only as a friend). The box says when there is more to come.
+- **Spill:** the vague hint adds 5 and the gossip 15, times the level's rate. Friends add nothing.
+- **Friends** (`lib/friends.ts`): talking on three different days, a cookie, or a postcard. A small heart shows in their box.
 
 ---
 
