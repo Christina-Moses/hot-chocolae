@@ -8,6 +8,7 @@ import Button from "./Button";
 import Dialog from "./Dialog";
 import { PixelIcon } from "./PixelArt";
 import { SLOT_LABELS } from "./Hud";
+import RecipePage from "./RecipePage";
 import Scrapbook from "./Scrapbook";
 
 const MARKS: { mark: Mark; label: string; on: string }[] = [
@@ -15,11 +16,12 @@ const MARKS: { mark: Mark; label: string; on: string }[] = [
   { mark: "herring", label: "Herring", on: "bg-cranberry text-cream" },
 ];
 
-type PageId = "notes" | "stickers";
-const PAGES: { id: PageId; label: string }[] = [{ id: "notes", label: "Notes" }, { id: "stickers", label: "Scrapbook" }];
+type PageId = "notes" | "stickers" | "recipe";
+const PAGES: { id: "notes" | "stickers"; label: string }[] = [{ id: "notes", label: "Notes" }, { id: "stickers", label: "Scrapbook" }];
 
 export default function Journal() {
   const run = useGameStore((state) => state.run);
+  const save = useGameStore((state) => state.save);
   const markNote = useGameStore((state) => state.markNote);
   const jot = useGameStore((state) => state.jot);
   const closePanel = useGameStore((state) => state.closePanel);
@@ -55,8 +57,11 @@ export default function Journal() {
             {label} <span className="font-digits">{run[id].length}</span>
           </button>
         ))}
+        {save.scraps.length > 0 && (
+          <button type="button" role="tab" aria-label="A page with no name" aria-selected={page === "recipe"} onClick={() => setPage("recipe")} className={`pill ${page === "recipe" ? "bg-lantern!" : ""}`}>?</button>
+        )}
       </div>
-      {page === "stickers" ? <Scrapbook stickers={run.stickers} /> : run.notes.length === 0 ? (
+      {page === "recipe" ? <RecipePage save={save} /> : page === "stickers" ? <Scrapbook stickers={run.stickers} /> : run.notes.length === 0 ? (
         <p className="py-8 text-center">Nothing yet. When somebody says something worth remembering, tap the pencil to jot it down.</p>
       ) : (
         <>

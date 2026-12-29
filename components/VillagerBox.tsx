@@ -16,6 +16,7 @@ export default function VillagerBox() {
   const run = useGameStore((state) => state.run);
   const talk = useGameStore((state) => state.villager);
   const gossip = useGameStore((state) => state.gossip);
+  const cocoaMode = useGameStore((state) => state.save.marshmallow);
   const giveCookie = useGameStore((state) => state.giveCookie);
   const leaveVillager = useGameStore((state) => state.leaveVillager);
   const speech = useSpeech(talk?.line ?? "", talk?.line ?? "");
@@ -23,7 +24,7 @@ export default function VillagerBox() {
   if (!run || !talk || !villager) return null;
   const level = getLevel(run.levelId);
   const friend = isFriend(run, villager.id);
-  const more = run.christmas || talk.gossiped ? null : nextHint(run, villager.id);
+  const more = run.christmas || talk.gossiped ? null : nextHint(run, villager.id, cocoaMode);
   const canGossip = more === "ready";
 
   return (
@@ -36,6 +37,7 @@ export default function VillagerBox() {
           )}
         </div>
         <div>
+          {talk.hello && speech.index === 0 && <p className="mb-1 font-pixel text-cocoa">{talk.hello}</p>}
           <SpokenLine lineKey={`${talk.line}-${speech.index}`} jotting={lineToJot(speech.line, villager.name, talk.clue)} shown={speech.shown} />
         </div>
       </div>

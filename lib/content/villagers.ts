@@ -12,6 +12,8 @@ export interface VillagerTalk {
   sighting: string;
   awayLine: string;
   christmasLine: string;
+  /** In Cocoa mode, once they know the player's name. */
+  hello: string;
   /** Given a cookie, and once a postcard has reached them. */
   cookieLine: string;
   postcardLine: string;
@@ -40,6 +42,7 @@ export const VILLAGER_TALK = {
     sighting: "Looking for {name}? Saw her {place}, not five minutes ago.",
     awayLine: "{name}? Home by now. Goes in at dusk and draws the curtains.",
     christmasLine: "Merry Christmas! Market’s open. Follow your nose, then your heart.",
+    hello: "Come in out of the cold, {you}, love.",
     cookieLine: "From my own oven? Let’s see. Crisp edge, soft middle. Oh, love. I could retire tomorrow.",
     postcardLine: "Your postcard came! It’s up behind the till, next to the first bun I ever sold.",
     plainly: {
@@ -67,6 +70,7 @@ export const VILLAGER_TALK = {
     sighting: "{name}’s {place}! I waved and she waved back with BOTH hands!",
     awayLine: "{name}’s gone home! I said goodnight and she said, “Goodnight, Philip.” That’s not even my name!",
     christmasLine: "It’s CHRISTMAS! Go go go! The market’s got everything!",
+    hello: "It’s {you}! Everyone, it’s {you}!",
     cookieLine: "For ME? A whole one? You’re my best grown-up. Don’t tell the others!",
     postcardLine: "I got POST! With my NAME on it! I’ve shown it to everyone and also to the snowman!",
     plainly: {
@@ -94,6 +98,7 @@ export const VILLAGER_TALK = {
     sighting: "{name} went by just now. She’s {place}, if you’re after her.",
     awayLine: "You’ve missed {name}. Home at six, every evening. I set my clock by her.",
     christmasLine: "Merry Christmas. Last delivery of the year is yours to make. Try the market.",
+    hello: "{you}. No parcels today, just a hello.",
     cookieLine: "Oh! It’s still warm. I’ve carried other people’s parcels all day, and nobody ever hands me one.",
     postcardLine: "I delivered a card to myself this morning. I knocked and everything. Thank you.",
     plainly: {
@@ -121,6 +126,7 @@ export const VILLAGER_TALK = {
     sighting: "{name}, duck? She’s {place}. Lovely colour in her cheeks.",
     awayLine: "{name}’s gone in for the night, duck. Quite right too, in this cold.",
     christmasLine: "Merry Christmas, duck. Pick the one that made you think of her before you thought of the price.",
+    hello: "There you are, {you}, duck.",
     cookieLine: "Oh, you good soul. I’ll have half now, and half at four in the morning when nobody’s looking.",
     postcardLine: "I had your card, duck. I’ve propped it up where Harold can see it.",
     plainly: {
@@ -148,6 +154,7 @@ export const VILLAGER_TALK = {
     sighting: "I saw her from the top of the ladder. {name}’s {place}.",
     awayLine: "{name}’s window is lit, so she’s home. I always check that one twice.",
     christmasLine: "Merry Christmas! The lamps are off, and it’s bright as anything. Best morning of the year.",
+    hello: "Mind the ladder, {you}. Good to see you.",
     cookieLine: "For me? People usually only hand me things to change. I’ll eat it at the top, with the view.",
     postcardLine: "Your card came. I read it by three different lamps, to be sure. It’s good in all of them.",
     plainly: {
@@ -175,6 +182,7 @@ export const VILLAGER_TALK = {
     sighting: "{name}? She’s {place}. She looked so happy that I had to look away.",
     awayLine: "{name}’s gone home. She said goodnight to everyone by name. I’m not over it.",
     christmasLine: "Merry Christmas. Oh, look at you, all wrapped up. Go on, before I start.",
+    hello: "Oh, {you}. You came to say hello. Don’t look at me.",
     cookieLine: "You made this? For me? No, no, I’m all right. It’s a very moving cookie.",
     postcardLine: "Your card. I’ve read it six times. It’s only one line long, and I needed to sit down.",
     plainly: {
@@ -183,6 +191,9 @@ export const VILLAGER_TALK = {
     },
   },
 } satisfies Record<string, VillagerTalk>;
+
+/** Bram says this once, in passing, and thinks nothing of it. */
+export const RECIPE_ASIDE = "The cocoa at the café’s all right. It isn’t my grandmother’s, mind. Hers was written in arrows, like a dance. Got torn up and scattered, years back. Shame, that.";
 
 export type VillagerId = keyof typeof VILLAGER_TALK;
 

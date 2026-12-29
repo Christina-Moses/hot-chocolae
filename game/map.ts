@@ -347,6 +347,12 @@ const SECRETTE_SECRETS = SECRET_SPOTS.map((spot) => (spot.id === "window" ? { ..
 /** Behind the café, where almost nobody goes. */
 export const LETTER_SPOT: Spot = { id: "letter", name: "Something in the snow", action: "Pick it up", line: "", x: 252, y: 44, arrowX: 252, arrowY: 34 };
 
+/** Two scraps of paper out in the snow, until they are picked up. */
+export const SCRAP_SPOTS: Spot[] = [
+  { id: "under-tree", name: "Something under the tree", action: "Pick it up", line: "", x: 224, y: 197, arrowX: 222, arrowY: 180 },
+  { id: "behind-snowman", name: "Behind the snowman", action: "Look down", line: "", x: 170, y: 234, arrowX: 170, arrowY: 212 },
+];
+
 /** Where the target stands when they are at each place. */
 export const TARGET_STANDS: Record<PlaceId, { x: number; y: number }> = {
   square: { x: 268, y: 206 },

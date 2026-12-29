@@ -257,7 +257,17 @@ Hard to find, genuinely useful, and tracked on the title screen ("Eggs: x/7").
 6. **Hypothetical loophole:** asking in hypotheticals ("If you were stranded on an island, what three things would you bring?") counts as indirect. Mention it nowhere in the UI; players discover it.
 7. **Sécrétte's order:** read the café menu board, then mention her exact usual order to her. She warms up and gives longer, more open replies for the rest of the run.
 
-**Secret cosmetic:** The Cocoa Code (↑↑↓↓←→←→BA) on the title screen turns on "Marshmallow mode": snowflakes become tiny marshmallows and the player gets a scarf. It doesn't count as an egg. Typing "fragile" on the title screen opens every level, for testing. On touch screens, tapping the faded "t" in the logo 5 times does the first, and holding the "???" door for 3 seconds opens a text box for the word.
+**Grandma's lost recipe** (`lib/recipe.ts`), never announced as a quest:
+
+- The second time the player talks to Old Bram, he mentions once per run that his grandmother's cocoa was "written in arrows, like a dance".
+- Five torn scraps: ↑↑ behind the café's copper urn, ↓↓ in the bakery's butter churn, ←→ under the big tree, ←→ in a book on the library's far shelves, and "B, A" ("Butter, then Almonds") behind the snowman. Indoors, the second look finds them. They are kept for good, across runs, and fill a "?" page in the journal.
+- With all five, the café stove opens the recipe: ten steps, by arrow keys with B and A, or by on-screen arrows and two jars. A wrong step starts again. Finishing it turns on Cocoa mode, and asks for a name, which is optional.
+- **Cocoa mode:** marshmallow snow and a scarf; a marshmallow on the Spill mug that catches the first mistake of each run (any slip worth 10 or more); villagers use the player's name; gossip spills half as much, the second hint needs no wait, and the plain truth needs only two days or friendship. The stove can turn it off again.
+- **The name** is a setting (Play tab, in Cocoa mode). It stays on the device: never in a run, a save code or an AI request.
+- **Midnight Cocoa:** five hearts with Mistelle in Cocoa mode shows a last scene, before the results, of the two of them on the doorstep. It can be looked back on.
+- Both are listed under "Older secrets" below the easter eggs, and don't count as eggs.
+
+**The Cocoa Code** (↑↑↓↓←→←→BA) on the title screen turns Cocoa mode on or off without the recipe. Typing "fragile" on the title screen opens every level, for testing. On touch screens, tapping the faded "t" in the logo 5 times does the first, and holding the "???" door for 3 seconds opens a text box for the word.
 
 ---
 

@@ -94,6 +94,10 @@ export const runSchema = z
       .default(null),
     /** How often the player has talked to each villager: on how many days, the last of them, and how many times. */
     talks: z.record(z.string().max(40), z.object({ days: z.number().int().min(1).max(31), last: z.number().int().min(1).max(31), times: z.number().int().min(1) })).default({}),
+    /** Bram has mentioned his grandmother's cocoa. He only does it once. */
+    heardOfRecipe: z.boolean().default(false),
+    /** The marshmallow on the Spill mug has caught its one mistake. */
+    lidSpent: z.boolean().default(false),
     /** The last day the player baked, and the cookies still in their pocket. */
     baked: z.number().int().min(0).default(0),
     cookies: z.number().int().min(0).max(99).default(0),
@@ -133,6 +137,8 @@ export const newRun = (levelId: string, seed: number): Run => ({
   switched: [],
   visit: null,
   talks: {},
+  heardOfRecipe: false,
+  lidSpent: false,
   baked: 0,
   cookies: 0,
   friends: [],

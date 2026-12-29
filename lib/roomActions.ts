@@ -7,7 +7,9 @@ import { ITEMS } from "./items";
 import { getLevel } from "./levels";
 import { snoopSpill, villagerTopic } from "./offline";
 import { makeProfile } from "./profile";
+import { withSpill } from "./recipe";
 import type { Jotting, Notice, Run } from "./run";
+import type { Save } from "./storage";
 import { isPrivate, type PlacedThing } from "./things";
 import { looksLeft } from "./visits";
 import type { SoundName } from "./sounds";
@@ -54,12 +56,12 @@ const CAUGHT: Record<string, string[]> = {
 };
 
 /** Looks at something of somebody's. Being seen gives the game away a little, and shows nothing. */
-export function lookAt(thing: PlacedThing, perch: string, run: Run, timesSoFar: number, room: RoomId | null, watched: boolean): Omit<RoomResult, "panel" | "nearby" | "toast"> & { noticing: Notice | null } {
+export function lookAt(thing: PlacedThing, perch: string, run: Run, timesSoFar: number, room: RoomId | null, watched: boolean, save: Save): Omit<RoomResult, "panel" | "nearby" | "toast"> & { noticing: Notice | null } {
   const result = { timesInARow: timesSoFar + 1, jotting: null };
   if (watched && isPrivate(room)) {
-    const spill = run.spill + snoopSpill(getLevel(run.levelId));
+    const next = withSpill(run, snoopSpill(getLevel(run.levelId)), save);
     const lines = CAUGHT[run.levelId];
-    return { ...result, run: { ...run, spill }, message: `${lines[(run.spill + timesSoFar) % lines.length]} The Spill mug fills.`, noticing: null };
+    return { ...result, run: next, message: `${lines[(run.spill + timesSoFar) % lines.length]} ${next.lidSpent === run.lidSpent ? "The Spill mug fills." : "The marshmallow lid catches it."}`, noticing: null };
   }
   const { visit } = run;
   const isNew = visit !== null && !visit.looked.includes(perch);

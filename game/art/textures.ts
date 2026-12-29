@@ -101,6 +101,7 @@ export function createTextures(textures: Phaser.Textures.TextureManager): void {
   add("flakeBig", scenery.flakeBig);
   add("marshmallowSmall", scenery.marshmallowSmall);
   add("marshmallowBig", scenery.marshmallowBig);
+  add("scrap", scenery.scrap);
   add("smoke", scenery.smoke);
   add("bulb", scenery.bulb);
   add("shadow", scenery.shadow);

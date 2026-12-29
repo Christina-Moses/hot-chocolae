@@ -6,7 +6,7 @@ import { aiIsResting } from "@/lib/aiClient";
 import { COPYRIGHT } from "@/lib/copyright";
 import { previewMusicBox } from "@/lib/musicBox";
 import { playSound } from "@/lib/sounds";
-import { TEXT_SPEEDS, useSettings, type Settings as SettingValues, type TextSpeed } from "@/lib/settings";
+import { NAME_MAX, TEXT_SPEEDS, useSettings, type Settings as SettingValues, type TextSpeed } from "@/lib/settings";
 import { useGameStore } from "@/lib/store";
 import Button from "./Button";
 import Dialog from "./Dialog";
@@ -120,6 +120,8 @@ const SPEED_LABELS: Record<TextSpeed, string> = { slow: "Slow", normal: "Normal"
 
 function PlayTab() {
   const textSpeed = useSettings((state) => state.textSpeed);
+  const name = useSettings((state) => state.name);
+  const cocoaMode = useGameStore((state) => state.save.marshmallow);
   const change = useSettings((state) => state.change);
   return (
     <>
@@ -140,6 +142,18 @@ function PlayTab() {
           ))}
         </div>
       </Row>
+      {cocoaMode && (
+        <Row title="Your name" note="What the villagers call you. It never leaves this device.">
+          <input
+            aria-label="Your name"
+            value={name}
+            maxLength={NAME_MAX}
+            autoComplete="off"
+            onChange={(event) => change({ name: event.target.value })}
+            className="w-32 rounded-xl border-2 border-cocoa bg-white px-2 py-1 text-night outline-none focus:border-cocoa-light"
+          />
+        </Row>
+      )}
     </>
   );
 }

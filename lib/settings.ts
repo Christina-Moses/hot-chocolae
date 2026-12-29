@@ -9,6 +9,8 @@ const OLD_KEY = "hot-chocolae";
 export const TEXT_SPEEDS = ["slow", "normal", "instant"] as const;
 export type TextSpeed = (typeof TEXT_SPEEDS)[number];
 
+export const NAME_MAX = 16;
+
 const volume = z.number().min(0).max(1);
 
 // Every setting falls back by itself, so one bad value never loses the rest.
@@ -22,6 +24,8 @@ const settingsSchema = z.object({
   reduceMotion: z.boolean().catch(false),
   largeText: z.boolean().catch(false),
   highContrast: z.boolean().catch(false),
+  /** What the villagers call the player. Never sent anywhere, and never part of a save code. */
+  name: z.string().max(NAME_MAX).catch(""),
 });
 
 export type Settings = z.infer<typeof settingsSchema>;

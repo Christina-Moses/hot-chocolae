@@ -66,6 +66,13 @@ export const ICONS = {
     "..........", ".cl....cl.", ".cll..cll.", "..cllcll..", "..rrrrrr..",
     "..clllcl..", ".cll..cll.", ".cl....cl.", "..........",
   ],
+  arrowUp: ["...cc...", "..cccc..", ".cccccc.", "cccccccc", "...cc...", "...cc...", "...cc...", "...cc..."],
+  arrowDown: ["...cc...", "...cc...", "...cc...", "...cc...", "cccccccc", ".cccccc.", "..cccc..", "...cc..."],
+  arrowLeft: ["...c....", "..cc....", ".ccc....", "cccccccc", "cccccccc", ".ccc....", "..cc....", "...c...."],
+  arrowRight: ["....c...", "....cc..", "....ccc.", "cccccccc", "cccccccc", "....ccc.", "....cc..", "....c..."],
+  butter: ["..........", ".yyyyyyy..", "yeeeeeeyO.", "yyyyyyyOO.", "yyyyyyyOO.", "yyyyyyyO..", "wwwwwwwwww", ".gggggggg."],
+  almonds: ["...cc.....", "..cllc....", ".clyllc...", ".cllylccc.", ".cllllcllc", "..cllclyllc", "...ccclylc", ".....clllc", "......ccc."].map((row) => row.slice(0, 10).padEnd(10, ".")),
+  scrap: ["EEEEE..E.", "EeeeeEEeE", "EececceeE", ".EeeeeeeE", "EeceeccE.", "EeeeeeeeE", ".EEE.EEE."],
   cookie: [
     "..cccccc..", ".cllOlllc.", "cllCllOllc", "clOlllllCc", "cllllCOllc", "cOClllllOc", "cllllOCllc", ".clOllllc.", "..cccccc..",
   ],

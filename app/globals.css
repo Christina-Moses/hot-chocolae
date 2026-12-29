@@ -342,6 +342,24 @@ body {
   }
 }
 
+/* The spoon in Bram's pan, one way at a time. */
+@utility stir {
+  display: flex;
+  width: 3rem;
+  height: 3rem;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  border: 2px solid var(--color-cocoa);
+  border-radius: 12px;
+  background: var(--color-cream);
+  touch-action: manipulation;
+
+  &:active {
+    background: var(--color-lantern);
+  }
+}
+
 @utility pill {
   cursor: pointer;
   border: 2px solid var(--color-cocoa);

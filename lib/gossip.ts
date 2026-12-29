@@ -30,12 +30,17 @@ export function villagerSecrets({ seed, levelId }: Pick<Run, "seed" | "levelId">
 /** How many of their three hints this villager has given. */
 export const hintsGiven = (run: Run, id: string): number => run.gossiped.filter((one) => one === id).length;
 
-/** What it would take to hear more: nothing, another day, or being friends. Null once they have said it all. */
-export function nextHint(run: Run, id: string): "ready" | "another day" | "friends" | null {
+/**
+ * What it would take to hear more: nothing, another day, or being friends. Null once they have said it all.
+ * In Cocoa mode (`freely`) everybody is one step more forthcoming.
+ */
+export function nextHint(run: Run, id: string, freely = false): "ready" | "another day" | "friends" | null {
   const given = hintsGiven(run, id);
   if (given >= HINTS_EACH) return null;
   if (given === 0 || isFriend(run, id)) return "ready";
-  if (given === 1) return (run.talks[id]?.days ?? 0) >= DAYS_FOR_MORE ? "ready" : "another day";
+  const knowsThem = (run.talks[id]?.days ?? 0) >= DAYS_FOR_MORE;
+  if (given === 1) return knowsThem || freely ? "ready" : "another day";
+  if (freely) return knowsThem ? "ready" : "another day";
   return "friends";
 }
 

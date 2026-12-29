@@ -386,6 +386,9 @@ export const arrow = Grid.from([
 export const footprint = Grid.from(["ww", "ww", "w."]);
 export const flakeSmall = Grid.from(["s"]);
 export const flakeBig = Grid.from(["ss", "ss"]);
+/** A torn piece of Grandma's recipe. */
+export const scrap = Grid.from(ICONS.scrap);
+
 /** Marshmallow mode's snow. */
 export const marshmallowSmall = Grid.from(["ee", "eE"]);
 export const marshmallowBig = Grid.from([".eee.", "eseeE", "eeeeE", "EEEEE", ".EEE."]);

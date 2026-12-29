@@ -21,6 +21,8 @@ import Market from "./Market";
 import MemoryScene from "./MemoryScene";
 import Menu from "./Menu";
 import Postcard from "./Postcard";
+import Midnight from "./Midnight";
+import Recipe from "./Recipe";
 import Results from "./Results";
 import Settings from "./Settings";
 import SettingsButton from "./SettingsButton";
@@ -51,6 +53,7 @@ const PANELS = {
   bed: <Bedtime />,
   picks: <StaffPicks />,
   postcard: <Postcard />,
+  recipe: <Recipe />,
   memory: <Remembering />,
   gathering: <Gathering />,
   story: null, // these are drawn over every screen, below
@@ -78,11 +81,17 @@ function Village() {
   );
 }
 
+function LastScene() {
+  const showResults = useGameStore((state) => state.showResults);
+  return <Midnight onClose={showResults} />;
+}
+
 const SCREENS = {
   title: <TitleScreen />,
   village: <Village />,
   spilled: <Spilled />,
   unwrapping: <Unwrapping />,
+  midnight: <LastScene />,
   results: <Results />,
 };
 

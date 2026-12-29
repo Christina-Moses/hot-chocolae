@@ -3,6 +3,7 @@ import { SECRETTE } from "@/lib/content/secrette";
 import { TIME_SLOTS, type TimeSlot } from "@/lib/content/types";
 import { getLevel, isChristmasEve, isIn, targetPlace } from "@/lib/levels";
 import { hiddenAt } from "@/lib/memories";
+import { scrapAt } from "@/lib/recipe";
 import type { Run } from "@/lib/run";
 import { thingAt } from "@/lib/things";
 import { TARGET_ID, useGameStore } from "@/lib/store";
@@ -13,7 +14,7 @@ import { createTextures } from "./art/textures";
 import { lightKey, paintLightMap } from "./lighting";
 import {
   BIG_TREE, CHIMNEYS, COTTAGE, PLAYER_START, PROPS, WORLD_H, WORLD_W,
-  LETTER_SPOT, PERCHES, POND, TARGET_STANDS, areaAt, canStand, doorstepOf, isBehindCottage, isPathTile, nearestSpot, pondDistance, step, TILE, villagersAt,
+  LETTER_SPOT, PERCHES, SCRAP_SPOTS, POND, TARGET_STANDS, areaAt, canStand, doorstepOf, isBehindCottage, isPathTile, nearestSpot, pondDistance, step, TILE, villagersAt,
   type Prop, type Spot, type Villager,
 } from "./map";
 import { STEP_LENGTH, WalkScene } from "./WalkScene";
@@ -339,7 +340,8 @@ export class VillageScene extends WalkScene {
       return thing ? [{ perch, thing }] : [];
     }) : [];
     const letter = run !== null && hiddenAt(LETTER_SPOT.id, run, save) !== null;
-    const wanted = [...things.map(({ perch, thing }) => `${perch.id}:${thing.id}`), ...(letter ? [LETTER_SPOT.id] : [])].join();
+    const scraps = run ? SCRAP_SPOTS.filter(({ id }) => scrapAt(id, run, save)) : [];
+    const wanted = [...things.map(({ perch, thing }) => `${perch.id}:${thing.id}`), ...(letter ? [LETTER_SPOT.id] : []), ...scraps.map(({ id }) => id)].join();
     if (wanted === this.found) return;
     this.found = wanted;
     this.finds.forEach(({ image }) => image.destroy());
@@ -353,6 +355,9 @@ export class VillageScene extends WalkScene {
         image: this.add.image(perch.x - w / 2, perch.y - h, `thing-${thing.id}`).setOrigin(0).setDepth(perch.on + 0.5),
       };
     });
+    for (const spot of scraps) {
+      this.finds.push({ spot, image: this.add.image(spot.x - 2, spot.y - 4, "scrap").setOrigin(0.5, 1).setDepth(spot.y - 6) });
+    }
     if (letter) {
       const { x, y } = LETTER_SPOT;
       this.finds.push({ spot: LETTER_SPOT, image: this.add.image(x, y - 2, "letter").setOrigin(0.5, 1).setDepth(y - 6) });

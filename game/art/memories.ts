@@ -90,5 +90,38 @@ function kitchen(): Grid {
   return g;
 }
 
-const PICTURES: Record<MemoryId, () => Grid> = { ticket: fair, photo: wall, letter: window, bracelet: kitchen };
-export const drawMemory = (id: MemoryId): Grid => PICTURES[id]();
+/** The two of them on the doorstep, long after everybody else has gone to bed. */
+export function drawMidnight(): Grid {
+  const g = nightSky();
+  hill(g, (x) => 50 + 5 * Math.sin(x / 24 + 2), "w", "s");
+  for (const x of [10, 26, 42]) for (let y = 0; y < 24; y++) g.rect(x - Math.floor(y / 3), 34 + y, Math.floor(y / 3) * 2 + 1, 1, y % 7 === 6 ? "s" : "p");
+  // Home, with the door left open behind them.
+  g.rect(58, 0, 102, 74, "l");
+  for (let y = 5; y < 74; y += 6) g.rect(58, y, 102, 1, "c");
+  g.rect(56, 0, 3, 74, "C");
+  g.rect(88, 10, 34, 64, "C").rect(91, 13, 28, 61, "y").rect(91, 13, 28, 5, "O").rect(119, 13, 3, 61, "r").px(120, 44, "y");
+  g.rect(134, 20, 22, 22, "C").rect(136, 22, 18, 18, "y").rect(144, 22, 2, 18, "C").rect(136, 30, 18, 2, "C").rect(133, 42, 24, 3, "s");
+  // A wreath by the door, with a bow.
+  for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) if (Math.hypot(x, y) < 6.4 && Math.hypot(x, y) > 3) g.px(73 + x, 30 + y, (x * 3 + y * 5) % 7 === 0 ? "r" : (x + y) % 2 ? "p" : "G");
+  g.rect(70, 35, 7, 2, "r").rect(73, 35, 1, 3, "R");
+  // Light spills over the step and out onto the snow.
+  hill(g, (x) => 74 + 2 * Math.sin(x / 18), "s", "s");
+  g.rect(78, 70, 54, 6, "m").rect(78, 70, 54, 1, "s");
+  for (let y = 76; y < 88; y++) g.rect(84 - (y - 76), y, 42 + (y - 76) * 2, 1, "e");
+  person(g, "playerScarf", "right", 92, 79);
+  person(g, "mistelle", "left", 119, 79);
+  g.rect(74, 77, 62, 4, "s"); // snow over their boots
+  for (const x of [100, 107]) {
+    g.rect(x, 66, 4, 4, "e").rect(x, 66, 4, 1, "c");
+    g.px(x + 1, 63, "w").px(x + 2, 61, "w").px(x + 1, 59, "w");
+  }
+  // Marshmallows, big enough to catch.
+  for (let i = 1; i <= 26; i++) {
+    const x = (i * 47 + ((i * i) % 19)) % 156, y = (i * 29 + ((i * 7) % 11)) % 84;
+    if ((x > 80 && x < 132 && y > 40) || (x > 87 && x < 123 && y > 8)) continue;
+    g.rect(x, y, 3, 2, "e").px(x + 2, y + 1, "E");
+  }
+  return g;
+}
+
+export const MEMORY_PICTURES: Record<MemoryId, () => Grid> = { ticket: fair, photo: wall, letter: window, bracelet: kitchen };

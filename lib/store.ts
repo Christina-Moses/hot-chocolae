@@ -13,11 +13,12 @@ import {
   gossipSpill, judge, namesUsual, offlineChat, spillFor,
   type ChatReply, type Clue, type Judgement, type Mood,
 } from "./offline";
+import { earnsMidnight, recipeIsWhole, scrapAt, SPILL_MAX, withSpill } from "./recipe";
 import { hiddenAt, remember, type MemoryId } from "./memories";
 import { makeProfile, newSeed } from "./profile";
 import { newRun, type Jotting, type Mark, type Note, type Notice, type Run, type Sort } from "./run";
 import { clearGames, loadGames, NO_GAMES, readCode, writeCode, writeGame, type Games } from "./saves";
-import { VILLAGER_TALK, type VillagerId } from "./content/villagers";
+import { RECIPE_ASIDE, VILLAGER_TALK, type VillagerId } from "./content/villagers";
 import { eventOn } from "./events";
 import { befriend, isFriend, postcardArrived, withTalk } from "./friends";
 import { hintFrom, hintsGiven, nextHint } from "./gossip";
@@ -29,14 +30,14 @@ import { isPrivate, thingAt } from "./things";
 import { doorOpens, walkIn } from "./visits";
 import { EMPTY_SAVE, loadSave, mergeProgress, progressSchema, writeSave, type Save } from "./storage";
 
-export const SPILL_MAX = 100;
+export { SPILL_MAX };
 /** Even an instant reply takes a moment to type. */
 const TYPING_MS = 700;
 /** The id the village uses for whoever the player is shopping for. */
 export const TARGET_ID = "target";
 
-export type Screen = "title" | "village" | "spilled" | "unwrapping" | "results";
-export type Panel = "prologue" | "chat" | "villager" | "journal" | "market" | "gathering" | "story" | "reading" | "settings" | "menu" | "bed" | "memory" | "picks" | "postcard";
+export type Screen = "title" | "village" | "spilled" | "unwrapping" | "midnight" | "results";
+export type Panel = "prologue" | "chat" | "villager" | "journal" | "market" | "gathering" | "story" | "reading" | "settings" | "menu" | "bed" | "memory" | "picks" | "postcard" | "recipe";
 
 /** What the player could interact with right now. */
 export interface Nearby {
@@ -74,6 +75,8 @@ interface Chat {
 
 interface Conversation {
   id: VillagerId;
+  /** Said first, by name. Kept apart, because a name is never written down. */
+  hello: string | null;
   line: string;
   clue: Clue | null;
   /** True once gossip has been shared, which uses up the time slot. */
@@ -170,6 +173,8 @@ interface GameState {
   openSettings: () => void;
   /** Forgets all progress, and goes back to the title screen. */
   startFresh: () => void;
+  /** Grandma's recipe, cooked at last. */
+  cook: () => void;
   toggleMarshmallow: () => void;
   toggleDevUnlock: () => void;
   /** The player has skated enough laps of the pond. */
@@ -191,10 +196,9 @@ export const lineToJot = (text: string, source: string, clue: Clue | null): Jott
   text, source, topicId: clue?.interestId ?? null, isHerring: clue?.isHerring ?? false,
 });
 
-const withSpill = (run: Run, amount: number): Run => ({
-  ...run,
-  spill: Math.min(SPILL_MAX, run.spill + amount),
-});
+/** Said when the marshmallow on the mug has just caught something. */
+const caught = (before: Run, after: Run): { toast?: ToastMessage } =>
+  after.lidSpent === before.lidSpent ? {} : { toast: { title: "Plop!", text: "The marshmallow caught that one. There’s only the one marshmallow.", icon: "mug" } };
 
 let arrivals = 0;
 /** Walks into a room, or back out of one. */
@@ -250,19 +254,23 @@ function guideContext(run: Run, place: PlaceId, revealed: string | null, isFirst
 }
 
 /** What a villager says when the player walks up: something new every day, and whoever they have seen. */
-function greet(run: Run, id: VillagerId): Pick<GameState, "run" | "villager"> {
+function greet(run: Run, id: VillagerId, save: Save): Pick<GameState, "run" | "villager"> {
   const talk = VILLAGER_TALK[id];
-  const says = (line: string) => ({ id, line, clue: null, gossiped: false });
+  const { name } = useSettings.getState();
+  const hello = save.marshmallow && name && (run.christmas || run.talks[id]) ? talk.hello.replaceAll("{you}", () => name) : null;
+  const says = (line: string) => ({ id, hello, line, clue: null, gossiped: false });
   if (run.christmas) return { run, villager: says(talk.christmasLine) };
   const level = getLevel(run.levelId);
   const before = run.talks[id];
   const isPosted = before !== undefined && postcardArrived(run, id) && !run.friends.includes(id);
   const life = talk.life[(before?.times ?? 0) % talk.life.length];
   const event = eventOn(level, run.day);
-  const news = !before ? talk.intro : isPosted ? talk.postcardLine : before.last !== run.day && event ? talk.events[event] : life;
+  const remembers = id === "bram" && before !== undefined && !run.heardOfRecipe && !save.recipe;
+  const news = !before ? talk.intro : remembers ? RECIPE_ASIDE : isPosted ? talk.postcardLine : before.last !== run.day && event ? talk.events[event] : life;
   const where = placesOn(run.levelId).find((place) => place.id === targetPlace(level, run.day, run.slot));
   const seen = (where ? talk.sighting : talk.awayLine).replace("{name}", level.name).replace("{place}", where?.sighting ?? "");
-  return { run: withTalk(isPosted ? befriend(run, id) : run, id), villager: says(`${news} ${seen}`) };
+  const met = withTalk(isPosted ? befriend(run, id) : run, id);
+  return { run: remembers ? { ...met, heardOfRecipe: true } : met, villager: says(`${news} ${seen}`) };
 }
 
 const canType = () => !useSettings.getState().offlineOnly && !aiIsResting();
@@ -301,7 +309,7 @@ function finishTurn(run: Run, save: Save, turn: Turn): Partial<GameState> {
   // Getting the order right is a kindness, not a question.
   const directness = justWarmedUp ? 0 : answer.directness;
   let next: Run = {
-    ...withSpill(run, spillFor(directness, level, run.skating)),
+    ...withSpill(run, spillFor(directness, level, run.skating), save),
     warmedUp,
     thread,
     heard: [...run.heard, text, answer.reply],
@@ -317,7 +325,7 @@ function finishTurn(run: Run, save: Save, turn: Turn): Partial<GameState> {
   const egg: EggId | null = justWarmedUp ? "order" : directness === 1 ? "hypothetical" : null;
   const stillTyping = canType();
   return {
-    ...(egg ? withEgg(next, save, egg) : { run: next }),
+    ...(egg ? withEgg(next, save, egg) : { run: next, ...caught(run, next) }),
     offline: !stillTyping,
     chat: {
       ...waiting,
@@ -434,7 +442,8 @@ export const useGameStore = create<GameState>()((set, get) => ({
         if (!run.stickers.some(({ id }) => id === noticing.id)) notice(noticing);
         return;
       }
-      const seen = lookAt(thing, nearby.perch ?? "", run, get().timesInARow, room, get().watched);
+      const seen = lookAt(thing, nearby.perch ?? "", run, get().timesInARow, room, get().watched, save);
+      set({ ...caught(run, seen.run) });
       set(seen.run.spill >= SPILL_MAX ? { ...seen, message: null, room: null, screen: "spilled" } : seen);
       return;
     }
@@ -448,13 +457,26 @@ export const useGameStore = create<GameState>()((set, get) => ({
       set({ panel: "memory", memory: { id, ending: jotting }, message: null, run: next, save: kept });
       return;
     }
+    const scrap = scrapAt(nearby.id, run, save);
+    if (scrap && get().timesInARow + 1 >= scrap.looks) {
+      const kept = { ...save, scraps: [...save.scraps, scrap.id] };
+      writeSave(kept);
+      playSound("rustle");
+      set({ run: { ...run }, save: kept, message: null, timesInARow: 0, toast: { title: "A torn scrap", text: scrap.found, icon: "scrap" } });
+      return;
+    }
+    if (nearby.id === "stove" && recipeIsWhole(save)) {
+      set({ panel: "recipe", message: null });
+      return;
+    }
     const spot = room && roomSpot(room, nearby.id);
     if (spot) {
       const found = actInRoom(spot, run, get().timesInARow);
       if (found) {
         const { sound, ...changes } = found;
         if (sound) playSound(sound);
-        set(hidden && changes.message ? { ...changes, message: `${changes.message} ${hidden.hint}` } : changes);
+        const hint = hidden?.hint ?? scrap?.hint;
+        set(hint && changes.message ? { ...changes, message: `${changes.message} ${hint}` } : changes);
         return;
       }
     }
@@ -481,7 +503,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
     }
     const villager = VILLAGERS.find((v) => v.id === nearby.id);
     if (villager) {
-      set({ panel: "villager", message: null, ...greet(run, villager.id) });
+      set({ panel: "villager", message: null, ...greet(run, villager.id, save) });
       return;
     }
     const timesInARow = get().timesInARow + 1;
@@ -592,18 +614,20 @@ export const useGameStore = create<GameState>()((set, get) => ({
   },
 
   gossip: () => {
-    const { run, villager } = get();
-    if (!run || !villager || villager.gossiped || run.christmas || nextHint(run, villager.id) !== "ready") return;
+    const { run, villager, save } = get();
+    if (!run || !villager || villager.gossiped || run.christmas || nextHint(run, villager.id, save.marshmallow) !== "ready") return;
     const level = getLevel(run.levelId);
     const { text, topicId, isHerring } = hintFrom(run, villager.id);
     const isVague = hintsGiven(run, villager.id) === 0;
     // Friends keep it to themselves.
-    const spilled = isFriend(run, villager.id) ? run : withSpill(run, gossipSpill(level, isVague));
+    const spill = gossipSpill(level, isVague) * (save.marshmallow ? 0.5 : 1);
+    const spilled = isFriend(run, villager.id) ? run : withSpill(run, Math.round(spill), save);
     // Something odd is not yet something known.
     const next = isVague ? spilled : withTold(spilled, topicId);
     set({
+      ...caught(run, spilled),
       run: { ...next, gossiped: [...next.gossiped, villager.id] },
-      villager: { ...villager, line: text, clue: { text, interestId: topicId, isHerring }, gossiped: true },
+      villager: { ...villager, hello: null, line: text, clue: { text, interestId: topicId, isHerring }, gossiped: true },
     });
   },
 
@@ -611,7 +635,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
     const { run, villager } = get();
     if (!run || !villager || run.cookies === 0 || isFriend(run, villager.id)) return;
     playSound("chime");
-    set({ run: { ...befriend(run, villager.id), cookies: run.cookies - 1 }, villager: { ...villager, line: VILLAGER_TALK[villager.id].cookieLine, clue: null } });
+    set({ run: { ...befriend(run, villager.id), cookies: run.cookies - 1 }, villager: { ...villager, hello: null, line: VILLAGER_TALK[villager.id].cookieLine, clue: null } });
   },
 
   sendPostcard: (villagerId) => {
@@ -703,7 +727,16 @@ export const useGameStore = create<GameState>()((set, get) => ({
     });
   },
 
-  showResults: () => set({ screen: "results" }),
+  showResults: () => {
+    const { screen, run, outcome, save } = get();
+    if (screen !== "unwrapping" || !run || !outcome || !earnsMidnight(save, run.levelId, outcome.hearts)) {
+      set({ screen: "results" });
+      return;
+    }
+    const seen = { ...save, midnight: true };
+    writeSave(seen);
+    set({ screen: "midnight", save: seen });
+  },
 
   // Opens over the village or the title screen. closePanel returns to either.
   openStory: () => set({ panel: "story" }),
@@ -730,6 +763,15 @@ export const useGameStore = create<GameState>()((set, get) => ({
       save: EMPTY_SAVE, screen: "title", room: null, panel: null, run: null, outcome: null,
       toast: { title: "Fresh snow", text: "Not a footprint on it. Off you go.", icon: "snowflake" },
     });
+  },
+
+  cook: () => {
+    const { save, panel } = get();
+    if (panel !== "recipe" || !recipeIsWhole(save)) return;
+    const next = { ...save, recipe: true, marshmallow: true };
+    writeSave(next);
+    playSound("ding");
+    set({ save: next });
   },
 
   toggleMarshmallow: () => {

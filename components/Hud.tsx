@@ -5,6 +5,7 @@ import type { IconName } from "@/game/art/icons";
 import { ROOMS } from "@/game/rooms";
 import { TIME_SLOTS, type TimeSlot } from "@/lib/content/types";
 import { getLevel } from "@/lib/levels";
+import { hasLid } from "@/lib/recipe";
 import type { Run } from "@/lib/run";
 import { useSettings } from "@/lib/settings";
 import { useGameStore } from "@/lib/store";
@@ -44,6 +45,7 @@ function Moments({ run }: { run: Run }) {
 
 export default function Hud() {
   const run = useGameStore((state) => state.run);
+  const save = useGameStore((state) => state.save);
   const room = useGameStore((state) => state.room);
   const area = useGameStore((state) => state.area);
   const offlineOnly = useSettings((state) => state.offlineOnly);
@@ -64,6 +66,7 @@ export default function Hud() {
 
   if (!run) return null;
   const level = getLevel(run.levelId);
+  const lid = hasLid(run, save);
   const unmarked = run.notes.filter((note) => !note.mark).length + run.stickers.filter((sticker) => !sticker.sort).length;
 
   return (
@@ -99,7 +102,8 @@ export default function Hud() {
 
       <div className="flex flex-col items-end gap-2">
         <section aria-label="Spill meter" className="panel-dusk flex items-center gap-3 px-3 py-2">
-          <SpillMug spill={run.spill} />
+          <SpillMug spill={run.spill} lid={lid} />
+          {lid && <span className="sr-only">A marshmallow sits on top. </span>}
           <div>
             <p className="text-sm leading-tight">Spill</p>
             <div
