@@ -2,8 +2,8 @@ import { create } from "zustand";
 import type { IconName } from "@/game/art/icons";
 import { PLACES, VILLAGERS, type PlaceId } from "@/game/map";
 import { aiIsResting, askChat, askJudge } from "./aiClient";
-import { HISTORY_MAX, type ChatRequest } from "./aiContract";
-import { TIME_SLOTS, type TimeSlot } from "./content/types";
+import { HISTORY_MAX } from "./aiContract";
+import { TIME_SLOTS } from "./content/types";
 import { EGG_TOTAL, EGGS, eggsFound, explore, type EggId } from "./eggs";
 import { answerChoice, makeChoices, type Choice, type GuideContext, type Thread } from "./guide";
 import { getLevel, isChristmasEve, targetPlace } from "./levels";
@@ -12,8 +12,10 @@ import {
   type ChatReply, type Clue, type Judgement, type Mood,
 } from "./offline";
 import { makeProfile, newSeed } from "./profile";
+import { newRun, type Jotting, type Mark, type Note, type Run } from "./run";
+import { clearGames, loadGames, NO_GAMES, readCode, writeCode, writeGame, type Games } from "./saves";
 import { useSettings } from "./settings";
-import { EMPTY_SAVE, loadSave, writeSave, type Save } from "./storage";
+import { EMPTY_SAVE, loadSave, mergeProgress, progressSchema, writeSave, type Save } from "./storage";
 
 export const MESSAGES_PER_CHAT = 3;
 export const SPILL_MAX = 100;
@@ -24,61 +26,12 @@ export const TARGET_ID = "target";
 
 export type Screen = "title" | "village" | "spilled" | "unwrapping" | "results";
 export type Panel = "prologue" | "chat" | "villager" | "journal" | "market" | "gathering" | "story" | "reading" | "settings" | "menu";
-export type Mark = "real" | "herring";
 
 /** What the player could interact with right now. */
 export interface Nearby {
   id: string;
   name: string;
   action: string;
-}
-
-/** Something that was said or seen, which the player may write down. */
-export interface Jotting {
-  /** Exactly as it was said or shown. */
-  text: string;
-  source: string;
-  /** What it gives away, if anything. The player only learns this at the end. */
-  topicId: string | null;
-  isHerring: boolean;
-  /** Set when it comes already sorted. */
-  mark?: Mark;
-}
-
-/** A line in the journal. */
-export interface Note extends Jotting {
-  day: number;
-  slot: TimeSlot;
-}
-
-export interface Run {
-  seed: number;
-  levelId: string;
-  day: number;
-  slot: TimeSlot;
-  christmas: boolean;
-  /** 0-100. The mug overflows at 100. */
-  spill: number;
-  /** Topics that have come up, whether or not they were written down. */
-  told: string[];
-  /** What the player chose to write down. */
-  notes: Note[];
-  /** Everything the player and the target have said to each other. */
-  heard: string[];
-  /** The latest messages, oldest first, so the AI remembers earlier chats. */
-  history: ChatRequest["history"];
-  /** A subject the target has opened but not explained yet. */
-  thread: Thread | null;
-  /** Villagers who have already shared what they know. */
-  gossiped: string[];
-  /** Eggs found this run. Most only work once. */
-  eggs: EggId[];
-  /** Whether the café's menu board has been read. */
-  readMenu: boolean;
-  /** Whether someone reserved has been won over. */
-  warmedUp: boolean;
-  /** The player skated enough laps this time slot. */
-  skating: boolean;
 }
 
 export interface ToastMessage {
@@ -119,6 +72,9 @@ export interface Outcome extends Judgement {
   previousBest: number;
 }
 
+/** What came of a save code. A slot number means a game now waits there. */
+export type ImportResult = "unreadable" | "full" | "progress" | number;
+
 interface GameState {
   /** True once the village has been drawn for the first time. */
   ready: boolean;
@@ -131,6 +87,9 @@ interface GameState {
   /** The last answer came from the offline engine. */
   offline: boolean;
   save: Save;
+  games: Games;
+  /** The slot this run is saved in. Null on the title screen. */
+  saveSlot: number | null;
   nearby: Nearby | null;
   /** A place's line, shown until the player walks away. */
   message: string | null;
@@ -143,7 +102,13 @@ interface GameState {
   setReady: (ready: boolean) => void;
   loadSaved: () => void;
   setNearby: (nearby: Nearby | null) => void;
-  startRun: (levelId: string) => void;
+  /** Starts again in the same save slot, unless told which one to use. */
+  startRun: (levelId: string, saveSlot?: number) => void;
+  continueRun: (saveSlot: number) => void;
+  deleteGame: (saveSlot: number) => void;
+  /** Everything needed to carry on elsewhere. Without a slot, it holds only hearts and secrets. */
+  exportCode: (saveSlot: number | null) => Promise<string>;
+  importCode: (code: string) => Promise<ImportResult>;
   goToTitle: () => void;
   interact: () => void;
   closePanel: () => void;
@@ -314,6 +279,8 @@ export const useGameStore = create<GameState>()((set, get) => ({
   outcome: null,
   offline: false,
   save: EMPTY_SAVE,
+  games: NO_GAMES,
+  saveSlot: null,
   nearby: null,
   message: null,
   jotting: null,
@@ -323,39 +290,59 @@ export const useGameStore = create<GameState>()((set, get) => ({
   setReady: (ready) => set({ ready }),
   loadSaved: () => {
     useSettings.getState().load(); // first, while any older choices are still in the save
-    set({ save: loadSave() });
+    set({ save: loadSave(), games: loadGames() });
   },
   setNearby: (nearby) => set({ nearby, message: null, jotting: null, timesInARow: 0 }),
 
-  startRun: (levelId) =>
+  startRun: (levelId, saveSlot = get().saveSlot ?? Math.max(0, get().games.indexOf(null))) =>
     set((state) => ({
+      saveSlot,
       screen: "village",
       panel: "prologue",
       chat: null,
       villager: null,
       outcome: null,
       message: null,
-      run: {
-        seed: newSeed(getLevel(levelId), state.run?.levelId === levelId ? state.run.seed : null),
-        levelId,
-        day: 1,
-        slot: "morning",
-        christmas: false,
-        spill: 0,
-        told: [],
-        notes: [],
-        heard: [],
-        history: [],
-        thread: null,
-        gossiped: [],
-        eggs: [],
-        readMenu: false,
-        warmedUp: false,
-        skating: false,
-      },
+      run: newRun(levelId, newSeed(getLevel(levelId), state.run?.levelId === levelId ? state.run.seed : null)),
     })),
 
-  goToTitle: () => set({ screen: "title", panel: null }),
+  continueRun: (saveSlot) => {
+    const { games, screen } = get();
+    const run = games[saveSlot]?.run;
+    if (!run || screen !== "title") return;
+    const isEve = isChristmasEve(getLevel(run.levelId), run.day, run.slot);
+    set({
+      screen: "village", saveSlot, run, panel: isEve ? "gathering" : null,
+      chat: null, villager: null, outcome: null, message: null,
+    });
+  },
+
+  deleteGame: (saveSlot) => set({ games: writeGame(saveSlot, null) }),
+
+  exportCode: (saveSlot) => {
+    const { save, games } = get();
+    const run = saveSlot === null ? null : (games[saveSlot]?.run ?? null);
+    return writeCode({ progress: progressSchema.parse(save), run });
+  },
+
+  importCode: async (code) => {
+    const found = await readCode(code);
+    if (!found) return "unreadable";
+    const { progress, run } = found;
+    const games = loadGames();
+    // Bringing the same game back updates it, rather than filling another slot.
+    const same = games.findIndex((game) => run && game?.run.seed === run.seed && game.run.levelId === run.levelId);
+    const free = same >= 0 && same !== get().saveSlot ? same : games.indexOf(null);
+    if (run && free < 0) return "full";
+    const save = mergeProgress(get().save, progress);
+    writeSave(save);
+    set({ save });
+    if (!run) return "progress";
+    set({ games: writeGame(free, { run, savedAt: Date.now() }) });
+    return free;
+  },
+
+  goToTitle: () => set({ screen: "title", panel: null, chat: null, villager: null, message: null, saveSlot: null }),
 
   interact: () => {
     const { screen, panel, run, nearby, save } = get();
@@ -570,7 +557,9 @@ export const useGameStore = create<GameState>()((set, get) => ({
 
   startFresh: () => {
     writeSave(EMPTY_SAVE);
+    clearGames();
     set({
+      games: NO_GAMES, saveSlot: null,
       save: EMPTY_SAVE, screen: "title", panel: null, run: null, outcome: null,
       toast: { title: "Fresh snow", text: "Not a footprint on it. Off you go.", icon: "snowflake" },
     });
@@ -611,3 +600,24 @@ export const useGameStore = create<GameState>()((set, get) => ({
 
   clearToast: () => set({ toast: null }),
 }));
+
+/** The run as it was last saved, or last seen when there was nothing to save. */
+let savedRun: Run | null = null;
+
+/**
+ * Saves the game by itself: after every time slot, and whenever something is found
+ * or written down. Never in the middle of a conversation, so a game always
+ * carries on from a settled moment.
+ */
+useGameStore.subscribe(({ run, screen, chat, villager, saveSlot, outcome }) => {
+  if (saveSlot === null || !run) return;
+  if (screen === "spilled" || outcome) {
+    // This story is over, as soon as the gift has been judged.
+    if (savedRun === null) return;
+    savedRun = null;
+    useGameStore.setState({ games: writeGame(saveSlot, null) });
+  } else if (screen === "village" && !chat && !villager && run !== savedRun) {
+    savedRun = run;
+    useGameStore.setState({ games: writeGame(saveSlot, { run, savedAt: Date.now() }) });
+  }
+});

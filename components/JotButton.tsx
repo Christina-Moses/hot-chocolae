@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import { useGameStore, type Jotting } from "@/lib/store";
+import type { Jotting } from "@/lib/run";
+import { useGameStore } from "@/lib/store";
 import { PixelIcon } from "./PixelArt";
 
 /** A small pencil beside whatever was just said. It looks the same for a clue and for small talk. */

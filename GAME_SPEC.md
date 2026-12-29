@@ -27,7 +27,7 @@ This file is the source of truth for the build. Read it fully before writing cod
 - A small shared store (Zustand) between Phaser and React.
 - Zod to validate every AI response.
 - Groq first, through its OpenAI-compatible endpoint (model name from env var `GROQ_MODEL`). Gemini as backup through `@google/genai` (`GEMINI_MODEL`).
-- `localStorage` for best scores, unlocked levels and easter eggs found. No database.
+- `localStorage` for saved games, best scores, unlocked levels, easter eggs found and settings. No database.
 
 Environment variables: `GEMINI_API_KEY`, `GEMINI_MODEL`, `GROQ_API_KEY`, `GROQ_MODEL`.
 
@@ -70,11 +70,17 @@ Cozy winter night village with warm lights. Think "Stardew Valley meets a snowy 
 - **Sound:** mute all (on by default) and music volume.
 - **Play:** play offline, the AI's status (online, offline or resting), and text speed (slow, normal, instant). Speech is written out letter by letter, and Continue finishes a line before moving on.
 - **Controls:** the keys, or what to tap on a touch screen.
-- **Saves:** start fresh, which clears all progress after a confirmation and keeps the settings.
+- **Saves:** the three save slots, copy a save code, bring one in, a way back to the title screen, and start fresh, which clears all progress after a confirmation and keeps the settings.
 - **Comfort:** reduce motion (follows the device at first), larger text and high-contrast text.
 - **About:** credits, version and How to play.
 
 Settings live in `lib/settings.ts` and their own localStorage key, `hot-chocolae-settings`. An option appears only once its feature exists.
+
+**Saved games:** the game saves itself to localStorage after every time slot, and whenever something is found or written down. It never saves in the middle of a conversation. There are three slots, each showing the level, day, time and date.
+
+- The title screen offers Continue (the latest save) above New game. A new game takes a free slot, or asks which save to replace. A slot empties when its story ends.
+- A run is described and checked by `lib/run.ts`. Give every new field a default there, so older saves and codes still load.
+- A save code (`COCOA1-…`) carries one run plus best hearts, eggs and secrets. It is compressed and has a checksum. Lines already heard are stored as short fingerprints, and nothing the player typed is included. Bringing one in never lowers a best score.
 
 **Installable:** "Add to Home Screen" gives the game a pixel-art icon (a steaming mug with a tiny marshmallow) and opens it full screen. The manifest is `app/manifest.ts`. Every icon size is drawn by `npm run make:icons`. There is no service worker, so opening it still needs a connection.
 

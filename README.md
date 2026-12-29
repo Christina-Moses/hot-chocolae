@@ -29,6 +29,8 @@ Every new run hides a different answer from the one before. There are also seven
 | Jot a line down | <kbd>P</kbd> or click the pencil | Tap the pencil |
 | Open the journal | <kbd>J</kbd> | Tap **Journal** |
 
+The game saves itself as you go, in three slots. To carry on another device, open the settings (the mitten in the corner), choose **Saves**, and copy a save code.
+
 ## Levels
 
 | Level | Who | Days | Budget | What it's like |
@@ -94,7 +96,7 @@ flowchart TD
 - **Zustand** for state shared between Phaser and React
 - **Zod** for checking requests and AI answers
 - **Groq** and **Google Gemini** for the AI
-- **localStorage** for best scores and settings, with no database
+- **localStorage** for saved games, best scores and settings, with no database or accounts
 - **Vercel** for hosting
 
 All the pixel art is drawn in code, and the music box uses the Web Audio API.

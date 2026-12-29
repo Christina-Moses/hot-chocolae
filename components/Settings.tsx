@@ -10,20 +10,10 @@ import Button from "./Button";
 import Dialog from "./Dialog";
 import HowToPlay, { Key } from "./HowToPlay";
 import { PixelIcon } from "./PixelArt";
+import SavesTab from "./SavesTab";
+import Row from "./SettingsRow";
 
 type Toggle = { [K in keyof SettingValues]: SettingValues[K] extends boolean ? K : never }[keyof SettingValues];
-
-function Row({ title, note, children }: { title: string; note?: ReactNode; children?: ReactNode }) {
-  return (
-    <div className="flex items-center justify-between gap-4 border-b-2 border-dashed border-cocoa/15 py-3 last:border-0">
-      <div className="min-w-0">
-        <p className="font-pixel text-lg leading-tight text-cocoa">{title}</p>
-        {note && <p className="text-sm leading-snug">{note}</p>}
-      </div>
-      {children && <div className="shrink-0">{children}</div>}
-    </div>
-  );
-}
 
 function Switch({ setting, title, note }: { setting: Toggle; title: string; note?: ReactNode }) {
   const on = useSettings((state) => state[setting]);
@@ -166,23 +156,6 @@ function ControlsTab() {
         </div>
       ))}
     </dl>
-  );
-}
-
-function SavesTab() {
-  const startFresh = useGameStore((state) => state.startFresh);
-  const [sure, setSure] = useState(false);
-  return (
-    <Row title="Start fresh" note={sure ? "Hearts, eggs and secrets will be gone for good. Your settings stay." : "Clear everything you’ve found, and begin again."}>
-      {sure ? (
-        <div className="flex flex-col gap-2">
-          <Button autoFocus tone="plain" onClick={() => setSure(false)}>Keep it</Button>
-          <Button className="bg-cranberry! text-cream!" onClick={startFresh}>Clear it all</Button>
-        </div>
-      ) : (
-        <Button tone="plain" onClick={() => setSure(true)}>Start fresh</Button>
-      )}
-    </Row>
   );
 }
 

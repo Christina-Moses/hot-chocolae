@@ -14,7 +14,7 @@ export function useSecretCodes(): void {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey) return;
       // The door has its own text box for the word.
-      if (event.target instanceof HTMLInputElement) return;
+      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement) return;
       typed = [...typed, event.key.toLowerCase()].slice(-LONGEST);
       const recent = typed.join(" ");
       const { toggleMarshmallow, toggleDevUnlock } = useGameStore.getState();

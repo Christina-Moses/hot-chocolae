@@ -3,7 +3,8 @@
 import { EGG_TOTAL, eggsFound } from "@/lib/eggs";
 import { getLevel, LEVELS } from "@/lib/levels";
 import { bestGift, isPerfectGift, makeProfile } from "@/lib/profile";
-import { useGameStore, type Note } from "@/lib/store";
+import type { Note } from "@/lib/run";
+import { useGameStore } from "@/lib/store";
 import Button from "./Button";
 import Hearts from "./Hearts";
 import { PixelIcon } from "./PixelArt";

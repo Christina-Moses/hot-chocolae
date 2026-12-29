@@ -1,6 +1,7 @@
 "use client";
 
-import { useGameStore, type Mark } from "@/lib/store";
+import type { Mark } from "@/lib/run";
+import { useGameStore } from "@/lib/store";
 import Button from "./Button";
 import Dialog from "./Dialog";
 import { PixelIcon } from "./PixelArt";

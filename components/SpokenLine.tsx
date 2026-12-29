@@ -1,4 +1,4 @@
-import type { Jotting } from "@/lib/store";
+import type { Jotting } from "@/lib/run";
 import JotButton from "./JotButton";
 import TypedLine from "./TypedLine";
 

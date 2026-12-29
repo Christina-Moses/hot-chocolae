@@ -2,7 +2,8 @@ import { z } from "zod";
 
 const KEY = "hot-chocolae";
 
-const saveSchema = z.object({
+/** What is kept from one game to the next, and travels in a save code. */
+export const progressSchema = z.object({
   /** Most hearts earned, by level. */
   best: z.record(z.string(), z.number().int().min(1).max(5)),
   /** Easter eggs ever found. */
@@ -11,6 +12,10 @@ const saveSchema = z.object({
   marshmallow: z.boolean().default(false),
   /** The Christmas Eve story has been read to the end once. */
   storySeen: z.boolean().default(false),
+});
+export type Progress = z.infer<typeof progressSchema>;
+
+const saveSchema = progressSchema.extend({
   /** Opens every level, for testing. */
   devUnlock: z.boolean().default(false),
 });
@@ -27,6 +32,19 @@ export function loadSave(): Save {
   } catch {
     return EMPTY_SAVE; // storage is blocked or damaged: play on without it
   }
+}
+
+/** Brings progress from another device together with what is here. Nothing earned is lost. */
+export function mergeProgress(save: Save, other: Progress): Save {
+  const best = { ...save.best };
+  for (const [level, hearts] of Object.entries(other.best)) best[level] = Math.max(best[level] ?? 0, hearts);
+  return {
+    ...save,
+    best,
+    eggs: [...new Set([...save.eggs, ...other.eggs])],
+    marshmallow: save.marshmallow || other.marshmallow,
+    storySeen: save.storySeen || other.storySeen,
+  };
 }
 
 export function writeSave(save: Save): void {

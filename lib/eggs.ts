@@ -4,7 +4,7 @@ import { gossipTopic } from "./offline";
 import { makeProfile } from "./profile";
 import { pick, type Random } from "./random";
 import type { Save } from "./storage";
-import type { Jotting, Run } from "./store";
+import type { Jotting, Run } from "./run";
 
 export const EGGS = {
   tea: { name: "Hold the tea", effect: "Holding the teapot three times lowers the Spill mug by 30, once per run." },

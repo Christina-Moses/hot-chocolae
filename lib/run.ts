@@ -1,0 +1,84 @@
+/** One playthrough, from the first morning to Christmas. Checked when loaded, so a damaged save can never break the game. */
+import { z } from "zod";
+import { HISTORY_MAX } from "./aiContract";
+import { TIME_SLOTS } from "./content/types";
+import { EGG_IDS, type EggId } from "./eggs";
+import { LEVELS } from "./levels";
+
+/** Something that was said or seen, which the player may write down. */
+const jottingSchema = z.object({
+  /** Exactly as it was said or shown. */
+  text: z.string().max(2000),
+  source: z.string().max(60),
+  /** What it gives away, if anything. The player only learns this at the end. */
+  topicId: z.string().max(40).nullable(),
+  isHerring: z.boolean(),
+  /** Set when it comes already sorted. */
+  mark: z.enum(["real", "herring"]).optional(),
+});
+export type Jotting = z.infer<typeof jottingSchema>;
+export type Mark = NonNullable<Jotting["mark"]>;
+
+const timeSlot = z.enum(TIME_SLOTS);
+
+/** A line in the journal. */
+const noteSchema = jottingSchema.extend({ day: z.number().int().min(1).max(31), slot: timeSlot });
+export type Note = z.infer<typeof noteSchema>;
+
+const ids = z.array(z.string().max(40)).max(60);
+
+export const runSchema = z
+  .object({
+    seed: z.number().int().min(0).max(2 ** 32 - 1),
+    levelId: z.string().refine((id) => Object.hasOwn(LEVELS, id)),
+    day: z.number().int().min(1),
+    slot: timeSlot,
+    christmas: z.boolean(),
+    /** 0-100. The mug overflows at 100. */
+    spill: z.number().min(0).max(99),
+    /** Topics that have come up, whether or not they were written down. */
+    told: ids,
+    /** What the player chose to write down. */
+    notes: z.array(noteSchema).max(300),
+    /** Everything the player and the target have said to each other. */
+    heard: z.array(z.string().max(2000)).max(2000),
+    /** The latest messages, oldest first, so the AI remembers earlier chats. */
+    history: z.array(z.object({ from: z.enum(["player", "target"]), text: z.string().max(800) })).max(HISTORY_MAX),
+    /** A subject the target has opened but not explained yet. */
+    thread: z.object({ topicId: z.string().max(40), heldBack: z.boolean() }).nullable(),
+    /** Villagers who have already shared what they know. */
+    gossiped: ids,
+    /** Eggs found this run. Most only work once. */
+    eggs: z.array(z.enum(EGG_IDS as [EggId, ...EggId[]])),
+    /** Whether the café's menu board has been read. */
+    readMenu: z.boolean(),
+    /** Whether someone reserved has been won over. */
+    warmedUp: z.boolean(),
+    /** The player skated enough laps this time slot. */
+    skating: z.boolean(),
+  })
+  .refine(({ levelId, day, christmas }) => {
+    const days = LEVELS[levelId]?.days ?? 0;
+    return christmas ? day === days + 1 : day <= days;
+  });
+
+export type Run = z.infer<typeof runSchema>;
+
+export const newRun = (levelId: string, seed: number): Run => ({
+  seed,
+  levelId,
+  day: 1,
+  slot: "morning",
+  christmas: false,
+  spill: 0,
+  told: [],
+  notes: [],
+  heard: [],
+  history: [],
+  thread: null,
+  gossiped: [],
+  eggs: [],
+  readMenu: false,
+  warmedUp: false,
+  skating: false,
+});
