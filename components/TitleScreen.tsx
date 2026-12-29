@@ -4,6 +4,7 @@ import { useState } from "react";
 import { COPYRIGHT } from "@/lib/copyright";
 import { EGG_TOTAL, eggsFound } from "@/lib/eggs";
 import { isUnlocked, LEVELS, gold, VILLAGE } from "@/lib/levels";
+import { memoriesFound, MEMORY_TOTAL } from "@/lib/memories";
 import { useGameStore } from "@/lib/store";
 import { latestGame } from "@/lib/saves";
 import { useSecretCodes } from "@/lib/useSecretCodes";
@@ -13,6 +14,7 @@ import FrostedDoor from "./FrostedDoor";
 import Hearts from "./Hearts";
 import HowToPlay from "./HowToPlay";
 import Logo from "./Logo";
+import MemoryList from "./MemoryList";
 import { PixelIcon, Portrait } from "./PixelArt";
 import SavedGames, { GameSummary } from "./SavedGames";
 import SettingsButton from "./SettingsButton";
@@ -23,6 +25,7 @@ export default function TitleScreen() {
   const openReading = useGameStore((state) => state.openReading);
   const openStory = useGameStore((state) => state.openStory);
   const [helpOpen, setHelpOpen] = useState(false);
+  const [memoriesOpen, setMemoriesOpen] = useState(false);
   const [eggsOpen, setEggsOpen] = useState(false);
   const games = useGameStore((state) => state.games);
   const continueRun = useGameStore((state) => state.continueRun);
@@ -112,6 +115,10 @@ export default function TitleScreen() {
             <PixelIcon name="egg" scale={2} />
             Eggs: <span className="font-digits font-bold">{eggsFound(save).length}/{EGG_TOTAL}</span>
           </Button>
+          <Button tone="dusk" className="flex items-center gap-2" onClick={() => setMemoriesOpen(true)}>
+            <PixelIcon name="photo" scale={2} />
+            Memories: <span className="font-digits font-bold">{memoriesFound(save).length}/{MEMORY_TOTAL}</span>
+          </Button>
         </div>
         <p className="text-center text-xs text-snow-shadow/80">{COPYRIGHT}</p>
       </div>
@@ -130,6 +137,7 @@ export default function TitleScreen() {
             onClose={() => setReplacingFor(null)}
           />
         )}
+        {memoriesOpen && <MemoryList onClose={() => setMemoriesOpen(false)} />}
         {eggsOpen && <EggList onClose={() => setEggsOpen(false)} />}
         {helpOpen && <HowToPlay onClose={() => setHelpOpen(false)} />}
       </div>

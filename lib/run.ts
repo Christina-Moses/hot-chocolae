@@ -22,6 +22,24 @@ export type Mark = NonNullable<Jotting["mark"]>;
 
 const timeSlot = z.enum(TIME_SLOTS);
 
+export const SORTS = ["loves", "has", "unsure"] as const;
+export type Sort = (typeof SORTS)[number];
+
+/** Something noticed: a sketch in the scrapbook, with a caption. */
+const noticeSchema = jottingSchema.omit({ mark: true }).extend({
+  /** Names its picture. */
+  id: z.string().max(40),
+  name: z.string().max(60),
+});
+export type Notice = z.infer<typeof noticeSchema>;
+
+const stickerSchema = noticeSchema.extend({
+  day: z.number().int().min(1).max(31),
+  slot: timeSlot,
+  sort: z.enum(SORTS).optional(),
+});
+export type Sticker = z.infer<typeof stickerSchema>;
+
 /** A line in the journal. */
 const noteSchema = jottingSchema.extend({ day: z.number().int().min(1).max(31), slot: timeSlot });
 export type Note = z.infer<typeof noteSchema>;
@@ -57,6 +75,8 @@ export const runSchema = z
     warmedUp: z.boolean(),
     /** The player skated enough laps this time slot. */
     skating: z.boolean(),
+    /** What the player has noticed. */
+    stickers: z.array(stickerSchema).max(60).default([]),
     /** What is in the player's pocket. */
     items: z.array(z.enum(ITEM_IDS)).default([]),
     /** Lamps, fires and the like that have been turned on. */
@@ -88,6 +108,7 @@ export const newRun = (levelId: string, seed: number): Run => ({
   readMenu: false,
   warmedUp: false,
   skating: false,
+  stickers: [],
   items: [],
   switched: [],
   overheard: 0,

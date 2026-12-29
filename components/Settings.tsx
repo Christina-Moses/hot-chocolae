@@ -149,7 +149,7 @@ const KEYS: { does: string; keys: string[]; touch: string }[] = [
   { does: "Interact", keys: ["E", "Space"], touch: "The round E button" },
   { does: "Next line", keys: ["E", "Enter"], touch: "Tap Continue" },
   { does: "Pick a reply", keys: ["1", "2", "3"], touch: "Tap it" },
-  { does: "Jot a line down", keys: ["P"], touch: "Tap the pencil" },
+  { does: "Jot down or notice", keys: ["P"], touch: "Tap the pencil or pin" },
   { does: "Journal", keys: ["J"], touch: "Tap Journal" },
   { does: "Close a page", keys: ["Esc"], touch: "Tap Close" },
 ];

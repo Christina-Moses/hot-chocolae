@@ -2,12 +2,14 @@
 
 import { useGameStore } from "@/lib/store";
 import JotButton from "./JotButton";
+import NoticeButton from "./NoticeButton";
 
 /** Says what is within reach, and shows a place's line once the player interacts. */
 export default function InteractPrompt() {
   const nearby = useGameStore((state) => state.nearby);
   const message = useGameStore((state) => state.message);
   const jotting = useGameStore((state) => state.jotting);
+  const noticing = useGameStore((state) => state.noticing);
   const watched = useGameStore((state) => state.watched);
 
   return (
@@ -18,6 +20,7 @@ export default function InteractPrompt() {
           {message ? (
             <>
               <p className="mt-1 text-night">{message}</p>
+              {noticing && <div className="mt-2"><NoticeButton thing={noticing} /></div>}
               {jotting && <div className="mt-2"><JotButton jotting={jotting} /></div>}
             </>
           ) : (

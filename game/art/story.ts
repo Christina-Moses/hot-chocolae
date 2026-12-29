@@ -22,7 +22,7 @@ function glow(g: Grid, cx: number, cy: number, rings: [radius: number, ink: stri
   }
 }
 
-function nightSky(): Grid {
+export function nightSky(): Grid {
   const g = new Grid(STORY_W, STORY_H, "n");
   for (let y = 20; y < STORY_H; y++) {
     for (let x = 0; x < STORY_W; x++) if ((y - 20) / 45 > ditherAt(x, y)) g.px(x, y, "d");
@@ -49,7 +49,7 @@ function brightStar(g: Grid, cx: number, cy: number, size: number): void {
   g.rect(cx - core + 1, cy - core + 1, core * 2 - 1, core * 2 - 1, "e").px(cx, cy, "s");
 }
 
-function hill(g: Grid, top: (x: number) => number, ink: string, edge: string): void {
+export function hill(g: Grid, top: (x: number) => number, ink: string, edge: string): void {
   for (let x = 0; x < g.w; x++) {
     const y = Math.round(top(x));
     g.rect(x, y, 1, g.h - y, ink).px(x, y, edge);

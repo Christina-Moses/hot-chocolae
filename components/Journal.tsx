@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { ITEMS } from "@/lib/items";
 import type { Mark } from "@/lib/run";
 import { useGameStore } from "@/lib/store";
@@ -7,21 +8,28 @@ import Button from "./Button";
 import Dialog from "./Dialog";
 import { PixelIcon } from "./PixelArt";
 import { SLOT_LABELS } from "./Hud";
+import Scrapbook from "./Scrapbook";
 
 const MARKS: { mark: Mark; label: string; on: string }[] = [
   { mark: "real", label: "Real", on: "bg-pine text-cream" },
   { mark: "herring", label: "Herring", on: "bg-cranberry text-cream" },
 ];
 
+type PageId = "notes" | "stickers";
+const PAGES: { id: PageId; label: string }[] = [{ id: "notes", label: "Notes" }, { id: "stickers", label: "Scrapbook" }];
+
 export default function Journal() {
   const run = useGameStore((state) => state.run);
   const markNote = useGameStore((state) => state.markNote);
   const jot = useGameStore((state) => state.jot);
   const closePanel = useGameStore((state) => state.closePanel);
+  // Opens at whatever still needs sorting.
+  const [page, setPage] = useState<PageId>(() =>
+    run?.stickers.some(({ sort }) => !sort) && !run.notes.some(({ mark }) => !mark) ? "stickers" : "notes");
   if (!run) return null;
 
   return (
-    <Dialog label="Journal" onClose={closePanel} className="max-w-xl">
+    <Dialog label="Journal" onClose={closePanel} className="max-w-2xl">
       <div className="flex items-center justify-between">
         <h2 className="flex items-center gap-3 font-pixel text-2xl text-cocoa"><PixelIcon name="journal" /> Journal</h2>
         <Button tone="plain" onClick={closePanel}>Close</Button>
@@ -36,7 +44,14 @@ export default function Journal() {
           ))}
         </section>
       )}
-      {run.notes.length === 0 ? (
+      <div role="tablist" aria-label="Pages" className="mt-3 flex gap-2">
+        {PAGES.map(({ id, label }) => (
+          <button key={id} type="button" role="tab" aria-selected={page === id} onClick={() => setPage(id)} className={`pill ${page === id ? "bg-lantern!" : ""}`}>
+            {label} <span className="font-digits">{run[id].length}</span>
+          </button>
+        ))}
+      </div>
+      {page === "stickers" ? <Scrapbook stickers={run.stickers} /> : run.notes.length === 0 ? (
         <p className="py-8 text-center">Nothing yet. When somebody says something worth remembering, tap the pencil to jot it down.</p>
       ) : (
         <>

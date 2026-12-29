@@ -1,4 +1,7 @@
+import { DAYS_PER_LEVEL, daysInWords } from "../config";
 import type { Level } from "./types";
+
+const DAYS = DAYS_PER_LEVEL.mistelle;
 
 export const MISTELLE: Level = {
   id: "mistelle",
@@ -7,15 +10,15 @@ export const MISTELLE: Level = {
   relation: "your best friend",
   personality:
     "24, warm, chatty and a bit dramatic. Kills every plant she tries to grow, but keeps trying. Talks with lots of exclamation marks. Delighted by small things, and always happy to see the player.",
-  days: 5,
+  days: DAYS,
   budget: 30,
   spillRate: 1,
   openness: 1,
   prologue: [
     { icon: "heart", text: "Every Christmas I want to give gifts that show I really listen… but asking ruins the surprise. This year, I’ll just pay attention." },
-    { icon: "snowflake", text: "Five days to Christmas. Marshmallow Hollow smells of cinnamon, and everybody seems to have a parcel under one arm. Everybody but you." },
+    { icon: "snowflake", text: `${daysInWords(DAYS, true)} to Christmas. Marshmallow Hollow smells of cinnamon, and everybody seems to have a parcel under one arm. Everybody but you.` },
     { icon: "portrait", text: "Mistelle has been your best friend for as long as you can remember. This year you want to find her the perfect gift, without her ever knowing you were looking." },
-    { icon: "coin", text: "You have 30 gold and five days to listen. On Christmas morning, you’ll choose one gift from the market." },
+    { icon: "coin", text: `You have 30 gold and ${daysInWords(DAYS)} to listen. On Christmas morning, you’ll choose one gift from the market.` },
     { icon: "mug", text: "But be careful. Ask her directly and the Spill mug fills up. If it overflows, the surprise is over.", tip: "Talk about her life, not about gifts." },
   ],
   arrival: "There you are! Come here, tell me everything!",

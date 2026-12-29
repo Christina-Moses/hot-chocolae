@@ -1,3 +1,4 @@
+import { DAYS_PER_LEVEL, daysInWords } from "../config";
 import type { Level } from "./types";
 
 export const SECRETTE: Level = {
@@ -7,13 +8,13 @@ export const SECRETTE: Level = {
   relation: "the new coworker you barely know",
   personality:
     "Reserved and precise, with very dry humour. Formal but never unkind. Speaks in short sentences and never uses exclamation marks. Notices everything, and is quietly pleased when somebody notices something about her.",
-  days: 3,
+  days: DAYS_PER_LEVEL.secrette,
   budget: 20,
   spillRate: 1.5,
   openness: 0.5,
   unlock: { levelId: "mistelle", hearts: 4 },
   prologue: [
-    { icon: "portrait", text: "Three days to Christmas. Everyone at work drew a name from a hat, and you drew Sécrétte. You have spoken twice. One of those times, you said “sorry”." },
+    { icon: "portrait", text: `${daysInWords(DAYS_PER_LEVEL.secrette, true)} to Christmas. Everyone at work drew a name from a hat, and you drew Sécrétte. You have spoken twice. One of those times, you said “sorry”.` },
     { icon: "coin", text: "You have 20 gold. Sécrétte is at the café in the mornings and the library in the afternoons, then goes home. The villagers notice more than she says." },
     { icon: "mug", text: "She sees a direct question coming from across the room, so the Spill mug fills faster. She opens up slowly. Stay with a topic.", tip: "Talk about her life, not about gifts." },
   ],

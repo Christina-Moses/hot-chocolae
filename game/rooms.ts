@@ -211,6 +211,7 @@ const CAFE: Room = {
     ...([[206, 100], [246, 142], [52, 142]] as const).map(([x, y], i) =>
       spot(`cafe-table-${i + 1}`, "A cosy table", "Sit and listen", x, y - 4, y - 28, { listen: true, seat: { x, y: y - 3 } })),
   ],
+  perches: [{ id: "cafe-1", x: 90, y: 82, on: 98, standX: 88, standY: 108 }],
 };
 
 const BOOKSHOP: Room = {
@@ -237,6 +238,7 @@ const BOOKSHOP: Room = {
     }),
     spot("shop-chair", "A deep green chair", "Sit for a page", 26, 114, 74, { lines: ["You meant to read one page. The clock is being very polite about it."], seat: { x: 26, y: 108 } }),
   ],
+  perches: [{ id: "shop-1", x: 112, y: 112, on: 0, standX: 112, standY: 116 }],
 };
 
 const POST: Room = {
@@ -257,6 +259,7 @@ const POST: Room = {
     spot("post-parcels", "A tower of parcels", "Listen to one", 174, 74, 24, { lines: ["It rattles. Then, a moment later, it rattles again by itself.", "The label says “Fragile. Also delicious.”"] }),
     spot("stamp", "A stray stamp", "Pick it up", 134, 120, 104, { take: "stamp" }),
   ],
+  perches: [{ id: "post-1", x: 80, y: 82, on: 100, standX: 84, standY: 110 }],
 };
 
 const LIBRARY: Room = {
@@ -288,6 +291,11 @@ const LIBRARY: Room = {
       use: { on: "The table turns into a small green island.", off: "You turn it off, and mind the hush.", undo: "Turn it off" },
     }),
     spot("library-desk", "A shared desk", "Look it over", 196, 124, 78, { lines: ["Every pencil here has been sharpened to exactly the same length."] }),
+  ],
+  perches: [
+    { id: "library-1", x: 34, y: 96, on: 114, standX: 34, standY: 124 },
+    { id: "library-2", x: 172, y: 96, on: 114, standX: 170, standY: 124 },
+    { id: "library-3", x: 222, y: 96, on: 114, standX: 222, standY: 124 },
   ],
 };
 

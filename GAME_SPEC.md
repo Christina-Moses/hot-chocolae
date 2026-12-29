@@ -80,7 +80,7 @@ Settings live in `lib/settings.ts` and their own localStorage key, `hot-chocolae
 
 - The title screen offers Continue (the latest save) above New game. A new game takes a free slot, or asks which save to replace. A slot empties when its story ends.
 - A run is described and checked by `lib/run.ts`. Give every new field a default there, so older saves and codes still load.
-- A save code (`COCOA1-…`) carries one run plus best hearts, eggs and secrets. It is compressed and has a checksum. Lines already heard are stored as short fingerprints, and nothing the player typed is included. Bringing one in never lowers a best score.
+- A save code (`COCOA1-…`) carries one run plus best hearts, eggs, memories and secrets. It is compressed and has a checksum. Lines already heard are stored as short fingerprints, and nothing the player typed is included. Bringing one in never lowers a best score.
 
 **Installable:** "Add to Home Screen" gives the game a pixel-art icon (a steaming mug with a tiny marshmallow) and opens it full screen. The app info file (web app manifest) is `public/app-info.json`. Every icon size is drawn by `npm run make:icons`. There is no service worker, so opening it still needs a connection.
 
@@ -125,6 +125,16 @@ Every building has a door. E at a door fades into its room; walking out through 
 
 **Mistelle's cottage:** plants, shelves, photos, a desk and a kitchen doorway. On the evenings she is home in the schedule, the door is on the latch and she can be found inside; at any other time it is locked. She moves between the room and the kitchen, about nine seconds in each. Six of her belongings sit around the room: two hint at real interests, one at a herring and three at nothing. Which ones, and where, is dealt from the seed in `lib/things.ts`. Looking while she is in the room shows nothing and fills the Spill mug by 12 (the prompt warns "She's watching"). While she is in the kitchen, looking is safe. When the evening ends, the player leaves. On Sécrétte's level she keeps her door shut.
 
+### Noticing
+
+Small belongings also turn up on three benches, in the café, the bookshop and the post office, and on the desks in the library (Sécrétte's level). Pressing E looks at one, and offers **Notice** (P, or E again), which pins a sketch in the scrapbook with the exact line that was shown. Nothing is taken. Stickers are sorted into "She'd love", "She already has" or "Not sure", and the results compare them with the truth, like notes.
+
+What lies where is dealt from the seed: on Mistelle's level, two real interests and a herring at her cottage, and one of each in the village. On Sécrétte's level, one of each at the library, and two real interests and a herring in the village. Everything else is a harmless detail. One real interest is never left lying about, so it has to come from people. Things in the village carry the owner's name tag.
+
+### Memories
+
+Four things are hidden on Mistelle's level: under the armchair cushion at home, inside a book at the bookshop, at the back of a pigeonhole in the post office, and in the snow behind the café. Finding one plays a short scene of the player and Mistelle years ago, which ends with one real interest from this run, preferring one not heard yet. Each is found once ever, counted on the title screen ("Memories: x/4") and can be watched again there without the hint. They are written in `lib/content/memories.ts` and drawn in `game/art/memories.ts`.
+
 The bookshop, post office and library have simple rooms to look around.
 
 Three scripted villagers (no AI) wander the square: Old Bram the baker, Pip the kid with a sled, and Wren who runs the post office. Each has a few cozy lines. They can also gossip about the target, which gives a strong hint but raises the Spill meter, because gossip travels.
@@ -138,7 +148,7 @@ Three scripted villagers (no AI) wander the square: Old Bram the baker, Pip the 
 3. **The target appears in different places at different times** (a simple schedule per level). Finding them is part of the game.
 4. **Chat:** a dialogue box opens with their portrait. They speak one line at a time, with a Continue button. You pick one of **3 replies** (see Guided conversations), or type your own when the AI is on. Clue lines look exactly like ordinary ones.
 5. **Spill meter:** a mug of hot chocolate in the HUD that fills as you ask directly. At 100 it overflows: "You spilled the tea. They know." The run ends with a gentle, funny screen and a Try again button.
-6. **Journal (J key or button):** nothing is added automatically. Every line from anyone has a small pencil button, "Jot it down" (P key). The journal keeps each note word for word as it was said or shown, the day it was found, and a toggle to mark it "real" or "herring".
+6. **Journal (J key or button):** nothing is added automatically. Every line from anyone has a small pencil button, "Jot it down" (P key). Its **Scrapbook** page holds what has been noticed. The journal keeps each note word for word as it was said or shown, the day it was found, and a toggle to mark it "real" or "herring".
 7. **After the last day, Christmas morning:** walk to the market, choose one gift within the budget, and optionally write a short note on the tag.
 8. **Unwrapping:** a cozy cutscene with their reaction, 1–5 hearts, the reason, then a reveal of what they were really hinting at and which hints were herrings.
 9. **Results:** hearts, best score, eggs found this run, and "One more try". Each run hides a different answer.
@@ -173,6 +183,8 @@ The village is **Marshmallow Hollow**, a made-up place. No real-world places, br
 | 2 (optional, only if time allows) | **Noëlle**, your cousin | 4 | 25 gold | Polite but busy. Fewer hints, more herrings. |
 | Secret | **Sécrétte**, the new coworker you barely know | 3 | 20 gold | Formal, short replies, only at the café in the mornings and the library in the afternoons. Spill rises 1.5× faster. Gossip is her main source of hints. |
 
+The number of days is set in one place, `DAYS_PER_LEVEL` in `lib/config.ts`. Schedules repeat if there are more days than rows, and the prologue, Christmas Eve and saves all follow it.
+
 **Unlocking:** the secret level unlocks after a 4-heart or better result on the level before it. The title screen shows a frosted door with a keyhole until then, labelled "???".
 
 **Personalities**
@@ -199,7 +211,7 @@ Hard to find, genuinely useful, and tracked on the title screen ("Eggs: x/7").
 1. **Hold the tea:** interact with the hidden teapot behind the café counter 3 times in a row. "You held the tea." The Spill meter drops by 30, once per run.
 2. **The snowman heard everything:** talk to the snowman by the pond in the evening. It "overheard" the target and gives one free real hint.
 3. **Peek through the window:** walk behind Mistelle's cottage in the evening to see her back window. Reveals one real interest without talking.
-4. **Mail mix-up:** check the mailbox on day 2. A misdelivered catalogue shows something the target already ordered, which marks notes about one herring automatically in the journal.
+4. **Mail mix-up:** check the mailbox on day 2. A misdelivered catalogue shows something the target already ordered, which marks notes and stickers about one herring automatically in the journal.
 5. **Skate and chat:** skate 3 laps around the pond, and the target joins you if they're nearby. While skating, the Spill penalty for that conversation is halved.
 6. **Hypothetical loophole:** asking in hypotheticals ("If you were stranded on an island, what three things would you bring?") counts as indirect. Mention it nowhere in the UI; players discover it.
 7. **Sécrétte's order:** read the café menu board, then mention her exact usual order to her. She warms up and gives longer, more open replies for the rest of the run.

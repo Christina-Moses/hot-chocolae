@@ -1,15 +1,18 @@
 import * as Phaser from "phaser";
 import { TIME_SLOTS, type TimeSlot } from "@/lib/content/types";
 import { getLevel, isChristmasEve, isIn, targetPlace } from "@/lib/levels";
+import { hiddenAt } from "@/lib/memories";
 import type { Run } from "@/lib/run";
+import { thingAt } from "@/lib/things";
 import { TARGET_ID, useGameStore } from "@/lib/store";
 import type { Direction } from "./art/characters";
 import { TREE_BULBS } from "./art/scenery";
+import { THING_ART } from "./art/things";
 import { createTextures } from "./art/textures";
 import { lightKey, paintLightMap } from "./lighting";
 import {
   BIG_TREE, CHIMNEYS, COTTAGE, PLAYER_START, PROPS, VILLAGERS, VILLAGERS_ON_EVE, WORLD_H, WORLD_W,
-  POND, TARGET_STANDS, canStand, isBehindCottage, isPathTile, nearestSpot, pondDistance, step, TILE,
+  LETTER_SPOT, PERCHES, POND, TARGET_STANDS, canStand, isBehindCottage, isPathTile, nearestSpot, pondDistance, step, TILE,
   type Prop, type Spot, type Villager,
 } from "./map";
 import { STEP_LENGTH, WalkScene } from "./WalkScene";
@@ -47,6 +50,10 @@ export class VillageScene extends WalkScene {
   private villagers: Stroller[] = [];
   /** Copies of the villagers, which move as they stroll. */
   private crowd: Villager[] = [];
+  /** Which finds are laid out, to notice when they change. */
+  private found = "";
+  /** Things left on benches this run, and a letter in the snow. */
+  private finds: { spot: Spot; image: Phaser.GameObjects.Image }[] = [];
   private target: { spot: Spot; image: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image } | null = null;
   private shownLight: TimeSlot = "evening";
   private lightLayers!: Record<TimeSlot, Phaser.GameObjects.Image>;
@@ -216,6 +223,7 @@ export class VillageScene extends WalkScene {
       }
     }
     if (run === this.shownRun) return;
+    this.layFinds(run);
     const previous = this.shownRun;
     this.shownRun = run;
     if (run && run.seed !== previous?.seed) {
@@ -307,6 +315,33 @@ export class VillageScene extends WalkScene {
     spot.y = next.y;
   }
 
+  private layFinds(run: Run | null): void {
+    const { save } = useGameStore.getState();
+    const things = run ? PERCHES.flatMap((perch) => {
+      const thing = thingAt(run, perch.id);
+      return thing ? [{ perch, thing }] : [];
+    }) : [];
+    const letter = run !== null && hiddenAt(LETTER_SPOT.id, run, save) !== null;
+    const wanted = [...things.map(({ perch, thing }) => `${perch.id}:${thing.id}`), ...(letter ? [LETTER_SPOT.id] : [])].join();
+    if (wanted === this.found) return;
+    this.found = wanted;
+    this.finds.forEach(({ image }) => image.destroy());
+    this.finds = things.map(({ perch, thing }) => {
+      const { w, h } = THING_ART[thing.id];
+      return {
+        spot: {
+          id: perch.id, perch: perch.id, name: thing.name, action: "Take a look", line: "",
+          x: perch.standX, y: perch.standY, arrowX: perch.x, arrowY: perch.y - h - 2,
+        },
+        image: this.add.image(perch.x - w / 2, perch.y - h, `thing-${thing.id}`).setOrigin(0).setDepth(perch.on + 0.5),
+      };
+    });
+    if (letter) {
+      const { x, y } = LETTER_SPOT;
+      this.finds.push({ spot: LETTER_SPOT, image: this.add.image(x, y - 2, "letter").setOrigin(0.5, 1).setDepth(y - 6) });
+    }
+  }
+
   private placeTarget(run: Run | null): void {
     this.target?.image.destroy();
     this.target?.shadow.destroy();
@@ -389,7 +424,7 @@ export class VillageScene extends WalkScene {
 
   private updatePrompt(time: number, playing: boolean): void {
     const spot = playing
-      ? nearestSpot(this.pos.x, this.pos.y, this.target?.spot ?? null, this.crowd)
+      ? nearestSpot(this.pos.x, this.pos.y, this.target?.spot ?? null, this.crowd, this.finds.map(({ spot }) => spot))
       : null;
 
     if (!this.showPrompt(time, spot)) return;

@@ -99,6 +99,7 @@ function checkMail(run: Run, random: Random): Discovery {
     run: {
       ...withTold(run, herring.id),
       notes: run.notes.map((note) => (note.topicId === herring.id ? { ...note, mark: "herring" as const } : note)),
+      stickers: run.stickers.map((sticker) => (sticker.topicId === herring.id ? { ...sticker, sort: "has" as const } : sticker)),
     },
     message: `A gift catalogue, put in the wrong box. One page is crossed out: “${page}”${written ? " You mark your note as a herring." : ""}`,
     jotting: { text: page, source: "a stray catalogue", topicId: herring.id, isHerring: true, mark: "herring" },

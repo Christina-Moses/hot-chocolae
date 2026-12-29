@@ -56,6 +56,12 @@ export const ICONS = {
     ".ceEeEeEeEc...",
     ".cccccccccc...",
   ],
+  pin: [
+    "...rrr...", "..rerrr..", "..rrrrr..", "...rRr...", "..RRRRR..", "....g....", "....g....", "....w....",
+  ],
+  photo: [
+    "cccccccccc", "ceeeeeeeec", "ceIIIIIyec", "ceIIIIIIec", "ceIrIIpIec", "cerrrppppc", "cesssssssc", "ceeeeeeeec", "cccccccccc",
+  ],
   cinnamon: [
     "..........", ".cl....cl.", ".cll..cll.", "..cllcll..", "..rrrrrr..",
     "..clllcl..", ".cll..cll.", ".cl....cl.", "..........",

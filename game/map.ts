@@ -1,3 +1,4 @@
+import type { Perch } from "@/lib/things";
 import type { RoomId } from "./rooms";
 
 /**
@@ -148,6 +149,11 @@ const LAMPS: [number, number][] = [
   [264, 262],
 ];
 
+const BENCHES: [number, number][] = [[148, 236], [418, 108], [440, 214]];
+
+/** Things get left on benches. */
+export const PERCHES: Perch[] = BENCHES.map(([x, y], i) => ({ id: `bench-${i + 1}`, x, y: y - 7, on: y, standX: x, standY: y + 9 }));
+
 function pines(): Prop[] {
   const spots: [number, number][] = [];
   // A forest rings the village. The offsets are fixed so it never changes between visits.
@@ -183,6 +189,7 @@ export const PROPS: Prop[] = [
   prop("stallRed", 320, 270, 32, 32, [30, 14]),
   prop("stallGreen", 368, 270, 32, 32, [30, 14]),
   prop("stallBlue", 416, 270, 32, 32, [30, 14]),
+  ...BENCHES.map(([x, y]) => prop("bench", x, y, 30, 18, [28, 8])),
   prop("snowman", 170, 242, 16, 20, [12, 6]),
   prop("sled", 297, 176, 16, 16, [14, 6]),
   ...LAMPS.map(([x, y]) => prop("lamp", x, y, 16, 32, [6, 4])),
@@ -305,6 +312,9 @@ export const SECRET_SPOTS: Spot[] = [
   { id: "window", name: "Mistelle’s back window", action: "Peek in", line: "", x: 72, y: 60, arrowX: 72, arrowY: 40 },
 ];
 
+/** Behind the café, where almost nobody goes. */
+export const LETTER_SPOT: Spot = { id: "letter", name: "Something in the snow", action: "Pick it up", line: "", x: 252, y: 44, arrowX: 252, arrowY: 34 };
+
 /** Where the target stands when they are at each place. */
 export const TARGET_STANDS: Record<PlaceId, { x: number; y: number }> = {
   square: { x: 268, y: 206 },
@@ -346,8 +356,8 @@ export function nearestOf<T extends Spot>(x: number, y: number, spots: readonly 
 }
 
 /** The person you came to see always wins over the scenery beside them. */
-export const nearestSpot = (x: number, y: number, target: Spot | null, villagers: Villager[]): Spot | null =>
-  nearestOf(x, y, target ? [target] : []) ?? nearestOf(x, y, [...villagers, HOME_DOOR, ...PLACES, ...SECRET_SPOTS]);
+export const nearestSpot = (x: number, y: number, target: Spot | null, villagers: Villager[], finds: Spot[] = []): Spot | null =>
+  nearestOf(x, y, target ? [target] : []) ?? nearestOf(x, y, [...villagers, ...finds, HOME_DOOR, ...PLACES, ...SECRET_SPOTS]);
 
 /** Behind Mistelle's cottage, where her back window can be seen. */
 export function isBehindCottage(x: number, y: number): boolean {

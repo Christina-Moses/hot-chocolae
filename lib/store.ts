@@ -13,8 +13,9 @@ import {
   gossipSpill, judge, namesUsual, offlineChat, spillFor, villagerTopic,
   type ChatReply, type Clue, type Judgement, type Mood,
 } from "./offline";
+import { hiddenAt, remember, type MemoryId } from "./memories";
 import { makeProfile, newSeed } from "./profile";
-import { newRun, type Jotting, type Mark, type Note, type Run } from "./run";
+import { newRun, type Jotting, type Mark, type Note, type Notice, type Run, type Sort } from "./run";
 import { clearGames, loadGames, NO_GAMES, readCode, writeCode, writeGame, type Games } from "./saves";
 import { actInRoom, lookAt } from "./roomActions";
 import { useSettings } from "./settings";
@@ -30,7 +31,7 @@ const TYPING_MS = 700;
 export const TARGET_ID = "target";
 
 export type Screen = "title" | "village" | "spilled" | "unwrapping" | "results";
-export type Panel = "prologue" | "chat" | "villager" | "journal" | "market" | "gathering" | "story" | "reading" | "settings" | "menu" | "bed";
+export type Panel = "prologue" | "chat" | "villager" | "journal" | "market" | "gathering" | "story" | "reading" | "settings" | "menu" | "bed" | "memory";
 
 /** What the player could interact with right now. */
 export interface Nearby {
@@ -106,6 +107,10 @@ interface GameState {
   message: string | null;
   /** The part of the message worth writing down, if any. */
   jotting: Jotting | null;
+  /** What the player is looking at, ready to be pinned in the scrapbook. */
+  noticing: Notice | null;
+  /** The memory being told, and how it ends. */
+  memory: { id: MemoryId; ending: Jotting } | null;
   /** How often the player has used the nearby spot without leaving it. */
   timesInARow: number;
   toast: ToastMessage | null;
@@ -139,6 +144,9 @@ interface GameState {
   /** Writes something down, or rubs it out again. */
   jot: (jotting: Jotting) => void;
   markNote: (note: Note, mark: Mark) => void;
+  /** Pins a sketch in the scrapbook, or peels it off again. */
+  notice: (thing: Notice) => void;
+  sortSticker: (id: string, sort: Sort) => void;
   giveGift: (giftId: string, note: string) => Promise<void>;
   showResults: () => void;
   openStory: () => void;
@@ -300,6 +308,8 @@ export const useGameStore = create<GameState>()((set, get) => ({
   nearby: null,
   message: null,
   jotting: null,
+  noticing: null,
+  memory: null,
   timesInARow: 0,
   toast: null,
 
@@ -309,7 +319,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
     set({ save: loadSave(), games: loadGames() });
   },
   setWatched: (watched) => set({ watched }),
-  setNearby: (nearby) => set({ nearby, message: null, jotting: null, timesInARow: 0 }),
+  setNearby: (nearby) => set({ nearby, message: null, jotting: null, noticing: null, timesInARow: 0 }),
 
   startRun: (levelId, saveSlot = get().saveSlot ?? Math.max(0, get().games.indexOf(null))) =>
     set((state) => ({
@@ -368,15 +378,31 @@ export const useGameStore = create<GameState>()((set, get) => ({
 
     const thing = nearby.perch && thingAt(run, nearby.perch);
     if (thing) {
+      // Pressing again while it is on show pins it.
+      const { noticing, watched, notice } = get();
+      if (noticing && !(watched && isPrivate(room))) {
+        if (!run.stickers.some(({ id }) => id === noticing.id)) notice(noticing);
+        return;
+      }
       const seen = lookAt(thing, run, get().timesInARow, room, get().watched);
       set(seen.run.spill >= SPILL_MAX ? { ...seen, message: null, room: null, screen: "spilled" } : seen);
+      return;
+    }
+    const hidden = hiddenAt(nearby.id, run, save);
+    if (hidden && get().timesInARow + 1 >= hidden.looks) {
+      const { id } = hidden;
+      const { run: next, jotting } = remember(run, id);
+      const kept = { ...save, memories: [...save.memories, id] };
+      writeSave(kept);
+      playSound("chime");
+      set({ panel: "memory", memory: { id, ending: jotting }, message: null, run: next, save: kept });
       return;
     }
     const spot = room && roomSpot(room, nearby.id);
     if (spot) {
       const found = actInRoom(spot, run, get().timesInARow);
       if (found) {
-        set(found);
+        set(hidden && found.message ? { ...found, message: `${found.message} ${hidden.hint}` } : found);
         return;
       }
     }
@@ -564,6 +590,26 @@ export const useGameStore = create<GameState>()((set, get) => ({
         ...run,
         notes: run.notes.map((note) =>
           sameNote(note, marked) ? { ...note, mark: note.mark === mark ? undefined : mark } : note,
+        ),
+      },
+    })),
+
+  notice: (thing) =>
+    set(({ run }) => {
+      if (!run) return {};
+      const { id, name, text, source, topicId, isHerring } = thing;
+      const stickers = run.stickers.some((sticker) => sticker.id === id)
+        ? run.stickers.filter((sticker) => sticker.id !== id)
+        : [...run.stickers, { id, name, text, source, topicId, isHerring, day: run.day, slot: run.slot }];
+      return { run: { ...run, stickers } };
+    }),
+
+  sortSticker: (id, sort) =>
+    set(({ run }) => ({
+      run: run && {
+        ...run,
+        stickers: run.stickers.map((sticker) =>
+          sticker.id === id ? { ...sticker, sort: sticker.sort === sort ? undefined : sort } : sticker,
         ),
       },
     })),

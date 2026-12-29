@@ -6,7 +6,7 @@ import { ITEMS } from "./items";
 import { getLevel } from "./levels";
 import { snoopSpill, villagerTopic } from "./offline";
 import { makeProfile } from "./profile";
-import type { Jotting, Run } from "./run";
+import type { Jotting, Notice, Run } from "./run";
 import { isPrivate, type PlacedThing } from "./things";
 import type { Nearby, Panel, ToastMessage } from "./store";
 
@@ -40,18 +40,19 @@ const CAUGHT = [
 ];
 
 /** Looks at something of somebody's. Being seen gives the game away a little, and shows nothing. */
-export function lookAt(thing: PlacedThing, run: Run, timesSoFar: number, room: RoomId | null, watched: boolean): Omit<RoomResult, "panel" | "nearby" | "toast"> {
+export function lookAt(thing: PlacedThing, run: Run, timesSoFar: number, room: RoomId | null, watched: boolean): Omit<RoomResult, "panel" | "nearby" | "toast"> & { noticing: Notice | null } {
   const result = { timesInARow: timesSoFar + 1 };
   if (watched && isPrivate(room)) {
     const spill = run.spill + snoopSpill(getLevel(run.levelId));
-    return { ...result, run: { ...run, spill }, message: `${CAUGHT[(run.spill + timesSoFar) % CAUGHT.length]} The Spill mug fills.`, jotting: null };
+    return { ...result, run: { ...run, spill }, message: `${CAUGHT[(run.spill + timesSoFar) % CAUGHT.length]} The Spill mug fills.`, jotting: null, noticing: null };
   }
-  const { topicId, isHerring, line } = thing;
+  const { id, name, topicId, isHerring, line } = thing;
   return {
     ...result,
     run: topicId ? withTold(run, topicId) : run,
     message: line,
-    jotting: { text: line, source: room ? ROOMS[room].name : "the village", topicId, isHerring },
+    jotting: null,
+    noticing: { id, name, text: line, source: room ? ROOMS[room].name : "a bench", topicId, isHerring },
   };
 }
 

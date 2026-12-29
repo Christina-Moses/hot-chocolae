@@ -329,6 +329,15 @@ function smallTable(cloth: string, shade: string): Grid {
   return g.outline();
 }
 
+function bench(): Grid {
+  const g = new Grid(30, 18);
+  g.rect(1, 1, 28, 4, "l").rect(1, 1, 28, 2, "s").rect(3, 5, 2, 4, "c").rect(25, 5, 2, 4, "c");
+  g.rect(1, 9, 28, 3, "l").rect(1, 9, 28, 1, "w").rect(3, 12, 2, 5, "c").rect(25, 12, 2, 5, "c");
+  return g.outline();
+}
+
+const letter = () => Grid.from([".nnnnnnn", "neeeeeen", "nEeeeeEn", "neErrEen", ".sseesss"]);
+
 function trunk(): Grid {
   const g = new Grid(38, 26);
   g.rect(1, 1, 36, 10, "l").rect(1, 11, 36, 14, "c").rect(1, 11, 36, 1, "C");
@@ -340,7 +349,7 @@ function trunk(): Grid {
 export const FURNITURE: Record<string, () => Grid> = {
   bed, desk, wrappingTable, ribbonSpool, cinnamonJar, strayStamp, stove, menuBoard, chair, pigeonholes, parcels, postCounter,
   readingTable, mugShelf,
-  plantStand, sideboard, photoWall, kitchenDoor, trunk,
+  bench, letter, plantStand, sideboard, photoWall, kitchenDoor, trunk,
   writingDesk: () => legs(top(44, 28, 13), 8).outline(),
   smallTable: () => smallTable("p", "P"),
   stool: () => smallTable("e", "E"),

@@ -17,6 +17,7 @@ import Journal from "./Journal";
 import Logo from "./Logo";
 import LukeReader from "./LukeReader";
 import Market from "./Market";
+import MemoryScene from "./MemoryScene";
 import Menu from "./Menu";
 import Results from "./Results";
 import Settings from "./Settings";
@@ -31,6 +32,12 @@ import VillagerBox from "./VillagerBox";
 // Phaser touches `window` as soon as it is imported, so it never runs on the server.
 const VillageCanvas = dynamic(() => import("./VillageCanvas"), { ssr: false });
 
+function Remembering() {
+  const memory = useGameStore((state) => state.memory);
+  const closePanel = useGameStore((state) => state.closePanel);
+  return memory && <MemoryScene id={memory.id} ending={memory.ending} onClose={closePanel} />;
+}
+
 const PANELS = {
   prologue: <Prologue />,
   chat: <ChatBox />,
@@ -39,6 +46,7 @@ const PANELS = {
   market: <Market />,
   menu: <Menu />,
   bed: <Bedtime />,
+  memory: <Remembering />,
   gathering: <Gathering />,
   story: null, // these are drawn over every screen, below
   reading: null,

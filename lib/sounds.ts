@@ -31,7 +31,11 @@ function bell(ctx: AudioContext, volume: number): void {
     pluck(ctx, ctx.destination, pitch, 0.09 * volume, ctx.currentTime + 0.12 + after));
 }
 
-const SOUNDS = { creak, bell };
+function chime(ctx: AudioContext, volume: number): void {
+  [784, 1047, 1319].forEach((pitch, i) => pluck(ctx, ctx.destination, pitch, 0.12 * volume, ctx.currentTime + i * 0.16));
+}
+
+const SOUNDS = { creak, bell, chime };
 export type SoundName = keyof typeof SOUNDS;
 
 export function playSound(...names: SoundName[]): void {
