@@ -259,6 +259,22 @@ Hard to find, genuinely useful, and tracked on the title screen ("Eggs: x/7").
 6. **Hypothetical loophole:** asking in hypotheticals ("If you were stranded on an island, what three things would you bring?") counts as indirect. Mention it nowhere in the UI; players discover it.
 7. **Sécrétte's order:** read the café menu board, then mention her exact usual order to her. She warms up and gives longer, more open replies for the rest of the run.
 
+### Days and guidance
+
+Every morning a small banner says what the day is about (`lib/events.ts`, words in `lib/content/events.ts`). The last day is always the gathering, and the others are used in order, so a 3-day level has the first snowfall, the mail mix-up and Christmas Eve. Days beyond the list are quiet ones.
+
+| Day | Event | What it changes |
+|---|---|---|
+| 1 | First snowfall | The snow comes down twice as thick |
+| 2 | Mail mix-up | The mix-up sack egg in the post office |
+| 3 | Carols in the square | Three singers by the big tree until dusk. Listening is free, and once per run one of them hums a real hint, with no Spill |
+| 4 | Everybody's in a hurry | The guiding arrow waits until the player has asked somebody |
+| Last | Christmas Eve | The gathering at the big tree |
+
+- Villagers open each day with a line about its event.
+- **Today's tip** (`lib/guidance.ts`) is at the top of the journal, and is whatever would help most right now: a full Spill mug, somebody not found yet, the day's event, or the market and the wrapping table on Christmas morning.
+- **The guiding arrow** floats beside the player from the afternoon on, pointing at the target, if the player has not come near them that day. It goes once they are found.
+
 **Grandma's lost recipe** (`lib/recipe.ts`), never announced as a quest:
 
 - The second time the player talks to Old Bram, he mentions once per run that his grandmother's cocoa was "written in arrows, like a dance".

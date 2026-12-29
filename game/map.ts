@@ -1,6 +1,7 @@
 import type { Perch } from "@/lib/things";
 import { PLACE_NAMES } from "@/lib/content/places";
 import { TIME_SLOTS, type TimeSlot } from "@/lib/content/types";
+import { SINGERS_ID } from "@/lib/singers";
 import type { VillagerId } from "@/lib/content/villagers";
 import type { RoomId } from "./rooms";
 
@@ -346,6 +347,12 @@ const SECRETTE_SECRETS = SECRET_SPOTS.map((spot) => (spot.id === "window" ? { ..
 
 /** Behind the café, where almost nobody goes. */
 export const LETTER_SPOT: Spot = { id: "letter", name: "Something in the snow", action: "Pick it up", line: "", x: 252, y: 44, arrowX: 252, arrowY: 34 };
+
+/** Three singers beside the big tree, and where to stand to hear them. */
+export const SINGERS: { texture: string; x: number; y: number }[] = [
+  { texture: "singerRed", x: 250, y: 203 }, { texture: "singerGold", x: 263, y: 205 }, { texture: "singerBlue", x: 276, y: 203 },
+];
+export const SINGERS_SPOT: Spot = { id: SINGERS_ID, name: "The carol singers", action: "Listen", line: "", x: 263, y: 215, arrowX: 263, arrowY: 182 };
 
 /** Two scraps of paper out in the snow, until they are picked up. */
 export const SCRAP_SPOTS: Spot[] = [

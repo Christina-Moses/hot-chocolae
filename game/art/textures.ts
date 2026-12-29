@@ -96,6 +96,8 @@ export function createTextures(textures: Phaser.Textures.TextureManager): void {
   add("balcony", scenery.balcony());
   add("balconyTidy", scenery.balconyTidy());
   add("arrow", scenery.arrow);
+  add("wayStraight", scenery.wayStraight);
+  add("wayDiagonal", scenery.wayDiagonal);
   add("footprint", scenery.footprint);
   add("flakeSmall", scenery.flakeSmall);
   add("flakeBig", scenery.flakeBig);

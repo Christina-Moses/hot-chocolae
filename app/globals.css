@@ -426,6 +426,11 @@ body {
   animation: place-banner 2.8s ease-out forwards;
 }
 
+/* After the day card has cleared. */
+@utility event-banner {
+  animation: event-banner 7.4s ease-out forwards;
+}
+
 @utility heart-in {
   animation: heart-in 400ms cubic-bezier(0.34, 1.56, 0.64, 1) backwards;
 }
@@ -551,6 +556,20 @@ body {
   }
 }
 
+@keyframes event-banner {
+  0%, 16% {
+    transform: translateY(-8px);
+    opacity: 0;
+  }
+  22%, 92% {
+    transform: none;
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
 @keyframes heart-in {
   from {
     transform: scale(0);
@@ -586,6 +605,7 @@ body {
   & .touch-key,
   & .pop-in,
   & .place-banner,
+  & .event-banner,
   & .heart-in,
   & .wobble,
   & .logo-strike,

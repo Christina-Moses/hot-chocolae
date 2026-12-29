@@ -147,6 +147,19 @@ const LOOKS: Record<string, Look> = {
     up: { 9: "...orrrrrrrro...", 10: "  orrRrrrrRrro  ", 11: "  orrrRrrRrrro  ", 12: "...orrrRRrrro..." },
     left: { 6: "...ogXgHHHHHo...", 9: "...orrrrrrro....", 10: "   orRrrrrRro   ", 11: "   orrRrrRrro   " },
   },
+  // The carol singers, each with a songbook.
+  singerRed: {
+    slots: { H: "c", h: "C", K: "2", S: "e", T: "r", t: "R", L: "R", B: "C" },
+    all: beanie("e", "r"), down: { 8: "....oKKnnKKo....", 11: "...oTeeeeeeTo...", 12: "...oKeEeeEeKo..." },
+  },
+  singerGold: {
+    slots: { H: "y", h: "O", K: "1", S: "p", T: "O", t: "l", L: "c", B: "C" },
+    all: beanie("p", "y"), down: { 8: "....oKKnnKKo....", 11: "...oTeeeeeeTo...", 12: "...oKeEeeEeKo..." },
+  },
+  singerBlue: {
+    slots: { H: "n", h: "n", K: "3", S: "r", T: "D", t: "d", L: "d", B: "C" },
+    all: beanie("D", "a"), down: { 8: "....oKKnnKKo....", 11: "...oTeeeeeeTo...", 12: "...oKeEeeEeKo..." },
+  },
   tobias: {
     // A tall hat, so that somebody can see over the snow.
     slots: { H: "c", h: "C", K: "3", S: "y", T: "g", t: "D", L: "d", B: "C" },

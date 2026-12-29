@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { tipFor } from "@/lib/guidance";
 import { ITEMS } from "@/lib/items";
 import type { Mark } from "@/lib/run";
 import { useGameStore } from "@/lib/store";
@@ -36,6 +37,7 @@ export default function Journal() {
         <h2 className="flex items-center gap-3 font-pixel text-2xl text-cocoa"><PixelIcon name="journal" /> Journal</h2>
         <Button tone="plain" onClick={closePanel}>Close</Button>
       </div>
+      <p className="mt-2 rounded-xl bg-lantern/25 px-3 py-1.5 text-sm leading-snug"><span className="font-pixel text-cocoa">Today’s tip</span> · {tipFor(run)}</p>
       {(run.items.length > 0 || run.cookies > 0) && (
         <section aria-label="In your pocket" className="mt-2 flex flex-wrap items-center gap-2">
           <h3 className="font-pixel text-sm text-cocoa-light">In your pocket</h3>

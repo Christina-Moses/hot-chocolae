@@ -3,6 +3,9 @@ import { SECRETTE } from "@/lib/content/secrette";
 import { TIME_SLOTS, type TimeSlot } from "@/lib/content/types";
 import { getLevel, isChristmasEve, isIn, targetPlace } from "@/lib/levels";
 import { hiddenAt } from "@/lib/memories";
+import { areSinging } from "@/lib/carols";
+import { eventOn } from "@/lib/events";
+import { arrowTo } from "@/lib/guidance";
 import { scrapAt } from "@/lib/recipe";
 import type { Run } from "@/lib/run";
 import { thingAt } from "@/lib/things";
@@ -14,7 +17,7 @@ import { createTextures } from "./art/textures";
 import { lightKey, paintLightMap } from "./lighting";
 import {
   BIG_TREE, CHIMNEYS, COTTAGE, PLAYER_START, PROPS, WORLD_H, WORLD_W,
-  LETTER_SPOT, PERCHES, SCRAP_SPOTS, POND, TARGET_STANDS, areaAt, canStand, doorstepOf, isBehindCottage, isPathTile, nearestSpot, pondDistance, step, TILE, villagersAt,
+  LETTER_SPOT, PERCHES, SCRAP_SPOTS, SINGERS, SINGERS_SPOT, POND, TARGET_STANDS, areaAt, canStand, doorstepOf, isBehindCottage, isPathTile, nearestSpot, placesOn, pondDistance, step, TILE, villagersAt,
   type Prop, type Spot, type Villager,
 } from "./map";
 import { STEP_LENGTH, WalkScene } from "./WalkScene";
@@ -43,6 +46,10 @@ interface Stroller {
   restUntil: number;
 }
 
+/** How far the arrow floats from the player, and how close they get before it has done its job. */
+const WAY_REACH = 20;
+const WAY_SHOWN = 48;
+
 export class VillageScene extends WalkScene {
   private leftFoot = false;
   /** How far round the pond the player has skated, in radians. Turning back undoes it. */
@@ -59,6 +66,11 @@ export class VillageScene extends WalkScene {
   /** Things left on benches this run, and a letter in the snow. */
   private finds: { spot: Spot; image: Phaser.GameObjects.Image }[] = [];
   private target: { spot: Spot; image: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image } | null = null;
+  private singers: { x: number; y: number; image: Phaser.GameObjects.Image; shadow: Phaser.GameObjects.Image }[] = [];
+  /** The little arrow beside the player, for a day when the target is nowhere to be seen. */
+  private way!: Phaser.GameObjects.Image;
+  /** Coming down twice as thick. */
+  private heavySnow = false;
   private shownLight: TimeSlot = "evening";
   private lightLayers!: Record<TimeSlot, Phaser.GameObjects.Image>;
   private fading: { prop: Prop; image: Phaser.GameObjects.Image; extras: Phaser.GameObjects.Image[] }[] = [];
@@ -77,6 +89,7 @@ export class VillageScene extends WalkScene {
     this.addProps();
     this.addPeople();
     this.addPlayer(DEPTH);
+    this.way = this.add.image(0, 0, "wayStraight").setDepth(DEPTH.prompt).setAlpha(0.9).setVisible(false);
     this.addSnowfall();
     this.addSmoke();
     const light = (slot: TimeSlot) =>
@@ -115,12 +128,14 @@ export class VillageScene extends WalkScene {
     const playing = settled && !this.leaving && screen === "village";
     const elapsed = Math.min(delta, 50);
     const from = this.pos;
-    const people = this.target ? [...this.crowd, this.target.spot] : this.crowd;
+    const people = [...this.crowd, ...this.singers, ...(this.target ? [this.target.spot] : [])];
     this.walk(playing && !panel ? elapsed : 0, people, canStand, () => this.leaveFootprint());
     if (this.pos !== from) this.countLaps(from);
     if (screen === "title" || (playing && !panel)) this.stroll(time, elapsed);
     this.fadeWhatHidesThePlayer();
+    this.sing(time);
     if (!this.leaving) this.updatePrompt(time, playing);
+    this.pointTheWay(time, playing && !panel);
     const { area, setArea } = useGameStore.getState();
     const here = areaAt(this.pos.x, this.pos.y);
     if (!room && !this.leaving && here !== area) setArea(here);
@@ -195,7 +210,7 @@ export class VillageScene extends WalkScene {
           speedY: { min: speed[0], max: speed[1] },
           speedX: { min: -5, max: 7 },
           lifespan,
-          frequency: this.calm ? frequency * CALM_SNOW : frequency,
+          frequency: (this.calm ? frequency * CALM_SNOW : frequency) / (this.heavySnow ? 2 : 1),
           alpha,
           // Start with the sky already full.
           advance: lifespan,
@@ -251,6 +266,12 @@ export class VillageScene extends WalkScene {
     }
     this.skated = 0;
     this.placeTarget(run);
+    this.placeSingers(run);
+    const heavy = run !== null && !run.christmas && eventOn(getLevel(run.levelId), run.day) === "snow";
+    if (heavy !== this.heavySnow) {
+      this.heavySnow = heavy;
+      this.addSnowfall();
+    }
 
     const isEve = run !== null && isChristmasEve(getLevel(run.levelId), run.day, run.slot);
     this.moveVillagers(villagersAt(run?.day ?? 1, light, isEve));
@@ -309,7 +330,7 @@ export class VillageScene extends WalkScene {
     const dy = goal.y - spot.y;
     const left = Math.hypot(dx, dy);
     const distance = Math.min(left, (STROLL_SPEED * delta) / 1000);
-    const others = [this.pos, ...this.crowd.filter((other) => other !== spot), ...(this.target ? [this.target.spot] : [])];
+    const others = [this.pos, ...this.singers, ...this.crowd.filter((other) => other !== spot), ...(this.target ? [this.target.spot] : [])];
     const next = left > 0.5 ? step(spot.x, spot.y, (dx / left) * distance, (dy / left) * distance, others) : spot;
     const moved = Math.hypot(next.x - spot.x, next.y - spot.y);
     if (moved === 0) {
@@ -381,6 +402,41 @@ export class VillageScene extends WalkScene {
     };
   }
 
+  private placeSingers(run: Run | null): void {
+    this.singers.forEach(({ image, shadow }) => {
+      image.destroy();
+      shadow.destroy();
+    });
+    this.singers = areSinging(run) ? SINGERS.map(({ texture, x, y }) => ({
+      x, y,
+      shadow: this.add.image(x, y, "shadow").setAlpha(0.25).setDepth(DEPTH.shadow),
+      image: this.add.image(x, y, texture, "down-0").setOrigin(0.5, 1).setDepth(y),
+    })) : [];
+  }
+
+  /** They bob in turn, more or less in time. */
+  private sing(time: number): void {
+    this.singers.forEach(({ image, y }, i) => image.setY(y - (!this.calm && Math.floor(time / 450 + i) % 3 === 0 ? 1 : 0)));
+  }
+
+  /** A small arrow beside the player, towards somebody who has not been found all day. */
+  private pointTheWay(time: number, playing: boolean): void {
+    const run = this.shownRun;
+    const place = playing && !this.leaving && run ? arrowTo(run) : null;
+    const goal = place && run && (isIn(getLevel(run.levelId), run.day, run.slot) ? placesOn(run.levelId).find(({ id }) => id === place) : TARGET_STANDS[place]);
+    const away = goal ? Math.hypot(goal.x - this.pos.x, goal.y - this.pos.y) : 0;
+    this.way.setVisible(away > WAY_SHOWN);
+    if (!goal || away <= WAY_SHOWN) return;
+    // One of eight ways, so the art is only ever turned by a quarter.
+    const eighth = (Math.round(Math.atan2(goal.y - this.pos.y, goal.x - this.pos.x) / (Math.PI / 4)) + 8) % 8;
+    const turn = (eighth * Math.PI) / 4;
+    const reach = WAY_REACH + (this.calm ? 0 : Math.round(Math.sin(time / 400)));
+    this.way
+      .setTexture(eighth % 2 ? "wayDiagonal" : "wayStraight")
+      .setAngle(Math.floor(eighth / 2) * 90)
+      .setPosition(Math.round(this.pos.x + Math.cos(turn) * reach) + 0.5, Math.round(this.pos.y - 7 + Math.sin(turn) * reach) + 0.5);
+  }
+
   /** The target glides over to the player, on whichever side is further from the bank. */
   private joinOnIce(): void {
     if (!this.target || !this.shownRun) return;
@@ -446,7 +502,7 @@ export class VillageScene extends WalkScene {
 
   private updatePrompt(time: number, playing: boolean): void {
     const spot = playing
-      ? nearestSpot(this.pos.x, this.pos.y, this.target?.spot ?? null, this.crowd, this.finds.map(({ spot }) => spot), this.shownRun?.levelId)
+      ? nearestSpot(this.pos.x, this.pos.y, this.target?.spot ?? null, this.crowd, [...this.finds.map(({ spot }) => spot), ...(this.singers.length ? [SINGERS_SPOT] : [])], this.shownRun?.levelId)
       : null;
 
     if (!this.showPrompt(time, spot)) return;

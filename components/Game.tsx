@@ -8,6 +8,7 @@ import { useTouchScreen } from "@/lib/useTouchScreen";
 import Bedtime from "./Bedtime";
 import ChatBox from "./ChatBox";
 import DayCard from "./DayCard";
+import EventBanner from "./EventBanner";
 import EveStory from "./EveStory";
 import Gathering from "./Gathering";
 import Hud from "./Hud";
@@ -78,6 +79,7 @@ function Village() {
         </>
       )}
       <DayCard />
+      <EventBanner />
       {!panel && <PlaceBanner />}
     </>
   );

@@ -383,6 +383,9 @@ export function balcony(): Grid {
 export const arrow = Grid.from([
   ".nnnnnnn.", "nyyyyyyyn", "nyeyyyyOn", ".nyyyyOn.", "..nyyOn..", "...nOn...", "....n....",
 ]);
+/** Points the way: to the right, and down to the right. Turned for the other six. */
+export const wayStraight = Grid.from(["nn.....", "nynn...", "nyyynn.", "nyyyyyn", "nyyOnn.", "nOnn...", "nn....."]);
+export const wayDiagonal = Grid.from(["......n", ".....nn", "....nyn", "...nyyn", "..nyyyn", ".nyyyOn", "nnnnnnn"]);
 export const footprint = Grid.from(["ww", "ww", "w."]);
 export const flakeSmall = Grid.from(["s"]);
 export const flakeBig = Grid.from(["ss", "ss"]);

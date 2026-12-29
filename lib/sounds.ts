@@ -62,7 +62,15 @@ function thump(ctx: AudioContext, volume: number): void {
   hush(ctx, ctx.destination, { pitch: 900, volume: 0.16 * volume, at: now, length: 0.05 });
 }
 
-const SOUNDS = { creak, bell, chime, ding, rustle, thump };
+/** One line of a carol, hummed from across a square. */
+function carol(ctx: AudioContext, volume: number): void {
+  [[523, 0], [587, 0.28], [659, 0.56], [784, 0.84], [659, 1.26], [587, 1.54], [523, 1.82]].forEach(([pitch, after]) => {
+    pluck(ctx, ctx.destination, pitch, 0.08 * volume, ctx.currentTime + after);
+    pluck(ctx, ctx.destination, pitch / 2, 0.05 * volume, ctx.currentTime + after);
+  });
+}
+
+const SOUNDS = { creak, bell, carol, chime, ding, rustle, thump };
 export type SoundName = keyof typeof SOUNDS;
 
 export function playSound(...names: SoundName[]): void {

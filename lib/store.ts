@@ -19,6 +19,8 @@ import { makeProfile, newSeed } from "./profile";
 import { newRun, type Jotting, type Mark, type Note, type Notice, type Run, type Sort } from "./run";
 import { clearGames, loadGames, NO_GAMES, readCode, writeCode, writeGame, type Games } from "./saves";
 import { RECIPE_ASIDE, VILLAGER_TALK, type VillagerId } from "./content/villagers";
+import { hearCarols } from "./carols";
+import { SINGERS_ID } from "./singers";
 import { eventOn } from "./events";
 import { befriend, isFriend, postcardArrived, withTalk } from "./friends";
 import { hintFrom, hintsGiven, nextHint } from "./gossip";
@@ -381,7 +383,11 @@ export const useGameStore = create<GameState>()((set, get) => ({
   setWatched: (watched) => set({ watched }),
   setArea: (area) => set({ area }),
   clearArrival: () => set({ arrival: null }),
-  setNearby: (nearby) => set({ nearby, message: null, jotting: null, noticing: null, timesInARow: 0 }),
+  setNearby: (nearby) =>
+    set(({ run }) => ({
+      nearby, message: null, jotting: null, noticing: null, timesInARow: 0,
+      ...(run && nearby?.id === TARGET_ID && run.foundOn !== run.day ? { run: { ...run, foundOn: run.day } } : {}),
+    })),
 
   startRun: (levelId, saveSlot = get().saveSlot ?? Math.max(0, get().games.indexOf(null))) =>
     set((state) => ({
@@ -514,6 +520,11 @@ export const useGameStore = create<GameState>()((set, get) => ({
       return;
     }
     const timesInARow = get().timesInARow + 1;
+    if (nearby.id === SINGERS_ID) {
+      playSound("carol");
+      set({ ...hearCarols(run, timesInARow - 1), timesInARow });
+      return;
+    }
     const discovery = explore(nearby.id, run, timesInARow, Math.random);
     if (discovery) {
       const { message, egg, jotting = null } = discovery;
