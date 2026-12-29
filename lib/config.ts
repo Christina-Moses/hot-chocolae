@@ -1,5 +1,5 @@
 /** Days before Christmas on each level. Schedules, prologues and Christmas Eve all follow these. */
-export const DAYS_PER_LEVEL = { mistelle: 5, secrette: 3 };
+export const DAYS_PER_LEVEL = { mistelle: 4, secrette: 3 };
 
 /** How much can be said in one conversation. */
 export const MESSAGES_PER_CHAT = 3;

@@ -220,11 +220,22 @@ The village is **Marshmallow Hollow**, a made-up place. No real-world places, br
 
 | Level | Target | Days | Budget | Difficulty |
 |---|---|---|---|---|
-| 1 | **Mistelle**, your best friend | 5 | 30 gold | Chatty and warm. Hints come easily. Spill rises slowly. |
+| 1 | **Mistelle**, your best friend | 4 | 30 gold | Chatty and warm, but now and then she’d rather tell you another day. Spill rises slowly. |
 | 2 (optional, only if time allows) | **Noëlle**, your cousin | 4 | 25 gold | Polite but busy. Fewer hints, more herrings. |
 | Secret | **Sécrétte**, the new coworker you barely know | 3 | 20 gold | Formal, short replies, at the café in the mornings, out on an errand at midday, at the library in the afternoons, and at home in the evenings. Spill rises 1.5× faster. Gossip is her main source of hints. |
 
-The number of days is set in one place, `DAYS_PER_LEVEL` in `lib/config.ts`. Schedules repeat if there are more days than rows, and the prologue, Christmas Eve and saves all follow it.
+The number of days is set in one place, `DAYS_PER_LEVEL` in `lib/config.ts`. Schedules repeat if there are more days than rows, and the prologue, Christmas Eve and saves all follow it. A game saved when a level was longer carries on from the new last day.
+
+**Holding back:** once Mistelle has shared something, 6 times in 10 she stops short when asked about the next thing ("Ask me next time!") and talks of something else instead. Picking it up in the next conversation always gets the rest, and the journal's tip says so. Her very first subject never works this way.
+
+**How a run plays out**, from `npm run balance`, which plays 2,000 runs of each kind with the game's own code (minutes are an estimate, "loves" are the 4 real interests):
+
+| Player | Mistelle, 4 days | Sécrétte, 3 days |
+|---|---|---|
+| Hurried: skips half the moments, often picks the wrong reply | 15 min, 9 hints, 3.3 loves, could win 75% of runs | 12 min, 6 hints, 2.3 loves, 35% |
+| Typical | 19 min, 23 hints, all 4 loves by the afternoon of day 3 | 16 min, 15 hints, all 4 by the evening of day 2 |
+| Careful | 19 min, 22 hints, all 4 by the morning of day 3 | 16 min, 19 hints, all 4 by the morning of day 2 |
+| Expert: also knows the free hints | 19 min, 24 hints, all 4 on day 1 | 16 min, 20 hints, all 4 on day 1 |
 
 **Unlocking:** the secret level unlocks after a 4-heart or better result on the level before it. The title screen shows a frosted door with a keyhole until then, labelled "???".
 
@@ -268,8 +279,10 @@ Every morning a small banner says what the day is about (`lib/events.ts`, words 
 | 1 | First snowfall | The snow comes down twice as thick |
 | 2 | Mail mix-up | The mix-up sack egg in the post office |
 | 3 | Carols in the square | Three singers by the big tree until dusk. Listening is free, and once per run one of them hums a real hint, with no Spill |
-| 4 | Everybody's in a hurry | The guiding arrow waits until the player has asked somebody |
+| 4 | Everybody's in a hurry | Only on a level of five days or more |
 | Last | Christmas Eve | The gathering at the big tree |
+
+One day is always a hurried one, when the guiding arrow waits until the player has asked somebody: day 4 on a long level, and otherwise the last day.
 
 - Villagers open each day with a line about its event.
 - **Today's tip** (`lib/guidance.ts`) is at the top of the journal, and is whatever would help most right now: a full Spill mug, somebody not found yet, the day's event, or the market and the wrapping table on Christmas morning.

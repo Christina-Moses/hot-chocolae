@@ -4,7 +4,7 @@
  * written, so it plays the same with or without the AI.
  */
 import type { PlaceId } from "@/game/map";
-import { CATCH_UP, LINGER, PATIENT, PICK_UP, PLACE_TALK, SWERVE } from "./content/choices";
+import { CATCH_UP, LINGER, NO_RUSH, PATIENT, PICK_UP, PLACE_TALK, SWERVE } from "./content/choices";
 import type { Interest, Level, Topic } from "./content/types";
 import { scoreDirectness, type ChatReply } from "./offline";
 import type { Profile } from "./profile";
@@ -15,6 +15,8 @@ export interface Thread {
   topicId: string;
   /** Someone reserved has been asked once, and held back. */
   heldBack: boolean;
+  /** They would rather not go on with it in this conversation. */
+  resting?: boolean;
 }
 
 type Move =
@@ -42,7 +44,10 @@ export interface GuideContext {
   random: Random;
 }
 
-const holdsBack = ({ level, warmedUp }: GuideContext) => level.usual !== undefined && !warmedUp;
+function holdsBack({ level, warmedUp, known, random }: GuideContext): boolean {
+  if (level.usual) return !warmedUp;
+  return level.shy !== undefined && known.length > 0 && random() < level.shy.chance;
+}
 
 /** Prefers something that has not been said yet. */
 function fresh(lines: readonly string[], { heard, random }: GuideContext): string {
@@ -59,9 +64,10 @@ function naturalChoice(context: GuideContext): Choice {
 
   const open = profile.interests.find((topic) => topic.id === thread?.topicId && !known.includes(topic.id));
   if (open) {
+    if (thread?.resting && !isFirst) return { text: fresh(NO_RUSH, context), move: { type: "catchUp" } };
     if (thread?.heldBack && !isFirst) return { text: fresh(PATIENT, context), move: { type: "reveal", topicId: open.id } };
     const text = isFirst ? `${fresh(PICK_UP, context)} ${open.follow}` : open.follow;
-    const type = holdsBack(context) && !thread?.heldBack ? "holdBack" : "reveal";
+    const type = !thread?.heldBack && holdsBack(context) ? "holdBack" : "reveal";
     return { text, move: { type, topicId: open.id } };
   }
 
@@ -107,7 +113,9 @@ export interface GuidedReply extends ChatReply {
 
 /** What they say to one of the offered replies. */
 export function answerChoice({ text, move }: Choice, context: GuideContext): GuidedReply {
-  const { level, profile, thread, warmedUp, revealed, random } = context;
+  const { level, profile, warmedUp, revealed, random } = context;
+  // A new conversation is a new chance to ask.
+  const thread = context.thread && context.isFirst ? { ...context.thread, resting: false } : context.thread;
   // A hypothetical is a small risk. Anything else, apart from asking outright, is free.
   const careful = scoreDirectness(text) === 1 ? 1 : 0;
   const base: GuidedReply = { reply: "", directness: careful, clue: null, mood: "happy", thread, warmedUp, revealed };
@@ -133,9 +141,9 @@ export function answerChoice({ text, move }: Choice, context: GuideContext): Gui
     case "holdBack":
       return {
         ...base,
-        reply: fresh(level.usual?.guarded ?? [], context),
+        reply: fresh(level.usual?.guarded ?? level.shy?.lines ?? [], context),
         mood: "neutral",
-        thread: { topicId: move.topicId, heldBack: true },
+        thread: { topicId: move.topicId, heldBack: true, resting: level.shy !== undefined },
       };
     case "reveal": {
       const { lines } = interest(move.topicId);
@@ -162,7 +170,8 @@ export function answerChoice({ text, move }: Choice, context: GuideContext): Gui
         mood: "neutral",
       };
     case "catchUp": {
-      const known = profile.interests.filter((topic) => topic.lines.some((line) => !context.heard.some((said) => said.includes(line))));
+      // Never something they have just decided to keep for later.
+      const known = profile.interests.filter((topic) => context.known.includes(topic.id) && topic.lines.some((line) => !context.heard.some((said) => said.includes(line))));
       if (known.length) return about(pick(known, random));
       const smallTalk = warmedUp && level.usual ? level.usual.smallTalk : level.smallTalk;
       return { ...base, reply: fresh(smallTalk, context) };

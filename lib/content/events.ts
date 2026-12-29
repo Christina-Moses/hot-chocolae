@@ -20,7 +20,7 @@ export const DAY_EVENTS: Record<EventId, { title: string; line: string; icon: Ic
     tip: "{name} is hard to catch today. Ask anybody you meet which way she went.",
   },
   eve: {
-    title: "Christmas Eve", line: "Tonight, when the lamps are lit, everyone meets at the big tree.", icon: "present",
+    title: "Christmas Eve", line: "The whole Hollow is rushing about. Tonight, when the lamps are lit, everyone meets at the big tree.", icon: "present",
     tip: "Sort your notes before tonight. Tomorrow is the market, and you only get to choose one.",
   },
 };
@@ -36,6 +36,7 @@ export const TIPS = {
   cold: "You’re blue! Nobody will chat until you’ve had a cocoa. The café will see to that as soon as you walk in.",
   spill: "The Spill mug is getting full. Stick to small talk for a bit, and leave the gossip to your friends.",
   arrow: "Haven’t seen {name} today? There’s a little arrow beside you. It knows the way.",
+  heldBack: "{name} stopped in the middle of something. Pick it up again next time you talk.",
   ask: "Haven’t seen {name} today? Somebody in the village has. Go and ask.",
   buy: "Read your notes once more before the market. The best gifts suit more than one thing she loves.",
   wrap: "There’s paper and ribbon on the table at home. One of them will feel right.",

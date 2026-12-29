@@ -77,6 +77,8 @@ export interface Level {
   spilled: string;
   /** Where to find them: one row per day, in slot order. Null means out of sight at home. */
   schedule: Record<TimeSlot, PlaceId | null>[];
+  /** Someone open, who now and then would rather say it another day. Never the first time they talk. */
+  shy?: { chance: number; lines: string[] };
   /** Someone reserved, who warms up when you mention what they always order. */
   usual?: {
     order: string;

@@ -66,7 +66,7 @@ export const runSchema = z
     /** The latest messages, oldest first, so the AI remembers earlier chats. */
     history: z.array(z.object({ from: z.enum(["player", "target"]), text: z.string().max(800) })).max(HISTORY_MAX),
     /** A subject the target has opened but not explained yet. */
-    thread: z.object({ topicId: z.string().max(40), heldBack: z.boolean() }).nullable(),
+    thread: z.object({ topicId: z.string().max(40), heldBack: z.boolean(), resting: z.boolean().optional() }).nullable(),
     /** Villagers who have shared a hint, once for each. */
     gossiped: ids,
     /** Eggs found this run. Most only work once. */
@@ -121,9 +121,10 @@ export const runSchema = z
     /** The last day the next table in the café gave something away. */
     overheard: z.number().int().min(0).default(0),
   })
-  .refine(({ levelId, day, christmas }) => {
-    const days = LEVELS[levelId]?.days ?? 0;
-    return christmas ? day === days + 1 : day <= days;
+  // A game saved when the level was longer carries on from its last day.
+  .transform((run) => {
+    const days = LEVELS[run.levelId]?.days ?? 1;
+    return { ...run, day: run.christmas ? days + 1 : Math.min(run.day, days) };
   });
 
 export type Run = z.infer<typeof runSchema>;

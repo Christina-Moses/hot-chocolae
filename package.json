@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "balance": "node scripts/balance.mjs",
     "check:hearts": "node scripts/five-hearts.mjs",
     "make:icons": "node scripts/make-icons.mjs"
   },

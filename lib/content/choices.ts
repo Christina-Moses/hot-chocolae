@@ -49,6 +49,9 @@ export const PICK_UP = ["I’ve been thinking about what you said.", "You never 
 /** Stays with someone who holds back at first. */
 export const PATIENT = ["I’m in no hurry. Go on.", "It’s interesting to me. Really.", "I’ve got time. Tell me properly."];
 
+/** Lets them keep it for another day. */
+export const NO_RUSH = ["That’s all right. How’s your day been, otherwise?", "Keep it for later, then. Tell me something good.", "No hurry at all. What’s made you laugh today?"];
+
 /** Lingers on something they have just told you. */
 export const LINGER = ["Go on, I’m listening.", "I had no idea. Tell me more.", "That’s made my day. What else?"];
 

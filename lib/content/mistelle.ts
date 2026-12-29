@@ -347,6 +347,15 @@ export const MISTELLE: Level = {
     "Somebody left a lantern on the bridge and it made the snow look like honey!",
     "My hands are freezing and I refuse to buy gloves until I find the other one!",
   ],
+  shy: {
+    chance: 0.6,
+    lines: [
+      "Oh! No, it’s silly! Ask me another time, when I’ve worked out how to say it!",
+      "Hmm! That’s a long story, and I’d have to do all the voices! Another day!",
+      "You’ll laugh! You will! Come and find me later, and I’ll THINK about telling you!",
+      "Ooh, not yet! I’m still in the middle of that one! Ask me next time!",
+    ],
+  },
   deflections: [
     "Ooooh, no no no! Is this an INTERROGATION? I’m not telling you anything!",
     "Hmm! That’s a very specific question for someone who’s “just chatting”!",
