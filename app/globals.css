@@ -67,6 +67,52 @@ body {
   box-shadow: 0 5px 18px rgb(27 35 64 / 0.4);
 }
 
+/* The same paper and thread as the menus, small enough for a corner of the village. */
+@utility hud-paper {
+  border: 2px solid var(--color-cocoa);
+  border-radius: 18px;
+  outline: 1.5px dashed rgb(168 107 71 / 0.4);
+  outline-offset: -6px;
+  background:
+    radial-gradient(rgb(168 107 71 / 0.09) 1px, transparent 1.5px) 0 0 / 9px 9px,
+    var(--color-cream);
+  color: var(--color-cocoa);
+  box-shadow: 0 3px 10px rgb(27 35 64 / 0.35);
+}
+
+/* A little button cut from the same paper. */
+@utility hud-tag {
+  pointer-events: auto;
+  cursor: pointer;
+  border: 2px solid var(--color-cocoa);
+  border-radius: 999px;
+  background: var(--color-cream);
+  color: var(--color-cocoa);
+  box-shadow: 0 3px 0 rgb(107 63 42 / 0.55);
+
+  &:hover {
+    background: #ffe6b8;
+  }
+  &:active {
+    transform: translateY(2px);
+  }
+  :root[data-touch] & {
+    min-height: 44px;
+  }
+}
+
+/* Night, with a warm window somewhere below the page. */
+@utility story-sky {
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 75% 45% at 50% 108%, rgb(255 197 107 / 0.28), transparent 70%),
+    linear-gradient(var(--color-night), var(--color-night) 35%, var(--color-dusk));
+}
+
+@utility story-line {
+  animation: story-line 1100ms ease-out backwards;
+}
+
 /* Full-page moments over the village: title, unwrapping, results. The auto
    margins centre the content but still let tall content scroll from the top. */
 @utility screen {
@@ -516,6 +562,13 @@ body {
 
 @keyframes fade-in {
   from {
+    opacity: 0;
+  }
+}
+
+@keyframes story-line {
+  from {
+    transform: translateY(6px);
     opacity: 0;
   }
 }

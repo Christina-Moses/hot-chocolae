@@ -113,7 +113,7 @@ export class InteriorScene extends WalkScene {
     const elapsed = playing && !panel ? Math.min(delta, 50) : 0;
     this.potter(elapsed);
     const people = this.host?.image.visible ? [this.host.spot] : [];
-    this.walk(elapsed, people, (x, y) => this.standAt !== null || canStandIn(this.room, x, y));
+    this.walk(elapsed, people, (x, y) => this.standAt !== null || canStandIn(this.room, x, y), () => this.tread("softStep"));
     if (this.standAt && (this.pos.x !== before.x || this.pos.y !== before.y)) {
       this.pos = this.standAt;
       this.standAt = null;

@@ -14,9 +14,9 @@ export const SECRETTE: Level = {
   openness: 0.5,
   unlock: { levelId: "mistelle", hearts: 4 },
   prologue: [
-    { icon: "portrait", text: `${daysInWords(DAYS_PER_LEVEL.secrette, true)} to Christmas. Everyone at work drew a name from a hat, and you drew Sécrétte. You have spoken twice. One of those times, you said “sorry”.` },
-    { icon: "coin", text: "You have 20 gold. Sécrétte is at the café in the mornings and the library in the afternoons, then goes home to her flat. The villagers notice more than she says." },
-    { icon: "mug", text: "She sees a direct question coming from across the room, so the Spill mug fills faster. She opens up slowly. Stay with a topic.", tip: "Talk about her life, not about gifts." },
+    { lines: [`${daysInWords(DAYS_PER_LEVEL.secrette, true)} to Christmas.`, "Everyone at work drew a name from a hat, and you drew Sécrétte.", "You have spoken twice. One of those times, you said “sorry”."] },
+    { lines: ["You have 20 gold.", "Sécrétte is at the café in the mornings and the library in the afternoons, then goes home to her flat.", "The villagers notice more than she says."] },
+    { lines: ["She sees a direct question coming from across the room, so the Spill mug fills faster.", "She opens up slowly. Stay with a topic."], tip: "Talk about her life, not about gifts." },
   ],
   arrival: "Oh. Hello. Did you need something?",
   unwrapping: "Sécrétte reads the tag twice, then undoes the tape without tearing the paper.",

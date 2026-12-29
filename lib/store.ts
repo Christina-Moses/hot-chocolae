@@ -715,6 +715,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
       const notes = run.notes.some((note) => sameNote(note, jotting))
         ? run.notes.filter((note) => !sameNote(note, jotting))
         : [...run.notes, { ...jotting, day: run.day, slot: run.slot }];
+      if (notes.length > run.notes.length) playSound("noted");
       return { run: { ...run, notes } };
     }),
 
@@ -735,6 +736,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
       const stickers = run.stickers.some((sticker) => sticker.id === id)
         ? run.stickers.filter((sticker) => sticker.id !== id)
         : [...run.stickers, { id, name, text, source, topicId, isHerring, day: run.day, slot: run.slot }];
+      if (stickers.length > run.stickers.length) playSound("noted");
       return { run: { ...run, stickers } };
     }),
 
@@ -753,6 +755,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
     if (!run?.christmas || screen !== "village") return;
     const level = getLevel(run.levelId);
     if (!level.gifts.some((gift) => gift.id === id && gift.price <= level.budget)) return;
+    playSound("coins");
     set({ run: { ...run, gift: { id, note } }, panel: null });
   },
 
@@ -919,6 +922,13 @@ useGameStore.subscribe(({ run, screen, chat, villager, saveSlot, outcome }) => {
     savedRun = run;
     useGameStore.setState({ games: writeGame(saveSlot, { run, savedAt: Date.now() }) });
   }
+});
+
+/** The kettle whistles whenever the Spill mug rises, and the marshmallow plops when it catches something. */
+useGameStore.subscribe(({ run }, { run: before }) => {
+  if (!run || !before || run === before || run.seed !== before.seed) return;
+  if (run.spill > before.spill) playSound("kettle");
+  if (run.lidSpent && !before.lidSpent) playSound("plop");
 });
 
 /** The record in the bookshop plays while the needle is down and the player is there to hear it. */

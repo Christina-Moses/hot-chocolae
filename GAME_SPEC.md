@@ -293,6 +293,12 @@ Talking to the snowman by the pond opens his own screen (`components/SnowmanBuil
 - **Keep the snowman** (Village tab, on by default): turned off, he is back in his old hat and scarf every morning. Each new game starts with the plain one.
 - **Rarer things** only appear once earned, and are never listed as missing: a marshmallow hat (Cocoa mode or the recipe), a paper crown (five hearts on any level), mittens on a string (all four memories), the teapot (its egg), skates (the skating egg) and a bit of the moon (Midnight Cocoa).
 
+### Prologue, top bar and sounds
+
+- **Prologue** (`components/Prologue.tsx`): a storybook told in words only, centred on a night sky with stars, slow snow and a faint warm glow from below. Lines fade in one at a time at the chosen text speed. The first press of Continue brings in the rest of the page, the next turns it, and Skip leaves. With reduced motion or instant text, every line is there at once.
+- **Top bar** (`components/Hud.tsx`): the same stitched paper as the menus, with the time of day and the Spill mug each in a dark little window.
+- **Sounds** (`lib/sounds.ts`), all made in code and all following the Sound settings: footsteps in snow and softer ones indoors, a chime when something is jotted down or noticed, a kettle when the Spill mug rises, a plop when the marshmallow catches it, coins at the market, a fire, lamp switches, doors, bells, the oven, stamps, pages, the pond's ice, and mittens on the snowman.
+
 **Grandma's lost recipe** (`lib/recipe.ts`), never announced as a quest:
 
 - The second time the player talks to Old Bram, he mentions once per run that his grandmother's cocoa was "written in arrows, like a dance".

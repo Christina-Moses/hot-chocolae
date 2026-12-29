@@ -2,6 +2,7 @@ import * as Phaser from "phaser";
 import { pad, pushJump } from "@/lib/pad";
 import type { Run } from "@/lib/run";
 import { useSettings } from "@/lib/settings";
+import { playSound, type SoundName } from "@/lib/sounds";
 import { useGameStore } from "@/lib/store";
 import type { Direction } from "./art/characters";
 import { step, type Point, type Spot } from "./map";
@@ -33,6 +34,7 @@ export abstract class WalkScene extends Phaser.Scene {
   private walked = 0;
   /** Art pixels per second. Off the ice, it is only ever what is being pushed. */
   protected speed: Point = { x: 0, y: 0 };
+  private steps = 0;
   /** How far into a jump, in milliseconds. Null with both feet down. */
   private jumping: number | null = null;
   protected player!: Phaser.GameObjects.Image;
@@ -172,6 +174,12 @@ export abstract class WalkScene extends Phaser.Scene {
   /** Whether the ground here is slippery. */
   protected isOnIce(): boolean {
     return false;
+  }
+
+  /** Heard on every other step, or it would be all anybody could hear. */
+  protected tread(sound: SoundName): void {
+    this.steps += 1;
+    if (this.steps % 2) playSound(sound);
   }
 
   /** Both feet back on the ground. */

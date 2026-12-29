@@ -135,6 +135,7 @@ const HOME: Room = {
       },
     }),
     spot("hearth", "The fireplace", "Light the fire", 116, 66, 12, {
+      sound: "crackle",
       use: { on: "It catches first time. The whole room breathes out.", off: "You bank the embers. They’ll keep.", undo: "Bank the fire" },
     }),
     spot("home-shelf", "Your bookshelf", "Look closer", 162, 64, 14, {
@@ -144,9 +145,11 @@ const HOME: Room = {
       ],
     }),
     spot("tree", "Your little tree", "Turn the lights on", 206, 80, 24, {
+      sound: "click",
       use: { on: "One bulb thinks about it, and then joins in.", off: "It’s still a very good tree in the dark.", undo: "Turn the lights off" },
     }),
     spot("lamp", "The reading lamp", "Turn it on", 56, 74, 24, {
+      sound: "click",
       use: { on: "A small circle of evening, just for you.", off: "Click. The snow outside gets brighter.", undo: "Turn it off" },
     }),
     spot("home-chair", "The armchair", "Sink into it", 78, 98, 58, {
@@ -341,6 +344,7 @@ const BOOKSHOP: Room = {
     spot("shop-crate", "The record crates", "Flick through", 36, 118, 78, { sound: "rustle", lines: ["Fiddles, clarinets, and one record that is just an hour of rain.", "Every sleeve has a pencil note. This one says, “Play when it’s snowing. Play it twice.”"] }),
     spot("records", "The record player", "Drop the needle", 192, 112, 72, {
       arrowX: 214,
+      sound: "click",
       use: { on: "A crackle, a breath, and then something slow and warm.", off: "You lift the needle. The room keeps humming for a moment.", undo: "Lift the needle" },
     }),
     spot("shop-chair", "A deep green chair", "Sit for a page", 24, 166, 126, { lines: ["You meant to read one page. The clock is being very polite about it."], seat: { x: 24, y: 160 } }),
@@ -414,6 +418,7 @@ const LIBRARY: Room = {
     spot("globe", "The great globe", "Give it a spin", 136, 134, 62, { lines: ["It turns without a sound. You stop it with one finger, somewhere warm.", "Marshmallow Hollow isn’t on it. Somebody has added it in pencil, twice."] }),
     spot("green-lamp", "A green lamp", "Turn it on", 62, 154, 110, {
       arrowX: 52,
+      sound: "click",
       use: { on: "The table turns into a small green island.", off: "You turn it off, and mind the hush.", undo: "Turn it off" },
     }),
     spot("library-desk", "A shared desk", "Look it over", 214, 154, 110, { arrowX: 220, level: "mistelle", lines: ["Every pencil here has been sharpened to exactly the same length."] }),

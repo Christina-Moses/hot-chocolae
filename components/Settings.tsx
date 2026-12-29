@@ -81,7 +81,7 @@ function SoundTab() {
       />
       <Volume
         title="Sound effects"
-        note="Doors, bells and other small noises."
+        note="Footsteps, doors, bells, and a kettle when the Spill mug rises."
         value={effects}
         disabled={muted}
         onChange={(value) => change({ effects: value })}

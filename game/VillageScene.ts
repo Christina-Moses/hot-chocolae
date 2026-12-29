@@ -9,6 +9,7 @@ import { eventOn } from "@/lib/events";
 import { arrowTo } from "@/lib/guidance";
 import { scrapAt } from "@/lib/recipe";
 import type { Run } from "@/lib/run";
+import { playSound } from "@/lib/sounds";
 import { useSettings } from "@/lib/settings";
 import { outfitKey, snowmanNow } from "@/lib/snowman";
 import { thingAt } from "@/lib/things";
@@ -493,6 +494,7 @@ export class VillageScene extends WalkScene {
   /** Coming down on the ice. The third time in a day, it has had enough. */
   protected land(): void {
     const { shownRun: run, pos } = this;
+    if (!this.isOnIce()) playSound("snowStep");
     if (!run || !this.isOnIce() || holeToday(run)) return;
     // Cracks stay on the ice, however close to the edge the jump was.
     let { x, y } = pos;
@@ -567,6 +569,7 @@ export class VillageScene extends WalkScene {
   private leaveFootprint(): void {
     const { x, y } = this.pos;
     if (pondDistance(x, y) < 1.05) return; // ice keeps no prints
+    this.tread("snowStep");
     this.leftFoot = !this.leftFoot;
     const side = this.leftFoot ? -2 : 2;
     const sideways = this.facing === "left" || this.facing === "right";

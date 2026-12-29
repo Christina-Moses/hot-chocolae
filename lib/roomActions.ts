@@ -125,7 +125,7 @@ export function actInRoom(spot: RoomSpot, run: Run, timesSoFar: number): RoomRes
   if (bakes) return { ...result, ...bake(run) };
   if (take) {
     const { icon, name: title, taken } = ITEMS[take];
-    return { ...result, run: { ...run, items: [...run.items, take] }, toast: { title, text: taken, icon } };
+    return { ...result, run: { ...run, items: [...run.items, take] }, toast: { title, text: taken, icon }, sound: "rustle" };
   }
   if (use) {
     const wasOn = run.switched.includes(id);
@@ -134,6 +134,7 @@ export function actInRoom(spot: RoomSpot, run: Run, timesSoFar: number): RoomRes
       run: { ...run, switched: wasOn ? run.switched.filter((other) => other !== id) : [...run.switched, id] },
       message: wasOn ? use.off : use.on,
       nearby: { id, name, action: wasOn ? spot.action : use.undo },
+      sound,
     };
   }
   if (listen) return { ...result, ...listenIn(run, timesSoFar) };

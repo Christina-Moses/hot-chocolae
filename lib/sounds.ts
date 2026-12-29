@@ -105,7 +105,70 @@ function pat(ctx: AudioContext, volume: number): void {
   [0, 0.11].forEach((after) => hush(ctx, ctx.destination, { pitch: 1100, volume: 0.14 * volume, at: ctx.currentTime + after, length: 0.08 }));
 }
 
-const SOUNDS = { pat, iceCreak, iceCrack, splash, creak, bell, carol, chime, ding, rustle, thump };
+/** One foot in fresh snow: a soft crunch, never quite the same twice. */
+function snowStep(ctx: AudioContext, volume: number): void {
+  const pitch = 1500 + Math.random() * 500;
+  hush(ctx, ctx.destination, { pitch, volume: 0.075 * volume, at: ctx.currentTime, length: 0.07 });
+  hush(ctx, ctx.destination, { pitch: pitch * 0.6, volume: 0.05 * volume, at: ctx.currentTime + 0.05, length: 0.07 });
+}
+
+/** Indoors, on boards or a rug. */
+function softStep(ctx: AudioContext, volume: number): void {
+  hush(ctx, ctx.destination, { pitch: 260 + Math.random() * 60, volume: 0.1 * volume, at: ctx.currentTime, length: 0.06 });
+}
+
+/** Something worth remembering, written down or pinned. */
+function noted(ctx: AudioContext, volume: number): void {
+  [1175, 1568].forEach((pitch, i) => pluck(ctx, ctx.destination, pitch, 0.06 * volume, ctx.currentTime + i * 0.1));
+}
+
+/** A kettle coming to the boil, and thinking better of it. */
+function kettle(ctx: AudioContext, volume: number): void {
+  const now = ctx.currentTime;
+  const envelope = ctx.createGain();
+  envelope.gain.setValueAtTime(0, now);
+  envelope.gain.linearRampToValueAtTime(0.045 * volume, now + 0.3);
+  envelope.gain.linearRampToValueAtTime(0.055 * volume, now + 0.6);
+  envelope.gain.linearRampToValueAtTime(0, now + 0.95);
+  envelope.connect(ctx.destination);
+  for (const ratio of [1, 1.26]) {
+    const tone = ctx.createOscillator();
+    tone.frequency.setValueAtTime(900 * ratio, now);
+    tone.frequency.exponentialRampToValueAtTime(1650 * ratio, now + 0.45);
+    tone.frequency.setValueAtTime(1650 * ratio, now + 0.6);
+    tone.frequency.exponentialRampToValueAtTime(1050 * ratio, now + 0.95);
+    tone.connect(envelope);
+    tone.start(now);
+    tone.stop(now + 0.96);
+  }
+  hush(ctx, ctx.destination, { pitch: 5200, volume: 0.05 * volume, at: now, length: 0.9 });
+}
+
+/** The marshmallow catches it. */
+function plop(ctx: AudioContext, volume: number): void {
+  pluck(ctx, ctx.destination, 294, 0.16 * volume, ctx.currentTime);
+  pluck(ctx, ctx.destination, 440, 0.08 * volume, ctx.currentTime + 0.07);
+}
+
+/** A fire taking hold. */
+function crackle(ctx: AudioContext, volume: number): void {
+  hush(ctx, ctx.destination, { pitch: 480, volume: 0.16 * volume, at: ctx.currentTime, length: 0.8 });
+  [0.1, 0.22, 0.27, 0.46, 0.61, 0.8].forEach((after, i) =>
+    hush(ctx, ctx.destination, { pitch: 2200 + ((i * 700) % 1900), volume: 0.12 * volume, at: ctx.currentTime + after, length: 0.025 }));
+}
+
+/** A lamp switch. */
+function click(ctx: AudioContext, volume: number): void {
+  hush(ctx, ctx.destination, { pitch: 3200, volume: 0.16 * volume, at: ctx.currentTime, length: 0.018 });
+  hush(ctx, ctx.destination, { pitch: 1500, volume: 0.12 * volume, at: ctx.currentTime + 0.035, length: 0.02 });
+}
+
+/** Gold on a wooden stall. */
+function coins(ctx: AudioContext, volume: number): void {
+  [2349, 2794, 2489].forEach((pitch, i) => pluck(ctx, ctx.destination, pitch, 0.05 * volume, ctx.currentTime + i * 0.075));
+}
+
+const SOUNDS = { snowStep, softStep, noted, kettle, plop, crackle, click, coins, pat, iceCreak, iceCrack, splash, creak, bell, carol, chime, ding, rustle, thump };
 export type SoundName = keyof typeof SOUNDS;
 
 export function playSound(...names: SoundName[]): void {

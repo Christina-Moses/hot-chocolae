@@ -47,8 +47,8 @@ export interface Gift {
 }
 
 export interface ProloguePanel {
-  icon: IconName | "portrait";
-  text: string;
+  /** These fade in one after another. */
+  lines: string[];
   tip?: string;
 }
 
