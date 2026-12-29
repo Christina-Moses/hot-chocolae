@@ -58,6 +58,14 @@ function groundPixel(x: number, y: number): string {
 }
 
 /** Draws every sprite in the game. Call once, before anything uses a texture. */
+/** Draws a picture that is only needed now and then. */
+export function addPicture(textures: Phaser.Textures.TextureManager, key: string, grid: Grid): void {
+  if (textures.exists(key)) return;
+  const texture = canvasTexture(textures, key, grid.w, grid.h);
+  paint(texture.context, grid, 0, 0);
+  texture.refresh();
+}
+
 export function createTextures(textures: Phaser.Textures.TextureManager): void {
   const add = (key: string, grid: Grid) => {
     const texture = canvasTexture(textures, key, grid.w, grid.h);
@@ -90,7 +98,6 @@ export function createTextures(textures: Phaser.Textures.TextureManager): void {
   add("stallGreen", scenery.stall("p", "P", ["r", "l", "a", "D"]));
   add("stallBlue", scenery.stall("D", "d", ["O", "r", "p", "D"]));
   add("lamp", scenery.lamp());
-  add("snowman", scenery.snowman());
   add("teapot", scenery.teapot());
   add("mailbox", scenery.mailbox());
   add("sled", scenery.sled());

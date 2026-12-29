@@ -9,12 +9,15 @@ import { eventOn } from "@/lib/events";
 import { arrowTo } from "@/lib/guidance";
 import { scrapAt } from "@/lib/recipe";
 import type { Run } from "@/lib/run";
+import { useSettings } from "@/lib/settings";
+import { outfitKey, snowmanNow } from "@/lib/snowman";
 import { thingAt } from "@/lib/things";
 import { TARGET_ID, useGameStore } from "@/lib/store";
 import type { Direction } from "./art/characters";
 import { TREE_BULBS } from "./art/scenery";
 import { THING_ART } from "./art/things";
-import { createTextures } from "./art/textures";
+import { drawSnowman, SNOWMAN_H, SNOWMAN_W } from "./art/snowman";
+import { addPicture, createTextures } from "./art/textures";
 import { lightKey, paintLightMap } from "./lighting";
 import {
   BIG_TREE, CHIMNEYS, COTTAGE, PLAYER_START, PROPS, WORLD_H, WORLD_W,
@@ -77,6 +80,7 @@ export class VillageScene extends WalkScene {
   private way!: Phaser.GameObjects.Image;
   /** Coming down twice as thick. */
   private heavySnow = false;
+  private snowman!: Phaser.GameObjects.Image;
   private cracks: Phaser.GameObjects.Image[] = [];
   /** Under the ice until this time. */
   private dunkedUntil: number | null = null;
@@ -146,6 +150,7 @@ export class VillageScene extends WalkScene {
     if (this.pos !== from) this.countLaps(from);
     if (screen === "title" || (playing && !panel)) this.stroll(time, elapsed);
     this.fadeWhatHidesThePlayer();
+    this.dressSnowman();
     this.sing(time);
     if (!this.leaving) this.updatePrompt(time, playing && this.dunkedUntil === null);
     this.pointTheWay(time, playing && !panel);
@@ -159,6 +164,12 @@ export class VillageScene extends WalkScene {
 
   private addProps(): void {
     for (const prop of PROPS) {
+      if (prop.texture === "snowman") {
+        // One pixel of him is sunk in the snow.
+        this.snowman = this.add.image(prop.x - SNOWMAN_W / 2, prop.y - SNOWMAN_H + 1, "smoke").setOrigin(0).setDepth(prop.y);
+        this.dressSnowman();
+        continue;
+      }
       // Whole-pixel top-left corners keep every sprite on the pixel grid.
       const image = this.add
         .image(Math.round(prop.x - prop.w / 2), prop.y - prop.h, prop.texture)
@@ -367,6 +378,17 @@ export class VillageScene extends WalkScene {
   private dressCottage(isFlat: boolean): void {
     this.cottage.setTexture(isFlat ? "flat" : "cottage");
     this.balcony.setTexture(isFlat ? "balconyTidy" : "balcony");
+  }
+
+  /** Puts the snowman in whatever he should be wearing today. */
+  private dressSnowman(): void {
+    const outfit = snowmanNow(this.shownRun, useSettings.getState().keepSnowman);
+    const key = `snowman-${outfitKey(outfit)}`;
+    if (this.snowman.texture.key === key) return;
+    const before = this.snowman.texture.key;
+    addPicture(this.textures, key, drawSnowman(outfit));
+    this.snowman.setTexture(key);
+    if (before.startsWith("snowman-")) this.textures.remove(before);
   }
 
   private layFinds(run: Run | null): void {

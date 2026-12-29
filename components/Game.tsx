@@ -27,6 +27,7 @@ import Recipe from "./Recipe";
 import Results from "./Results";
 import Settings from "./Settings";
 import SettingsButton from "./SettingsButton";
+import SnowmanBuilder from "./SnowmanBuilder";
 import Spilled from "./Spilled";
 import StaffPicks from "./StaffPicks";
 import TitleScreen from "./TitleScreen";
@@ -57,6 +58,7 @@ const PANELS = {
   postcard: <Postcard />,
   recipe: <Recipe />,
   wrapping: <WrappingTable />,
+  snowman: <SnowmanBuilder />,
   memory: <Remembering />,
   gathering: <Gathering />,
   story: null, // these are drawn over every screen, below

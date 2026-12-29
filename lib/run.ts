@@ -6,6 +6,7 @@ import { EGG_IDS, type EggId } from "./eggs";
 import { ROOMS, type RoomId } from "@/game/rooms";
 import { ITEM_IDS } from "./items";
 import { LEVELS } from "./levels";
+import { outfitSchema } from "./snowman";
 
 /** Something that was said or seen, which the player may write down. */
 const jottingSchema = z.object({
@@ -102,6 +103,8 @@ export const runSchema = z
     ice: z.object({ day: z.number().int().min(1).max(31), marks: z.array(z.object({ x: z.number(), y: z.number() })).max(3) }).nullable().default(null),
     /** Fell in, and has not had any cocoa yet. */
     cold: z.boolean().default(false),
+    /** What the player last dressed the snowman in, and when. */
+    snowman: z.object({ day: z.number().int().min(1).max(31), outfit: outfitSchema }).nullable().default(null).catch(null),
     /** Bought on Christmas morning, and not given yet. */
     gift: z.object({ id: z.string().max(40), note: z.string().max(NOTE_MAX) }).nullable().default(null),
     /** Bram has mentioned his grandmother's cocoa. He only does it once. */
@@ -151,6 +154,7 @@ export const newRun = (levelId: string, seed: number): Run => ({
   heardCarols: false,
   ice: null,
   cold: false,
+  snowman: null,
   gift: null,
   heardOfRecipe: false,
   lidSpent: false,

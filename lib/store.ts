@@ -28,6 +28,7 @@ import { hintFrom, hintsGiven, nextHint } from "./gossip";
 import { playRecord } from "./record";
 import { actInRoom, lookAt } from "./roomActions";
 import { useSettings } from "./settings";
+import { CATALOG_MAX, isInCatalog, outfitKey, snowmanNow, type Outfit } from "./snowman";
 import { playSound } from "./sounds";
 import { isPrivate, thingAt } from "./things";
 import { doorOpens, walkIn } from "./visits";
@@ -41,7 +42,7 @@ const TYPING_MS = 700;
 export const TARGET_ID = "target";
 
 export type Screen = "title" | "village" | "spilled" | "unwrapping" | "midnight" | "results";
-export type Panel = "prologue" | "chat" | "villager" | "journal" | "market" | "gathering" | "story" | "reading" | "settings" | "menu" | "bed" | "memory" | "picks" | "postcard" | "recipe" | "wrapping";
+export type Panel = "prologue" | "chat" | "villager" | "journal" | "market" | "gathering" | "story" | "reading" | "settings" | "menu" | "bed" | "memory" | "picks" | "postcard" | "recipe" | "wrapping" | "snowman";
 
 /** What the player could interact with right now. */
 export interface Nearby {
@@ -191,6 +192,10 @@ interface GameState {
   /** Comes down on the pond, and says how bad it is: 1, 2, or 3 for in. */
   jumpOnIce: (at: Point) => number;
   climbOut: () => void;
+  dressSnowman: (outfit: Outfit) => void;
+  /** Keeps what he is wearing in the Snowman Catalog. */
+  saveOutfit: () => void;
+  removeOutfit: (outfit: Outfit) => void;
   clearToast: () => void;
 }
 
@@ -552,7 +557,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
     const discovery = explore(nearby.id, run, timesInARow, Math.random);
     if (discovery) {
       const { message, egg, jotting = null } = discovery;
-      set({ message, jotting, timesInARow, ...(egg ? withEgg(discovery.run, save, egg) : { run: discovery.run }) });
+      set({ message, jotting, timesInARow, ...(nearby.id === "snowman" ? { panel: "snowman" as const } : {}), ...(egg ? withEgg(discovery.run, save, egg) : { run: discovery.run }) });
       return;
     }
     const cracks = nearby.id === "pond" ? cracksToday(run).length : 0;
@@ -872,6 +877,25 @@ export const useGameStore = create<GameState>()((set, get) => ({
 
   climbOut: () =>
     set({ toast: { title: "Brrr!", text: "Out you come, blue all over. Only cocoa will fix this. The café, quickly!", icon: "snowflake" } }),
+
+  dressSnowman: (outfit) => set(({ run }) => ({ run: run && { ...run, snowman: { day: run.day, outfit } } })),
+
+  saveOutfit: () => {
+    const { run, save } = get();
+    const outfit = snowmanNow(run, useSettings.getState().keepSnowman);
+    if (save.catalog.length >= CATALOG_MAX || isInCatalog(save.catalog, outfit)) return;
+    const next = { ...save, catalog: [...save.catalog, outfit] };
+    writeSave(next);
+    playSound("chime");
+    set({ save: next });
+  },
+
+  removeOutfit: (outfit) => {
+    const { save } = get();
+    const next = { ...save, catalog: save.catalog.filter((saved) => outfitKey(saved) !== outfitKey(outfit)) };
+    writeSave(next);
+    set({ save: next });
+  },
 
   clearToast: () => set({ toast: null }),
 }));

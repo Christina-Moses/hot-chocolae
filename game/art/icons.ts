@@ -72,6 +72,7 @@ export const ICONS = {
   arrowRight: ["....c...", "....cc..", "....ccc.", "cccccccc", "cccccccc", "....ccc.", "....cc..", "....c..."],
   butter: ["..........", ".yyyyyyy..", "yeeeeeeyO.", "yyyyyyyOO.", "yyyyyyyOO.", "yyyyyyyO..", "wwwwwwwwww", ".gggggggg."],
   almonds: ["...cc.....", "..cllc....", ".clyllc...", ".cllylccc.", ".cllllcllc", "..cllclyllc", "...ccclylc", ".....clllc", "......ccc."].map((row) => row.slice(0, 10).padEnd(10, ".")),
+  snowman: ["..nnnn..", "..nrrn..", ".nnnnnn.", "..snns..".replace("nn", "ss"), "..nsnO..", "..rrrr..", ".ssrsss.", "ssssnsww", "sssssssw", ".sssnww."],
   scrap: ["EEEEE..E.", "EeeeeEEeE", "EececceeE", ".EeeeeeeE", "EeceeccE.", "EeeeeeeeE", ".EEE.EEE."],
   cookie: [
     "..cccccc..", ".cllOlllc.", "cllCllOllc", "clOlllllCc", "cllllCOllc", "cOClllllOc", "cllllOCllc", ".clOllllc.", "..cccccc..",

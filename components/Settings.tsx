@@ -195,6 +195,10 @@ function ComfortTab() {
   );
 }
 
+function VillageTab() {
+  return <Switch setting="keepSnowman" title="Keep the snowman" note="He stays as you dressed him. Turn this off, and he’s back to his old hat and scarf every morning." />;
+}
+
 const CREDITS = [
   ["Pixel art", "Drawn by hand, in code"],
   ["Music", "“Silent Night”, Franz Gruber, 1818"],
@@ -228,6 +232,7 @@ const TABS: { name: string; icon: IconName; content: ReactNode }[] = [
   { name: "Sound", icon: "bell", content: <SoundTab /> },
   { name: "Play", icon: "mug", content: <PlayTab /> },
   { name: "Controls", icon: "keycap", content: <ControlsTab /> },
+  { name: "Village", icon: "snowman", content: <VillageTab /> },
   { name: "Saves", icon: "journal", content: <SavesTab /> },
   { name: "Comfort", icon: "heart", content: <ComfortTab /> },
   { name: "About", icon: "snowflake", content: <AboutTab /> },
@@ -255,7 +260,7 @@ export default function Settings() {
           <h2 className="flex items-center gap-3 font-pixel text-2xl text-cocoa"><PixelIcon name="mitten" scale={2} /> Settings</h2>
           <Button tone="plain" onClick={closePanel}>Close</Button>
         </div>
-        <div ref={tabs} role="tablist" aria-label="Settings" onKeyDown={onArrow} className="mt-3 grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+        <div ref={tabs} role="tablist" aria-label="Settings" onKeyDown={onArrow} className="mt-3 grid grid-cols-4 gap-1.5 sm:grid-cols-7">
           {TABS.map(({ name, icon }, i) => (
             <button
               key={name}

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CATALOG_LIMIT, outfitKey, outfitSchema } from "./snowman";
 
 const KEY = "hot-chocolae";
 
@@ -16,6 +17,8 @@ export const progressSchema = z.object({
   scraps: z.array(z.string().max(40)).max(20).default([]),
   recipe: z.boolean().default(false),
   midnight: z.boolean().default(false),
+  /** Snowmen worth keeping, for every game. */
+  catalog: z.array(outfitSchema).max(CATALOG_LIMIT).default([]).catch([]),
   /** The Christmas Eve story has been read to the end once. */
   storySeen: z.boolean().default(false),
 });
@@ -28,7 +31,7 @@ const saveSchema = progressSchema.extend({
 
 export type Save = z.infer<typeof saveSchema>;
 export const EMPTY_SAVE: Save = {
-  best: {}, eggs: [], memories: [], marshmallow: false, scraps: [], recipe: false, midnight: false, storySeen: false, devUnlock: false,
+  best: {}, eggs: [], memories: [], marshmallow: false, scraps: [], recipe: false, midnight: false, catalog: [], storySeen: false, devUnlock: false,
 };
 
 export function loadSave(): Save {
@@ -53,6 +56,7 @@ export function mergeProgress(save: Save, other: Progress): Save {
     scraps: [...new Set([...save.scraps, ...other.scraps])],
     recipe: save.recipe || other.recipe,
     midnight: save.midnight || other.midnight,
+    catalog: [...new Map([...save.catalog, ...other.catalog].map((outfit) => [outfitKey(outfit), outfit])).values()].slice(0, CATALOG_LIMIT),
     storySeen: save.storySeen || other.storySeen,
   };
 }

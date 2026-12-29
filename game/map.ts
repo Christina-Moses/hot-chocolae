@@ -338,7 +338,7 @@ export const areaAt = (x: number, y: number): string =>
 
 /** Places that keep something to themselves. What they do is in lib/eggs.ts. */
 export const SECRET_SPOTS: Spot[] = [
-  { id: "snowman", name: "Snowman", action: "Say hello", line: "", x: 170, y: 250, arrowX: 170, arrowY: 218 },
+  { id: "snowman", name: "Snowman", action: "Say hello", line: "", x: 170, y: 250, arrowX: 170, arrowY: 208 },
   { id: "mailbox", name: "Mailbox", action: "Check the post", line: "", x: 110, y: 196, arrowX: 106, arrowY: 170 },
   { id: "window", name: "Mistelle’s back window", action: "Peek in", line: "", x: 72, y: 60, arrowX: 72, arrowY: 40 },
 ];

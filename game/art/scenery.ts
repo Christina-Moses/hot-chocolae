@@ -313,16 +313,6 @@ export function lamp(): Grid {
   ]);
 }
 
-export function snowman(): Grid {
-  return Grid.from([
-    ".....nnnnnn.....", ".....nddddn.....", ".....nrrrrn.....", "...nnnnnnnnnn...",
-    "....nssssssn....", "....nsnssnsn....", "....nssOOOwn....", "....nsssswwn....",
-    "....nrrrrrrn....", "...nssrrssswn...", "n.nsssrrsssswn.n", ".cnssssssssswnc.",
-    "..nsssnsssswwn..", "..nssssssssswn..", ".nsssssssssswwn.", ".nssssnsssssswn.",
-    ".nssssssssssswn.", ".nssssssssswwwn.", "..nssssssswwwn..", "...nnnnnnnnnn...",
-  ]);
-}
-
 export function teapot(): Grid {
   return Grid.from([
     "................", "................", "................", ".......nn.......",

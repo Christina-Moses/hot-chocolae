@@ -285,6 +285,14 @@ Walking on the ice is a slide: slow to start, slow to turn, and it carries on fo
 
 Until they have had a cocoa, nobody will chat or gossip. Walking into the café is enough, and costs the moment any visit there costs. The hole stays for the rest of the day and can be skated around; by morning the ice has mended. Nobody shivers on Christmas Day. The cracks and the cold are part of the saved game.
 
+### The snowman
+
+Talking to the snowman by the pond opens his own screen (`components/SnowmanBuilder.tsx`, wardrobe in `lib/snowman.ts`, drawn in `game/art/snowman.ts`). He can have a new body, hat, scarf, nose, eyes, arms and something to hold, and whatever he has on is what stands by the pond. It is always free. In the evening he still says what he overheard, at the top of the same screen.
+
+- **Snowman Catalog:** "Save outfit" keeps him on a shelf of twelve, in every future game. It is part of the save, and travels in save codes.
+- **Keep the snowman** (Village tab, on by default): turned off, he is back in his old hat and scarf every morning. Each new game starts with the plain one.
+- **Rarer things** only appear once earned, and are never listed as missing: a marshmallow hat (Cocoa mode or the recipe), a paper crown (five hearts on any level), mittens on a string (all four memories), the teapot (its egg), skates (the skating egg) and a bit of the moon (Midnight Cocoa).
+
 **Grandma's lost recipe** (`lib/recipe.ts`), never announced as a quest:
 
 - The second time the player talks to Old Bram, he mentions once per run that his grandmother's cocoa was "written in arrows, like a dance".

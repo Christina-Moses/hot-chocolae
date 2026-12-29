@@ -100,7 +100,12 @@ function splash(ctx: AudioContext, volume: number): void {
   [620, 830, 540].forEach((pitch, i) => pluck(ctx, ctx.destination, pitch, 0.05 * volume, ctx.currentTime + 0.5 + i * 0.13));
 }
 
-const SOUNDS = { iceCreak, iceCrack, splash, creak, bell, carol, chime, ding, rustle, thump };
+/** Mittens on packed snow. */
+function pat(ctx: AudioContext, volume: number): void {
+  [0, 0.11].forEach((after) => hush(ctx, ctx.destination, { pitch: 1100, volume: 0.14 * volume, at: ctx.currentTime + after, length: 0.08 }));
+}
+
+const SOUNDS = { pat, iceCreak, iceCrack, splash, creak, bell, carol, chime, ding, rustle, thump };
 export type SoundName = keyof typeof SOUNDS;
 
 export function playSound(...names: SoundName[]): void {
