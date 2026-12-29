@@ -112,7 +112,7 @@ export async function writeCode({ progress, run }: SaveCode): Promise<string> {
   const heard = run
     ? writtenLines(run.levelId).filter((line) => run.heard.some((said) => said.includes(line))).map(fingerprint).join(" ")
     : "";
-  const text = JSON.stringify({ progress, run: run && { ...run, heard: [], history: [] }, heard });
+  const text = JSON.stringify({ progress, run: run && { ...run, heard: [], history: [], gift: run.gift && { ...run.gift, note: "" } }, heard });
   const small = await pipe(new TextEncoder().encode(text), new CompressionStream("deflate"));
   const letters = btoa(Array.from(small, (byte) => String.fromCharCode(byte)).join(""));
   return PREFIX + letters.replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");

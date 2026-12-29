@@ -1,16 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { drawParcel } from "@/game/art/wrapping";
 import { getLevel } from "@/lib/levels";
 import { useGameStore } from "@/lib/store";
 import Button from "./Button";
 import Hearts from "./Hearts";
-import { PixelIcon, Portrait } from "./PixelArt";
+import { PixelArt, PixelIcon, Portrait } from "./PixelArt";
 
 export default function Unwrapping() {
   const run = useGameStore((state) => state.run);
   const outcome = useGameStore((state) => state.outcome);
   const showResults = useGameStore((state) => state.showResults);
+  const wrap = useGameStore((state) => state.wrap);
+  const parcel = useMemo(() => wrap && drawParcel(wrap.paper, wrap.ribbon).cells, [wrap]);
   const [open, setOpen] = useState(false);
   if (!run) return null;
   const level = getLevel(run.levelId);
@@ -31,7 +34,7 @@ export default function Unwrapping() {
           </>
         ) : (
           <>
-            <div className="wobble mt-6"><PixelIcon name="present" scale={8} /></div>
+            <div className="wobble mt-6">{parcel ? <PixelArt rows={parcel} scale={5} /> : <PixelIcon name="present" scale={8} />}</div>
             <p className="mt-5 text-lg">{level.unwrapping}</p>
             {/* The verdict may still be on its way. */}
             <Button autoFocus className="mt-5" aria-disabled={open} onClick={() => setOpen(true)}>

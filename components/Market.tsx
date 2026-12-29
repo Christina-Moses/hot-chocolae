@@ -11,10 +11,11 @@ import { PixelIcon } from "./PixelArt";
 export default function Market() {
   const run = useGameStore((state) => state.run);
   const closePanel = useGameStore((state) => state.closePanel);
+  const buyGift = useGameStore((state) => state.buyGift);
   const giveGift = useGameStore((state) => state.giveGift);
-  const [chosenId, setChosenId] = useState<string | null>(null);
+  const [chosenId, setChosenId] = useState<string | null>(run?.gift?.id ?? null);
   const [wrapping, setWrapping] = useState(false);
-  const [note, setNote] = useState("");
+  const [note, setNote] = useState(run?.gift?.note ?? "");
   if (!run) return null;
   const level = getLevel(run.levelId);
   const chosen = level.gifts.find((gift) => gift.id === chosenId);
@@ -25,7 +26,7 @@ export default function Market() {
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            void giveGift(chosen.id, note);
+            buyGift(chosen.id, note);
           }}
         >
           <div className="flex items-center gap-4">
@@ -46,8 +47,18 @@ export default function Market() {
             placeholder="Mention something you noticed…"
             className="mt-1 w-full resize-none rounded-xl border-4 border-cocoa bg-white px-3 py-2 outline-none focus:border-cocoa-light"
           />
-          <div className="mt-3 flex gap-2">
-            <Button type="submit" className="flex-1">Wrap it and give it</Button>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button type="submit" className="flex-1 basis-full">Take it home to wrap</Button>
+            <Button
+              tone="plain"
+              className="flex-1"
+              onClick={() => {
+                buyGift(chosen.id, note);
+                void giveGift(null);
+              }}
+            >
+              Give it just as it is
+            </Button>
             <Button tone="plain" onClick={() => setWrapping(false)}>Back</Button>
           </div>
         </form>
@@ -62,7 +73,7 @@ export default function Market() {
           <h2 className="flex items-center gap-3 font-pixel text-2xl text-cocoa"><PixelIcon name="present" scale={2} /> Christmas market</h2>
           <p className="text-sm">
             {run.christmas
-              ? `Choose one gift for ${level.name}. You have ${gold(level.budget)}.`
+              ? run.gift ? "Changed your mind? The stalls will happily swap it." : `Choose one gift for ${level.name}. You have ${gold(level.budget)}.`
               : `Just browsing until Christmas morning. You’ll have ${gold(level.budget)}.`}
           </p>
         </div>

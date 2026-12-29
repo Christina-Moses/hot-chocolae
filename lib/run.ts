@@ -1,6 +1,6 @@
 /** One playthrough, from the first morning to Christmas. Checked when loaded, so a damaged save can never break the game. */
 import { z } from "zod";
-import { HISTORY_MAX } from "./aiContract";
+import { HISTORY_MAX, NOTE_MAX } from "./aiContract";
 import { TIME_SLOTS } from "./content/types";
 import { EGG_IDS, type EggId } from "./eggs";
 import { ROOMS, type RoomId } from "@/game/rooms";
@@ -94,6 +94,8 @@ export const runSchema = z
       .default(null),
     /** How often the player has talked to each villager: on how many days, the last of them, and how many times. */
     talks: z.record(z.string().max(40), z.object({ days: z.number().int().min(1).max(31), last: z.number().int().min(1).max(31), times: z.number().int().min(1) })).default({}),
+    /** Bought on Christmas morning, and not given yet. */
+    gift: z.object({ id: z.string().max(40), note: z.string().max(NOTE_MAX) }).nullable().default(null),
     /** Bram has mentioned his grandmother's cocoa. He only does it once. */
     heardOfRecipe: z.boolean().default(false),
     /** The marshmallow on the Spill mug has caught its one mistake. */
@@ -137,6 +139,7 @@ export const newRun = (levelId: string, seed: number): Run => ({
   switched: [],
   visit: null,
   talks: {},
+  gift: null,
   heardOfRecipe: false,
   lidSpent: false,
   baked: 0,

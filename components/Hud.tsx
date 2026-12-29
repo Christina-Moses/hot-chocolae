@@ -84,7 +84,7 @@ export default function Hud() {
           </div>
         </section>
         {run.christmas ? (
-          <p className="panel-dusk max-w-44 px-3 py-2 text-sm leading-tight">Go to the market and choose {level.name}’s gift</p>
+          <p className="panel-dusk max-w-44 px-3 py-2 text-sm leading-tight">{run.gift ? `Wrap ${level.name}’s gift at home` : `Go to the market and choose ${level.name}’s gift`}</p>
         ) : (
           <button
             type="button"

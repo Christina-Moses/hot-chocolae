@@ -28,6 +28,7 @@ import { useSettings } from "./settings";
 import { playSound } from "./sounds";
 import { isPrivate, thingAt } from "./things";
 import { doorOpens, walkIn } from "./visits";
+import { withWrapping, type Wrap } from "./wrapping";
 import { EMPTY_SAVE, loadSave, mergeProgress, progressSchema, writeSave, type Save } from "./storage";
 
 export { SPILL_MAX };
@@ -37,7 +38,7 @@ const TYPING_MS = 700;
 export const TARGET_ID = "target";
 
 export type Screen = "title" | "village" | "spilled" | "unwrapping" | "midnight" | "results";
-export type Panel = "prologue" | "chat" | "villager" | "journal" | "market" | "gathering" | "story" | "reading" | "settings" | "menu" | "bed" | "memory" | "picks" | "postcard" | "recipe";
+export type Panel = "prologue" | "chat" | "villager" | "journal" | "market" | "gathering" | "story" | "reading" | "settings" | "menu" | "bed" | "memory" | "picks" | "postcard" | "recipe" | "wrapping";
 
 /** What the player could interact with right now. */
 export interface Nearby {
@@ -108,6 +109,8 @@ interface GameState {
   chat: Chat | null;
   villager: Conversation | null;
   outcome: Outcome | null;
+  /** How the gift was wrapped, if it was. */
+  wrap: Wrap | null;
   /** The last answer came from the offline engine. */
   offline: boolean;
   save: Save;
@@ -165,7 +168,10 @@ interface GameState {
   /** Pins a sketch in the scrapbook, or peels it off again. */
   notice: (thing: Notice) => void;
   sortSticker: (id: string, sort: Sort) => void;
-  giveGift: (giftId: string, note: string) => Promise<void>;
+  /** Buys the gift, or swaps it for another. */
+  buyGift: (giftId: string, note: string) => void;
+  /** Gives what was bought, wrapped or just as it is. */
+  giveGift: (wrap: Wrap | null) => Promise<void>;
   showResults: () => void;
   openStory: () => void;
   openReading: () => void;
@@ -354,6 +360,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
   chat: null,
   villager: null,
   outcome: null,
+  wrap: null,
   offline: false,
   save: EMPTY_SAVE,
   games: NO_GAMES,
@@ -700,19 +707,29 @@ export const useGameStore = create<GameState>()((set, get) => ({
       },
     })),
 
-  giveGift: async (giftId, note) => {
+  buyGift: (id, note) => {
     const { run, screen } = get();
     if (!run?.christmas || screen !== "village") return;
     const level = getLevel(run.levelId);
+    if (!level.gifts.some((gift) => gift.id === id && gift.price <= level.budget)) return;
+    set({ run: { ...run, gift: { id, note } }, panel: null });
+  },
+
+  giveGift: async (wrap) => {
+    const { run, screen } = get();
+    if (!run?.christmas || !run.gift || screen !== "village") return;
+    const level = getLevel(run.levelId);
+    const { id: giftId, note } = run.gift;
     const gift = level.gifts.find((g) => g.id === giftId);
-    if (!gift || gift.price > level.budget) return;
+    if (!gift) return;
     // The box is shown while the verdict is on its way.
-    set({ screen: "unwrapping", panel: null, outcome: null });
+    set({ screen: "unwrapping", panel: null, outcome: null, wrap });
     const fromAi = useSettings.getState().offlineOnly
       ? null
       : await askJudge({ seed: run.seed, level: level.id, giftId, note });
     if (get().run !== run || get().screen !== "unwrapping") return;
-    const judgement = fromAi ?? judge(level, makeProfile(run.seed, level), gift, note);
+    const profile = makeProfile(run.seed, level);
+    const judgement = withWrapping(fromAi ?? judge(level, profile, gift, note), wrap, level.id, profile);
     const { save } = get();
     const previousBest = save.best[level.id] ?? 0;
     const nextSave = {

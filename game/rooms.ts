@@ -42,7 +42,7 @@ export interface RoomSpot extends Spot {
   bySlot?: Record<TimeSlot, string>;
   use?: Switch;
   take?: ItemId;
-  opens?: "bed" | "journal" | "menu" | "picks" | "postcard";
+  opens?: "bed" | "journal" | "menu" | "picks" | "postcard" | "wrapping";
   /** An oven, for one batch a day. */
   bakes?: boolean;
   /** Heard each time it is read. */
@@ -155,6 +155,7 @@ const HOME: Room = {
     }),
     spot("home-desk", "Your desk", "Open the journal", 30, 140, 100, { opens: "journal" }),
     spot("wrapping", "The wrapping table", "Look it over", 188, 134, 92, {
+      opens: "wrapping",
       lines: ["Paper, scissors, and nothing to wrap yet. It’s waiting for Christmas morning as patiently as it can."],
     }),
     spot("ribbon", "A spool of ribbon", "Take it", 214, 134, 100, { take: "ribbon", arrowX: 211 }),

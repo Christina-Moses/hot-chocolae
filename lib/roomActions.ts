@@ -118,6 +118,9 @@ export function actInRoom(spot: RoomSpot, run: Run, timesSoFar: number): RoomRes
     const closed = postIsClosed(run);
     return closed ? { ...result, message: closed } : { ...result, panel: opens };
   }
+  if (opens === "wrapping" && !run.gift) {
+    return { ...result, message: run.christmas ? "Paper, scissors, ribbon. All it needs is a present. The market’s open." : lines?.[0] ?? null };
+  }
   if (opens) return { ...result, panel: opens };
   if (bakes) return { ...result, ...bake(run) };
   if (take) {

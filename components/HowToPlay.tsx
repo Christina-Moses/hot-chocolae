@@ -12,7 +12,7 @@ const STEPS: { icon: IconName; title: string; text: string }[] = [
   { icon: "letter", title: "Chat about small things", text: "You can say three things. Ask about their life, then follow up on what they tell you." },
   { icon: "mug", title: "Don’t spill the tea", text: "Small talk is safe. Asking about wishes fills the Spill mug, and so does gossip. If it overflows, the surprise is ruined." },
   { icon: "journal", title: "Jot things down", text: "Tap the pencil beside anything worth remembering, or Notice things that catch your eye, then sort them in your journal. Some things are real passions. Some are red herrings: things they already own, or can’t stand." },
-  { icon: "present", title: "Choose one gift", text: "On Christmas morning, go to the market. The best gifts match more than one thing they love, and a tag that mentions a hint helps." },
+  { icon: "present", title: "Choose one gift", text: "On Christmas morning, go to the market. The best gifts match more than one thing they love, and a tag that mentions a hint helps. Take it home to wrap it: the right paper or ribbon helps too." },
 ];
 
 export const Key = ({ children }: { children: ReactNode }) => (

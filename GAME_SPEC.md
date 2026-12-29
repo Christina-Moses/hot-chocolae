@@ -190,7 +190,7 @@ Six scripted villagers (no AI) live here: **Old Bram** the baker, **Pip** with a
 4. **Chat:** a dialogue box opens with their portrait. They speak one line at a time, with a Continue button. You pick one of **3 replies** (see Guided conversations), or type your own when the AI is on. Clue lines look exactly like ordinary ones.
 5. **Spill meter:** a mug of hot chocolate in the HUD that fills as you ask directly. At 100 it overflows: "You spilled the tea. They know." The run ends with a gentle, funny screen and a Try again button.
 6. **Journal (J key or button):** nothing is added automatically. Every line from anyone has a small pencil button, "Jot it down" (P key). Its **Scrapbook** page holds what has been noticed. The journal keeps each note word for word as it was said or shown, the day it was found, and a toggle to mark it "real" or "herring".
-7. **After the last day, Christmas morning:** walk to the market, choose one gift within the budget, and optionally write a short note on the tag.
+7. **After the last day, Christmas morning:** walk to the market, choose one gift within the budget, and optionally write a short note on the tag. Then give it just as it is, or take it home to wrap. Until it is given, the stalls will swap it.
 8. **Unwrapping:** a cozy cutscene with their reaction, 1–5 hearts, the reason, then a reveal of what they were really hinting at and which hints were herrings.
 9. **Results:** hearts, best score, eggs found this run, and "One more try". Each run hides a different answer.
 
@@ -242,6 +242,8 @@ Sécrétte's pool (10): fountain pens, old clarinet records, crosswords, whisked
 Sécrétte's herrings (pick 2 from 5): already owns a nice planner, dislikes clutter on her desk, doesn't drink alcohol, already has very good earmuffs, is not a "cute stuff" person.
 
 **Market:** 16 gifts per level, each with a name, a price in gold (4 to 28), a small pixel icon and the interests it matches. Include 4 generic gifts per level (scented candle, mug, gift token, plush toy). Generic gifts cap the score at 2 hearts.
+
+**Wrapping** (`lib/wrapping.ts`, words in `lib/content/wrapping.ts`, pictures in `game/art/wrapping.ts`): the wrapping table in the player's cottage has six papers and six ribbons per level, each with a small description, and a seventh ribbon for a player with the red spool in their pocket. Every interest on the level has exactly one paper or ribbon that suits it, hinted at and never named. If either choice suits one of the recipient's real interests, the gift earns one more heart, up to 5. This is added after the judge's verdict, so it is the same online and offline. The parcel appears in the unwrapping scene as it was wrapped. A save code carries the gift, but never the words on its tag.
 
 ---
 

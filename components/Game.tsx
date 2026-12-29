@@ -33,6 +33,7 @@ import Toast from "./Toast";
 import TouchControls from "./TouchControls";
 import Unwrapping from "./Unwrapping";
 import VillagerBox from "./VillagerBox";
+import WrappingTable from "./WrappingTable";
 
 // Phaser touches `window` as soon as it is imported, so it never runs on the server.
 const VillageCanvas = dynamic(() => import("./VillageCanvas"), { ssr: false });
@@ -54,6 +55,7 @@ const PANELS = {
   picks: <StaffPicks />,
   postcard: <Postcard />,
   recipe: <Recipe />,
+  wrapping: <WrappingTable />,
   memory: <Remembering />,
   gathering: <Gathering />,
   story: null, // these are drawn over every screen, below
