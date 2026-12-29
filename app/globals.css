@@ -307,9 +307,9 @@ body {
   padding: 2px;
   filter: drop-shadow(0 3px 0 rgb(27 35 64 / 0.5));
 
-  &:hover svg,
-  &:focus-visible svg,
-  &[data-tapped] svg {
+  &:hover img,
+  &:focus-visible img,
+  &[data-tapped] img {
     animation: cookie-wobble 700ms ease-in-out;
   }
 }
@@ -558,7 +558,7 @@ body {
   & .heart-in,
   & .wobble,
   & .logo-strike,
-  & .gingerbread svg,
+  & .gingerbread img,
   & .typing-dot {
     animation: none;
   }

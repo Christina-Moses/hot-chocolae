@@ -99,7 +99,7 @@ flowchart TD
 - **localStorage** for saved games, best scores and settings, with no database or accounts
 - **Vercel** for hosting
 
-All the pixel art is drawn in code, and the music box uses the Web Audio API.
+The village's pixel art is all drawn in code, and the music box uses the Web Audio API.
 
 ## Run it locally
 

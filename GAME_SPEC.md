@@ -15,7 +15,7 @@ This file is the source of truth for the build. Read it fully before writing cod
 1. **It must be playable end to end at all times**, from the title screen to Christmas morning to Play again, even if every AI call fails. Build the offline engine (see AI section) before the AI routes.
 2. **It must not feel like a chatbot.** Walking, places, the clock, the Spill meter, the journal, the market and the score are visible and central. Chat happens inside a cozy dialogue box, not a full-screen chat app.
 3. **API keys stay on the server.** They are read from environment variables inside API routes only. Never send them to the browser or commit them.
-4. **Original art only.** All sprites and tiles are drawn in code (see Art). Don't use assets from Stardew Valley, Minecraft or any other game. The inspiration is the mood, not the pixels.
+4. **Original art only.** All sprites and tiles are drawn in code (see Art). The app icons and the settings cookie are original images. Don't use assets from Stardew Valley, Minecraft or any other game. The inspiration is the mood, not the pixels.
 
 ---
 
@@ -82,7 +82,7 @@ Settings live in `lib/settings.ts` and their own localStorage key, `hot-chocolae
 - A run is described and checked by `lib/run.ts`. Give every new field a default there, so older saves and codes still load.
 - A save code (`COCOA1-…`) carries one run plus best hearts, eggs and secrets. It is compressed and has a checksum. Lines already heard are stored as short fingerprints, and nothing the player typed is included. Bringing one in never lowers a best score.
 
-**Installable:** "Add to Home Screen" gives the game a chunky pixel-art icon (a red mug with a marshmallow and a curl of steam, on a cream circle) and opens it full screen. The manifest is `app/manifest.ts`. Every icon size is drawn by `npm run make:icons`. There is no service worker, so opening it still needs a connection.
+**Installable:** "Add to Home Screen" shows the steaming mug icon and opens the game full screen. The app info file (web app manifest) is `public/app-info.json`. The icons are Christina's own images in `public/icons`, except `app/favicon.ico`, which sits where browsers look for it. The settings button uses the `settings-icon` images there. There is no service worker, so opening the game still needs a connection.
 
 ---
 

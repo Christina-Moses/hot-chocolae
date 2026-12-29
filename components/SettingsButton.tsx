@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useGameStore } from "@/lib/store";
-import { PixelIcon } from "./PixelArt";
+import SettingsIcon from "./SettingsIcon";
 
 /** A gingerbread cog in the top corner. It wobbles when touched. */
 export default function SettingsButton() {
@@ -22,7 +22,7 @@ export default function SettingsButton() {
         openSettings();
       }}
     >
-      <PixelIcon name="gingerbread" />
+      <SettingsIcon />
     </button>
   );
 }
