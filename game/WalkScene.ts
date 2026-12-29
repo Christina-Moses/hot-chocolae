@@ -11,6 +11,8 @@ const WALK_SPEED = 62; // art pixels per second
 const GLIDE_SPEED = 74;
 const GLIDE_TURN = 340;
 const GLIDE_STOP = 480;
+/** Off the ice, just enough to take the edge off a thumb. */
+const STICK_EASE = 60;
 const JUMP_MS = 380;
 const JUMP_HEIGHT = 10;
 /** How far off an axis a push must lean to count as going that way too (the sine of 22.5°). */
@@ -122,8 +124,9 @@ export abstract class WalkScene extends Phaser.Scene {
 
   protected walk(delta: number, people: Point[], fits: (x: number, y: number) => boolean, onStep?: () => void): void {
     const { UP, DOWN, LEFT, RIGHT, W, A, S, D } = this.keys;
-    const right = Number(RIGHT.isDown || D.isDown) - Number(LEFT.isDown || A.isDown) || pad.right;
-    const down = Number(DOWN.isDown || S.isDown) - Number(UP.isDown || W.isDown) || pad.down;
+    const byKeys = [UP, DOWN, LEFT, RIGHT, W, A, S, D].some((key) => key.isDown);
+    const right = Number(RIGHT.isDown || D.isDown) - Number(LEFT.isDown || A.isDown) || (byKeys ? 0 : pad.right);
+    const down = Number(DOWN.isDown || S.isDown) - Number(UP.isDown || W.isDown) || (byKeys ? 0 : pad.down);
 
     const push = Math.hypot(right, down);
     const isOnIce = this.isOnIce();
@@ -142,6 +145,10 @@ export abstract class WalkScene extends Phaser.Scene {
       const ease = 1 - Math.exp((-2 * delta) / (push ? GLIDE_TURN : GLIDE_STOP));
       this.speed = { x: this.speed.x + (wish.x - this.speed.x) * ease, y: this.speed.y + (wish.y - this.speed.y) * ease };
       if (!push && Math.hypot(this.speed.x, this.speed.y) < 3) this.speed = { x: 0, y: 0 };
+    } else if (push && !byKeys && !Number.isInteger(push * push)) {
+      // Only a joystick is ever pushed part of the way.
+      const ease = 1 - Math.exp(-delta / STICK_EASE);
+      this.speed = { x: this.speed.x + (wish.x - this.speed.x) * ease, y: this.speed.y + (wish.y - this.speed.y) * ease };
     } else this.speed = wish;
 
     if (this.speed.x || this.speed.y) {

@@ -96,7 +96,7 @@ Sprites needed: player (4 directions, 2-frame walk), Mistelle, Sécrétte, 6 vil
 
 ## The village map
 
-One screen-sized town, about 30×20 tiles, with the camera following the player. Arrow keys or WASD to move; E or Space to interact. On mobile, show an on-screen D-pad and an action button.
+One screen-sized town, about 30×20 tiles, with the camera following the player. Arrow keys or WASD to move; E or Space to interact. On touch screens, show an on-screen D-pad, an action button and a small jump button. The Controls tab, on touch screens only, can swap the D-pad for a joystick (any angle, and the further it is pushed the quicker the walk) and put it under either thumb.
 
 Places (each has an "interact" spot shown with a small bouncing arrow when the player is near):
 

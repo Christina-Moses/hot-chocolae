@@ -42,7 +42,7 @@ export default function HowToPlay({ onClose }: { onClose: () => void }) {
           <Key>WASD</Key> or arrow keys to walk · <Key>E</Key> or <Key>Space</Key> to interact · <Key>Shift</Key> to jump · <Key>P</Key> to jot a line down · <Key>J</Key> for the journal
         </p>
         <p className="hidden touch:block">
-          Walk with the pad on the left. When an arrow bounces, tap the <Key>E</Key> button. The small arrow button jumps.
+          Walk with the pad, or swap it for a joystick in the settings. When an arrow bounces, tap the <Key>E</Key> button. The small arrow button jumps.
         </p>
       </div>
       <p className="mt-3 flex items-center gap-3 text-sm">

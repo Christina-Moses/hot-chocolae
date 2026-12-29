@@ -6,7 +6,7 @@ import { aiIsResting } from "@/lib/aiClient";
 import { COPYRIGHT } from "@/lib/copyright";
 import { previewMusicBox } from "@/lib/musicBox";
 import { playSound } from "@/lib/sounds";
-import { NAME_MAX, TEXT_SPEEDS, useSettings, type Settings as SettingValues, type TextSpeed } from "@/lib/settings";
+import { NAME_MAX, SIDES, STICKS, TEXT_SPEEDS, useSettings, type Settings as SettingValues, type TextSpeed } from "@/lib/settings";
 import { useGameStore } from "@/lib/store";
 import Button from "./Button";
 import Dialog from "./Dialog";
@@ -118,6 +118,28 @@ function AiStatus() {
 
 const SPEED_LABELS: Record<TextSpeed, string> = { slow: "Slow", normal: "Normal", instant: "Instant" };
 
+/** A few short answers, side by side. */
+function Pick<T extends string>({ title, note, options, labels, value, onPick }: {
+  title: string;
+  note?: string;
+  options: readonly T[];
+  labels: Record<T, string>;
+  value: T;
+  onPick: (value: T) => void;
+}) {
+  return (
+    <Row title={title} note={note}>
+      <div role="group" aria-label={title} className="flex flex-wrap justify-end gap-1">
+        {options.map((option) => (
+          <button key={option} type="button" aria-pressed={option === value} onClick={() => onPick(option)} className="pill">
+            {labels[option]}
+          </button>
+        ))}
+      </div>
+    </Row>
+  );
+}
+
 function PlayTab() {
   const textSpeed = useSettings((state) => state.textSpeed);
   const name = useSettings((state) => state.name);
@@ -127,21 +149,7 @@ function PlayTab() {
     <>
       <Switch setting="offlineOnly" title="Play offline" note="You pick from written replies, and nothing is sent to an AI." />
       <AiStatus />
-      <Row title="Text speed" note="How quickly people talk.">
-        <div role="group" aria-label="Text speed" className="flex flex-wrap justify-end gap-1">
-          {TEXT_SPEEDS.map((speed) => (
-            <button
-              key={speed}
-              type="button"
-              aria-pressed={speed === textSpeed}
-              onClick={() => change({ textSpeed: speed })}
-              className="pill"
-            >
-              {SPEED_LABELS[speed]}
-            </button>
-          ))}
-        </div>
-      </Row>
+      <Pick title="Text speed" note="How quickly people talk." options={TEXT_SPEEDS} labels={SPEED_LABELS} value={textSpeed} onPick={(speed) => change({ textSpeed: speed })} />
       {cocoaMode && (
         <Row title="Your name" note="What the villagers call you. It never leaves this device.">
           <input
@@ -159,7 +167,7 @@ function PlayTab() {
 }
 
 const KEYS: { does: string; keys: string[]; touch: string }[] = [
-  { does: "Walk", keys: ["W", "A", "S", "D", "or arrows"], touch: "The pad" },
+  { does: "Walk", keys: ["W", "A", "S", "D", "or arrows"], touch: "The pad or joystick" },
   { does: "Interact", keys: ["E", "Space"], touch: "The round E button" },
   { does: "Jump", keys: ["Shift", "or C"], touch: "The small arrow button" },
   { does: "Next line", keys: ["E", "Enter"], touch: "Tap Continue" },
@@ -170,18 +178,27 @@ const KEYS: { does: string; keys: string[]; touch: string }[] = [
 ];
 
 function ControlsTab() {
+  const stick = useSettings((state) => state.stick);
+  const stickSide = useSettings((state) => state.stickSide);
+  const change = useSettings((state) => state.change);
   return (
-    <dl>
-      {KEYS.map(({ does, keys, touch }) => (
-        <div key={does} className="flex items-center justify-between gap-4 border-b-2 border-dashed border-cocoa/15 py-2 last:border-0">
-          <dt className="font-pixel text-cocoa">{does}</dt>
-          <dd className="flex flex-wrap items-center justify-end gap-1 touch:hidden">
-            {keys.map((key) => (key.startsWith("or ") ? <span key={key} className="text-sm">{key}</span> : <Key key={key}>{key}</Key>))}
-          </dd>
-          <dd className="hidden text-right text-sm touch:block">{touch}</dd>
-        </div>
-      ))}
-    </dl>
+    <>
+      <div className="hidden touch:block">
+        <Pick title="Walk with" note="The joystick goes any way you push it, as slowly as you like." options={STICKS} labels={{ pad: "D-pad", joystick: "Joystick" }} value={stick} onPick={(value) => change({ stick: value })} />
+        <Pick title="Walk with your" note="The buttons go under your other thumb." options={SIDES} labels={{ left: "Left hand", right: "Right hand" }} value={stickSide} onPick={(value) => change({ stickSide: value })} />
+      </div>
+      <dl>
+        {KEYS.map(({ does, keys, touch }) => (
+          <div key={does} className="flex items-center justify-between gap-4 border-b-2 border-dashed border-cocoa/15 py-2 last:border-0">
+            <dt className="font-pixel text-cocoa">{does}</dt>
+            <dd className="flex flex-wrap items-center justify-end gap-1 touch:hidden">
+              {keys.map((key) => (key.startsWith("or ") ? <span key={key} className="text-sm">{key}</span> : <Key key={key}>{key}</Key>))}
+            </dd>
+            <dd className="hidden text-right text-sm touch:block">{touch}</dd>
+          </div>
+        ))}
+      </dl>
+    </>
   );
 }
 

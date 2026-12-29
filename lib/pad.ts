@@ -1,5 +1,5 @@
 /**
- * Which way the on-screen pad is pushed. A plain object, because the village
+ * Which way the on-screen pad or joystick is pushed, each from -1 to 1. A plain object, because the village
  * reads it every frame and nothing needs to re-render when it changes.
  */
 export const pad = { right: 0, down: 0, jump: false };

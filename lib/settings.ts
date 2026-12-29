@@ -9,6 +9,9 @@ const OLD_KEY = "hot-chocolae";
 export const TEXT_SPEEDS = ["slow", "normal", "instant"] as const;
 export type TextSpeed = (typeof TEXT_SPEEDS)[number];
 
+export const STICKS = ["pad", "joystick"] as const;
+export const SIDES = ["left", "right"] as const;
+
 export const NAME_MAX = 16;
 
 const volume = z.number().min(0).max(1);
@@ -24,6 +27,9 @@ const settingsSchema = z.object({
   reduceMotion: z.boolean().catch(false),
   largeText: z.boolean().catch(false),
   highContrast: z.boolean().catch(false),
+  /** How to walk on a touch screen, and under which thumb. */
+  stick: z.enum(STICKS).catch("pad"),
+  stickSide: z.enum(SIDES).catch("left"),
   /** Leave the snowman dressed overnight. */
   keepSnowman: z.boolean().catch(true),
   /** What the villagers call the player. Never sent anywhere, and never part of a save code. */
