@@ -3,6 +3,7 @@ import { z } from "zod";
 import { HISTORY_MAX } from "./aiContract";
 import { TIME_SLOTS } from "./content/types";
 import { EGG_IDS, type EggId } from "./eggs";
+import { ROOMS, type RoomId } from "@/game/rooms";
 import { ITEM_IDS } from "./items";
 import { LEVELS } from "./levels";
 
@@ -73,7 +74,7 @@ export const runSchema = z
     readMenu: z.boolean(),
     /** Whether someone reserved has been won over. */
     warmedUp: z.boolean(),
-    /** The player skated enough laps this time slot. */
+    /** The player skated enough laps this moment. */
     skating: z.boolean(),
     /** What the player has noticed. */
     stickers: z.array(stickerSchema).max(60).default([]),
@@ -81,6 +82,16 @@ export const runSchema = z
     items: z.array(z.enum(ITEM_IDS)).default([]),
     /** Lamps, fires and the like that have been turned on. */
     switched: ids.default([]),
+    /** The room the player is in, and what they have looked at closely there. */
+    visit: z
+      .object({
+        room: z.custom<RoomId>((id) => typeof id === "string" && Object.hasOwn(ROOMS, id)),
+        looked: ids,
+        /** The moment this visit costs has already passed. */
+        paid: z.boolean(),
+      })
+      .nullable()
+      .default(null),
     /** The last day the next table in the café gave something away. */
     overheard: z.number().int().min(0).default(0),
   })
@@ -111,5 +122,6 @@ export const newRun = (levelId: string, seed: number): Run => ({
   stickers: [],
   items: [],
   switched: [],
+  visit: null,
   overheard: 0,
 });

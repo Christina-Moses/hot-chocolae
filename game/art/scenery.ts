@@ -117,6 +117,16 @@ export function cottage(): Grid {
   return g.outline();
 }
 
+/** The same corner of the village on Sécrétte's level: slate, straight lines, and one letter on the sign. */
+export function flat(): Grid {
+  const g = shell({ w: 48, h: 48, roofH: 26, roof: ["g", "D"], wall: ["s", "w"], beam: "d", chimney: 35 });
+  windowPane(g, 7, 32, 9, 8, "d");
+  windowPane(g, 32, 32, 9, 8, "d");
+  door(g, 19, "d", false);
+  sign(g, [".aaaa.", "aa....", ".aaaa.", "....aa", "aaaaa."], 24, 15);
+  return g.outline();
+}
+
 export function home(): Grid {
   const g = shell({ w: 48, h: 48, roofH: 26, roof: ["p", "P"], wall: ["e", "E"], beam: "c", chimney: 4 });
   windowPane(g, 7, 32, 9, 8);
@@ -327,6 +337,18 @@ export function sled(): Grid {
 }
 
 /** Mistelle's balcony garden: a railed deck of plants that are trying their best. */
+/** Sécrétte's balcony: three pots, all the same, all alive. */
+export function balconyTidy(): Grid {
+  const g = new Grid(32, 24);
+  g.rect(1, 12, 30, 11, "m");
+  for (let y = 14; y < 23; y += 3) g.rect(1, y, 30, 1, "g");
+  for (const x of [4, 13, 22]) g.rect(x, 10, 6, 5, "s").rect(x, 10, 6, 1, "w").stamp(["..GG..", ".GppG.", ".GppG.", "GppppG", "GppppG"], x, 5);
+  g.rect(1, 15, 30, 2, "d").rect(1, 14, 30, 1, "s");
+  for (let x = 1; x < 31; x += 4) g.rect(x, 16, 1, 7, "d");
+  g.rect(30, 16, 1, 7, "d");
+  return g.outline();
+}
+
 export function balcony(): Grid {
   const g = new Grid(32, 24);
   g.rect(1, 12, 30, 11, "l");

@@ -1,4 +1,5 @@
 import * as Phaser from "phaser";
+import { SECRETTE } from "@/lib/content/secrette";
 import { TIME_SLOTS, type TimeSlot } from "@/lib/content/types";
 import { getLevel, isChristmasEve, isIn, targetPlace } from "@/lib/levels";
 import { hiddenAt } from "@/lib/memories";
@@ -12,7 +13,7 @@ import { createTextures } from "./art/textures";
 import { lightKey, paintLightMap } from "./lighting";
 import {
   BIG_TREE, CHIMNEYS, COTTAGE, PLAYER_START, PROPS, VILLAGERS, VILLAGERS_ON_EVE, WORLD_H, WORLD_W,
-  LETTER_SPOT, PERCHES, POND, TARGET_STANDS, canStand, isBehindCottage, isPathTile, nearestSpot, pondDistance, step, TILE,
+  LETTER_SPOT, PERCHES, POND, TARGET_STANDS, areaAt, canStand, doorstepOf, isBehindCottage, isPathTile, nearestSpot, pondDistance, step, TILE,
   type Prop, type Spot, type Villager,
 } from "./map";
 import { STEP_LENGTH, WalkScene } from "./WalkScene";
@@ -47,6 +48,8 @@ export class VillageScene extends WalkScene {
   private skated = 0;
   private flakes: Phaser.GameObjects.Particles.ParticleEmitter[] = [];
   private backWindow!: Phaser.GameObjects.Image;
+  private cottage!: Phaser.GameObjects.Image;
+  private balcony!: Phaser.GameObjects.Image;
   private villagers: Stroller[] = [];
   /** Copies of the villagers, which move as they stroll. */
   private crowd: Villager[] = [];
@@ -82,7 +85,7 @@ export class VillageScene extends WalkScene {
         .setDepth(DEPTH.light)
         .setBlendMode(Phaser.BlendModes.MULTIPLY)
         .setAlpha(slot === this.shownLight ? 1 : 0);
-    this.lightLayers = { morning: light("morning"), afternoon: light("afternoon"), evening: light("evening") };
+    this.lightLayers = { morning: light("morning"), midday: light("midday"), afternoon: light("afternoon"), evening: light("evening") };
 
     this.events.on(Phaser.Scenes.Events.WAKE, () => {
       // Whatever happened indoors has already happened out here.
@@ -99,6 +102,9 @@ export class VillageScene extends WalkScene {
     if (this.followSettings()) this.addSnowfall();
     if (room) {
       this.goThroughDoor(() => {
+        this.followRun(run, false, true);
+        this.pos = doorstepOf(room);
+        this.facing = "down";
         this.scene.launch("interior", { room });
         this.scene.sleep();
       });
@@ -114,6 +120,9 @@ export class VillageScene extends WalkScene {
     if (screen === "title" || (playing && !panel)) this.stroll(time, elapsed);
     this.fadeWhatHidesThePlayer();
     if (!this.leaving) this.updatePrompt(time, playing);
+    const { area, setArea } = useGameStore.getState();
+    const here = areaAt(this.pos.x, this.pos.y);
+    if (!room && !this.leaving && here !== area) setArea(here);
     this.placeCamera(WORLD_W, WORLD_H);
   }
 
@@ -126,6 +135,8 @@ export class VillageScene extends WalkScene {
         .image(Math.round(prop.x - prop.w / 2), prop.y - prop.h, prop.texture)
         .setOrigin(0)
         .setDepth(prop.y);
+      if (prop === COTTAGE) this.cottage = image;
+      if (prop.texture === "balcony") this.balcony = image;
       if (prop.fades) this.fading.push({ prop, image, extras: prop === BIG_TREE ? this.addBulbs() : [] });
     }
     this.backWindow = this.add
@@ -224,6 +235,7 @@ export class VillageScene extends WalkScene {
     }
     if (run === this.shownRun) return;
     this.layFinds(run);
+    this.dressCottage(run?.levelId === SECRETTE.id);
     const previous = this.shownRun;
     this.shownRun = run;
     if (run && run.seed !== previous?.seed) {
@@ -313,6 +325,12 @@ export class VillageScene extends WalkScene {
     spot.arrowY += next.y - spot.y;
     spot.x = next.x;
     spot.y = next.y;
+  }
+
+  /** The cottage by the balcony belongs to whoever the player is shopping for. */
+  private dressCottage(isFlat: boolean): void {
+    this.cottage.setTexture(isFlat ? "flat" : "cottage");
+    this.balcony.setTexture(isFlat ? "balconyTidy" : "balcony");
   }
 
   private layFinds(run: Run | null): void {
@@ -424,7 +442,7 @@ export class VillageScene extends WalkScene {
 
   private updatePrompt(time: number, playing: boolean): void {
     const spot = playing
-      ? nearestSpot(this.pos.x, this.pos.y, this.target?.spot ?? null, this.crowd, this.finds.map(({ spot }) => spot))
+      ? nearestSpot(this.pos.x, this.pos.y, this.target?.spot ?? null, this.crowd, this.finds.map(({ spot }) => spot), this.shownRun?.levelId)
       : null;
 
     if (!this.showPrompt(time, spot)) return;

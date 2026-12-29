@@ -25,11 +25,11 @@ export const MISTELLE: Level = {
   unwrapping: "Mistelle turns the box over, shakes it, and holds it up to one ear.",
   spilled: "Mistelle is already practising a surprised face. It’s very sweet, and not at all convincing.",
   schedule: [
-    { morning: "cafe", afternoon: "square", evening: "cottage" },
-    { morning: "post", afternoon: "bookshop", evening: "pond" },
-    { morning: "cafe", afternoon: "pond", evening: "cottage" },
-    { morning: "bookshop", afternoon: "market", evening: "cottage" },
-    { morning: "square", afternoon: "post", evening: "cafe" },
+    { morning: "cafe", midday: "market", afternoon: "square", evening: "cottage" },
+    { morning: "post", midday: "cafe", afternoon: "bookshop", evening: "pond" },
+    { morning: "cafe", midday: "bookshop", afternoon: "pond", evening: "cottage" },
+    { morning: "bookshop", midday: "square", afternoon: "market", evening: "cottage" },
+    { morning: "square", midday: "pond", afternoon: "post", evening: "cafe" },
   ],
   interests: [
     {

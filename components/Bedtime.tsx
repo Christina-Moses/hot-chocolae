@@ -1,5 +1,6 @@
 "use client";
 
+import { TIME_SLOTS } from "@/lib/content/types";
 import { getLevel } from "@/lib/levels";
 import { useGameStore } from "@/lib/store";
 import Button from "./Button";
@@ -13,7 +14,8 @@ export default function Bedtime() {
   const closePanel = useGameStore((state) => state.closePanel);
   if (!run) return null;
   const isEvening = run.slot === "evening";
-  const later = run.slot === "morning" ? "afternoon" : "evening";
+  const next = TIME_SLOTS[TIME_SLOTS.indexOf(run.slot) + 1];
+  const later = next === "midday" ? next : `the ${next}`;
   const isLastDay = run.day === getLevel(run.levelId).days;
   return (
     <Dialog label="Your bed" onClose={closePanel} className="max-w-sm">
@@ -25,7 +27,7 @@ export default function Bedtime() {
         {isLastDay && !isEvening && " Everyone is meeting at the big tree this evening, so you’ll be woken for that."}
       </p>
       <div className="mt-4 flex flex-col gap-2">
-        {!isEvening && <Button onClick={() => sleep(false)}>Nap until the {later}</Button>}
+        {!isEvening && <Button onClick={() => sleep(false)}>Nap until {later}</Button>}
         {(isEvening || !isLastDay) && (
           <Button tone={isEvening ? "warm" : "dusk"} onClick={() => sleep(true)}>Sleep until morning</Button>
         )}

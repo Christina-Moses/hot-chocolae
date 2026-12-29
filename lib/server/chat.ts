@@ -1,5 +1,5 @@
 import "server-only";
-import { PLACES } from "@/game/map";
+import { placesOn } from "@/game/map";
 import { chatReplySchema, chatRequestSchema } from "@/lib/aiContract";
 import type { Level, Topic } from "@/lib/content/types";
 import { namesGift, removeGiftSentences } from "@/lib/giftGuard";
@@ -13,7 +13,7 @@ type Request = z.output<typeof chatRequestSchema>;
 type RawReply = z.output<typeof chatReplySchema>;
 
 function systemPrompt(request: Request, level: Level, profile: Profile, plan: ReplyPlan): string {
-  const place = PLACES.find((p) => p.id === request.place)?.name ?? "the village";
+  const place = placesOn(request.level).find((p) => p.id === request.place)?.name ?? "the village";
   const { volunteer, raised } = plan;
   // Examples only for what may come up now. Free tiers count every word of the prompt.
   const describe = (topic: Topic) =>

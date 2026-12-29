@@ -8,6 +8,7 @@ import { snoopSpill, villagerTopic } from "./offline";
 import { makeProfile } from "./profile";
 import type { Jotting, Notice, Run } from "./run";
 import { isPrivate, type PlacedThing } from "./things";
+import { looksLeft } from "./visits";
 import type { Nearby, Panel, ToastMessage } from "./store";
 
 interface RoomResult {
@@ -33,25 +34,38 @@ function listenIn(run: Run, times: number): Pick<RoomResult, "run" | "message" |
   return { run: { ...withTold(run, topic.id), overheard: run.day }, message: `The next table is talking about ${level.name}: “${topic.gossip}”`, jotting };
 }
 
-const CAUGHT = [
-  "“Ooh, what have you found?” Mistelle is watching you from across the room.",
-  "“Are you looking for something?” Mistelle’s eyebrows have gone all the way up.",
-  "“That’s a very interested face!” Mistelle has stopped humming.",
-];
+const CAUGHT: Record<string, string[]> = {
+  mistelle: [
+    "“Ooh, what have you found?” Mistelle is watching you from across the room.",
+    "“Are you looking for something?” Mistelle’s eyebrows have gone all the way up.",
+    "“That’s a very interested face!” Mistelle has stopped humming.",
+  ],
+  secrette: [
+    "“That is mine.” Sécrétte has not looked up. She doesn’t need to.",
+    "“Most people ask first,” says Sécrétte, from across the room.",
+    "“It’s exactly where I left it. I’d like it to stay there.” Sécrétte is watching you.",
+  ],
+};
 
 /** Looks at something of somebody's. Being seen gives the game away a little, and shows nothing. */
-export function lookAt(thing: PlacedThing, run: Run, timesSoFar: number, room: RoomId | null, watched: boolean): Omit<RoomResult, "panel" | "nearby" | "toast"> & { noticing: Notice | null } {
-  const result = { timesInARow: timesSoFar + 1 };
+export function lookAt(thing: PlacedThing, perch: string, run: Run, timesSoFar: number, room: RoomId | null, watched: boolean): Omit<RoomResult, "panel" | "nearby" | "toast"> & { noticing: Notice | null } {
+  const result = { timesInARow: timesSoFar + 1, jotting: null };
   if (watched && isPrivate(room)) {
     const spill = run.spill + snoopSpill(getLevel(run.levelId));
-    return { ...result, run: { ...run, spill }, message: `${CAUGHT[(run.spill + timesSoFar) % CAUGHT.length]} The Spill mug fills.`, jotting: null, noticing: null };
+    const lines = CAUGHT[run.levelId];
+    return { ...result, run: { ...run, spill }, message: `${lines[(run.spill + timesSoFar) % lines.length]} The Spill mug fills.`, noticing: null };
+  }
+  const { visit } = run;
+  const isNew = visit !== null && !visit.looked.includes(perch);
+  if (isNew && looksLeft(run) === 0) {
+    return { ...result, run, message: "You’ve had a good look at two things already. Any more, and somebody will ask what you’re up to.", noticing: null };
   }
   const { id, name, topicId, isHerring, line } = thing;
+  const looked = isNew ? { ...run, visit: { ...visit, looked: [...visit.looked, perch] } } : run;
   return {
     ...result,
-    run: topicId ? withTold(run, topicId) : run,
+    run: topicId ? withTold(looked, topicId) : looked,
     message: line,
-    jotting: null,
     noticing: { id, name, text: line, source: room ? ROOMS[room].name : "a bench", topicId, isHerring },
   };
 }

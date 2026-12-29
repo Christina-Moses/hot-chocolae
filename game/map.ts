@@ -1,4 +1,5 @@
 import type { Perch } from "@/lib/things";
+import { PLACE_NAMES } from "@/lib/content/places";
 import type { RoomId } from "./rooms";
 
 /**
@@ -250,49 +251,49 @@ export const VILLAGERS: Villager[] = [
 
 export const PLACES: Place[] = [
   {
-    id: "square", name: "Town square", action: "Admire the tree",
+    id: "square", name: PLACE_NAMES.square, action: "Admire the tree",
     sighting: "by the big tree",
     line: "The lights blink on and off, never quite in time with each other.",
     x: 240, y: 197, arrowX: 240, arrowY: 166,
   },
   {
-    id: "cafe", name: "Hot Chocolae Café", action: "Go in", room: "cafe",
+    id: "cafe", name: PLACE_NAMES.cafe, action: "Go in", room: "cafe",
     sighting: "outside the café",
     line: "",
     x: 232, y: 102, arrowX: 232, arrowY: 72,
   },
   {
-    id: "cottage", name: "Mistelle’s cottage", action: "Knock", room: "mistelle",
+    id: "cottage", name: PLACE_NAMES.cottage, action: "Knock", room: "mistelle",
     sighting: "at home, with the door on the latch",
     line: "No answer, and the door is locked. The balcony plants look like they’re doing their best.",
     x: 72, y: 102, arrowX: 72, arrowY: 74,
   },
   {
-    id: "bookshop", name: "Bookshop & records", action: "Go in", room: "bookshop",
+    id: "bookshop", name: PLACE_NAMES.bookshop, action: "Go in", room: "bookshop",
     sighting: "by the bookshop",
     line: "",
     x: 368, y: 102, arrowX: 368, arrowY: 74,
   },
   {
-    id: "pond", name: "Frozen pond", action: "Test the ice",
+    id: "pond", name: PLACE_NAMES.pond, action: "Test the ice",
     sighting: "down by the pond",
     line: "It creaks politely, and holds.",
     x: 104, y: 230, arrowX: 104, arrowY: 250,
   },
   {
-    id: "post", name: "Post office", action: "Go in", room: "post",
+    id: "post", name: PLACE_NAMES.post, action: "Go in", room: "post",
     sighting: "near the post office",
     line: "",
     x: 72, y: 198, arrowX: 72, arrowY: 170,
   },
   {
-    id: "market", name: "Christmas market", action: "Browse",
+    id: "market", name: PLACE_NAMES.market, action: "Browse",
     sighting: "poking around the market",
     line: "Ribbons, tins and tiny bells. Everything smells of oranges.",
     x: 368, y: 278, arrowX: 368, arrowY: 236,
   },
   {
-    id: "library", name: "Library & co-working", action: "Go in", room: "library",
+    id: "library", name: PLACE_NAMES.library, action: "Go in", room: "library",
     sighting: "outside the library",
     line: "",
     x: 408, y: 198, arrowX: 408, arrowY: 168,
@@ -300,10 +301,43 @@ export const PLACES: Place[] = [
 ];
 
 /** The player's own front door. Nobody else is ever waiting there. */
-const HOME_DOOR: Spot = { id: "home", name: "Your cottage", action: "Go in", room: "home", line: "", x: 216, y: 278, arrowX: 216, arrowY: 246 };
+const HOME_DOOR: Spot = { id: "home", name: PLACE_NAMES.home, action: "Go in", room: "home", line: "", x: 216, y: 278, arrowX: 216, arrowY: 246 };
+
+/** On Sécrétte's level, the cottage is her flat. */
+const SECRETTE_PLACES: Place[] = PLACES.map((place) =>
+  place.id === "cottage"
+    ? { ...place, name: PLACE_NAMES.flat, room: "secrette", line: "No answer. A small card by the bell says, “One knock is enough. I will have heard it.”" }
+    : place,
+);
+
+/** The places as they are on this level. */
+export const placesOn = (levelId?: string): Place[] => (levelId === "secrette" ? SECRETTE_PLACES : PLACES);
 
 /** The room behind a door, if that is what this is. */
-export const roomBehind = (id: string): RoomId | undefined => [HOME_DOOR, ...PLACES].find((spot) => spot.id === id)?.room;
+export const roomBehind = (id: string, levelId?: string): RoomId | undefined =>
+  [HOME_DOOR, ...placesOn(levelId)].find((spot) => spot.id === id)?.room;
+
+/** Where the player steps out of a room. */
+export function doorstepOf(room: RoomId): Point {
+  const { x, y } = [HOME_DOOR, ...PLACES, ...SECRETTE_PLACES].find((spot) => spot.room === room) ?? PLAYER_START;
+  return { x, y };
+}
+
+/** The parts of the village. The first that fits is the one. */
+const AREAS: [string, Rect][] = [
+  [PLACE_NAMES.pond, { x: 0, y: 220, w: 182, h: 100 }],
+  [PLACE_NAMES.market, { x: 290, y: 228, w: 190, h: 92 }],
+  ["Your Doorstep", { x: 182, y: 236, w: 108, h: 84 }],
+  ["Behind the Café", { x: 160, y: 0, w: 160, h: 96 }],
+  [PLACE_NAMES.square, { x: 160, y: 96, w: 164, h: 140 }],
+  ["Balcony Row", { x: 0, y: 0, w: 160, h: 130 }],
+  ["Post Lane", { x: 0, y: 130, w: 160, h: 90 }],
+  ["Bookshop Lane", { x: 320, y: 0, w: 160, h: 130 }],
+  ["Library Lane", { x: 320, y: 130, w: 160, h: 98 }],
+];
+
+export const areaAt = (x: number, y: number): string =>
+  AREAS.find(([, area]) => x >= area.x && x < area.x + area.w && y >= area.y && y < area.y + area.h)?.[0] ?? PLACE_NAMES.square;
 
 /** Places that keep something to themselves. What they do is in lib/eggs.ts. */
 export const SECRET_SPOTS: Spot[] = [
@@ -311,6 +345,8 @@ export const SECRET_SPOTS: Spot[] = [
   { id: "mailbox", name: "Mailbox", action: "Check the post", line: "", x: 110, y: 196, arrowX: 106, arrowY: 170 },
   { id: "window", name: "Mistelle’s back window", action: "Peek in", line: "", x: 72, y: 60, arrowX: 72, arrowY: 40 },
 ];
+
+const SECRETTE_SECRETS = SECRET_SPOTS.map((spot) => (spot.id === "window" ? { ...spot, name: "Sécrétte’s back window" } : spot));
 
 /** Behind the café, where almost nobody goes. */
 export const LETTER_SPOT: Spot = { id: "letter", name: "Something in the snow", action: "Pick it up", line: "", x: 252, y: 44, arrowX: 252, arrowY: 34 };
@@ -356,8 +392,8 @@ export function nearestOf<T extends Spot>(x: number, y: number, spots: readonly 
 }
 
 /** The person you came to see always wins over the scenery beside them. */
-export const nearestSpot = (x: number, y: number, target: Spot | null, villagers: Villager[], finds: Spot[] = []): Spot | null =>
-  nearestOf(x, y, target ? [target] : []) ?? nearestOf(x, y, [...villagers, ...finds, HOME_DOOR, ...PLACES, ...SECRET_SPOTS]);
+export const nearestSpot = (x: number, y: number, target: Spot | null, villagers: Villager[], finds: Spot[] = [], levelId?: string): Spot | null =>
+  nearestOf(x, y, target ? [target] : []) ?? nearestOf(x, y, [...villagers, ...finds, HOME_DOOR, ...placesOn(levelId), ...(levelId === "secrette" ? SECRETTE_SECRETS : SECRET_SPOTS)]);
 
 /** Behind Mistelle's cottage, where her back window can be seen. */
 export function isBehindCottage(x: number, y: number): boolean {

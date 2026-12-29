@@ -1,8 +1,8 @@
 import type { IconName } from "@/game/art/icons";
 import type { PlaceId } from "@/game/map";
 
-export type TimeSlot = "morning" | "afternoon" | "evening";
-export const TIME_SLOTS: readonly TimeSlot[] = ["morning", "afternoon", "evening"];
+export type TimeSlot = "morning" | "midday" | "afternoon" | "evening";
+export const TIME_SLOTS: readonly TimeSlot[] = ["morning", "midday", "afternoon", "evening"];
 
 /** Something the target might reveal: a real interest or a red herring. */
 export interface Topic {

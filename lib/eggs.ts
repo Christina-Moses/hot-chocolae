@@ -70,9 +70,8 @@ function greetSnowman(run: Run, random: Random): Discovery {
 }
 
 function peekThroughWindow(run: Run, random: Random): Discovery {
+  if (run.levelId !== "mistelle") return { run, message: "The blind is down, and perfectly level. You feel politely told off." };
   if (run.christmas || run.slot !== "evening") return { run, message: "The curtains are open, but it’s too bright out to see in." };
-  // It is Mistelle's window, so it says nothing about anyone else.
-  if (run.levelId !== "mistelle") return { run, message: "Mistelle waves with both hands. Lovely, but not who you’re shopping for." };
   if (run.eggs.includes("window")) return { run, message: "One peek is curious. Two is a bit much." };
   const found = realHint(
     run,

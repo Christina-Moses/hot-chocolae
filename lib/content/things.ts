@@ -55,5 +55,11 @@ export const DETAILS: Record<string, Thing> = {
   orange: { name: "Half an orange", line: "Somebody was interrupted at the best part." },
   key: { name: "A key with no label", line: "It’s warm, as though it has only just been put down." },
   top: { name: "A wooden spinning top", line: "One flick and it hums for ages. You wait politely until it’s done." },
+  thimble: { name: "A thimble full of glitter", line: "Exactly full. Nobody dares to put it down, or to pick it up." },
+  boat: { name: "A folded paper boat", line: "It has sailed at least one puddle, and is proud of it." },
+  candyCane: { name: "A candy cane with a bite", line: "One bite, and then somebody thought better of it." },
+  buttons: { name: "Three odd buttons", line: "Tied together with thread, so that none of them has to be lost alone." },
+  robin: { name: "A clockwork robin", line: "Wind him up and he hops twice, then looks at you as if that was your idea." },
+  sock: { name: "One striped sock", line: "Warm, clean and folded in half. There is no sign of the other." },
   whistle: { name: "A blue tin whistle", line: "It has one note, and nobody has ever asked for it twice." },
 };

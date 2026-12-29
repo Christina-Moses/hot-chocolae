@@ -59,7 +59,7 @@ Cozy winter night village with warm lights. Think "Stardew Valley meets a snowy 
 
 **Feel:**
 - Gentle falling snow particles everywhere, more at night.
-- Warm window glow that brightens in the evening. Day, afternoon and evening tint the whole scene.
+- Warm window glow that brightens in the evening. Morning, midday, afternoon and evening tint the whole scene.
 - Footprints that fade behind the player.
 - String lights on the big tree that twinkle.
 - Soft sound effects made with the Web Audio API (no audio files): a step crunch, a dialogue blip per character, a chime for a new hint, a kettle whistle when the Spill meter rises. Muted by default, and controlled from the settings.
@@ -76,7 +76,7 @@ Cozy winter night village with warm lights. Think "Stardew Valley meets a snowy 
 
 Settings live in `lib/settings.ts` and their own localStorage key, `hot-chocolae-settings`. An option appears only once its feature exists.
 
-**Saved games:** the game saves itself to localStorage after every time slot, and whenever something is found or written down. It never saves in the middle of a conversation. There are three slots, each showing the level, day, time and date.
+**Saved games:** the game saves itself to localStorage after every moment, and whenever something is found or written down. It never saves in the middle of a conversation. There are three slots, each showing the level, day, time and date.
 
 - The title screen offers Continue (the latest save) above New game. A new game takes a free slot, or asks which save to replace. A slot empties when its story ends.
 - A run is described and checked by `lib/run.ts`. Give every new field a default there, so older saves and codes still load.
@@ -102,7 +102,7 @@ Places (each has an "interact" spot shown with a small bouncing arrow when the p
 
 1. **Town square** with the big Christmas tree (center).
 2. **Hot Chocolae Café**: the cozy heart of town.
-3. **Mistelle's cottage** with a balcony garden. The back window is visible only by walking behind the cottage.
+3. **Mistelle's cottage** with a balcony garden. On Sécrétte's level it is **Sécrétte's flat** instead: slate roof, an "S" on the sign, and three identical, thriving pots. The back window is visible only by walking behind the cottage.
 4. **Bookshop & records**.
 5. **Frozen pond**, where you can skate (easter egg). A snowman stands beside it (easter egg).
 6. **Post office** with a mailbox (easter egg).
@@ -119,23 +119,42 @@ Every building has a door. E at a door fades into its room; walking out through 
 - **Use:** switches something on or off, such as a fire or a lamp, and lights the room.
 - **Take:** puts something in the player's pocket, shown at the top of the journal.
 
+**Every room is its own place.** No two share a shape, a wall, a floor or a light, and each has one signature object that is noticed first. A new room must keep to this. Shapes come from corners cut out of the room (`cuts`), and walls and floors from the styles in `game/art/shell.ts`.
+
+| Room | Shape | Walls | Floor | Light | Signature |
+|---|---|---|---|---|---|
+| Your cottage | plain rectangle | green stripes | boards | warm gold | stone fireplace |
+| Mistelle's cottage | L | cream with red spots | orange herringbone | rosy, warm | window garden |
+| Sécrétte's flat | tall and narrow, one corner in | plain white | pale planks | cool blue-white | record shelf in colour order |
+| Hot Chocolae Café | wide, with a small lobby | red brick | cream and brown checks | amber | big copper urn |
+| Bookshop & Records | S | mustard lattice | wide dark boards | dim, golden | shelves with a rolling ladder |
+| Post Office | long and shallow | pale blue tiles | grey flagstones | bright, cool | brass mail tubes |
+| Library & Co-working | cross | navy panels | green carpet | quiet, blue-green | great globe |
+| Bakery (Stage 7) | its own | its own | its own | hot orange | glowing oven |
+
+**Place names:** walking into a building shows its name in a small banner at the top for just under 3 seconds, and stepping out shows "Marshmallow Hollow · " and the part of the village. The name stays in small text in the top bar, and follows the player around outside. Every name comes from `lib/content/places.ts`.
+
 **Your cottage:** the bed naps to the next part of the day or sleeps until morning, after asking. Nobody can sleep through Christmas Eve. The desk opens the journal. There is a fireplace, a small tree, a lamp, an armchair and a wrapping table.
 
-**The café:** the counter, Bram's stove, the menu board, the hidden teapot (easter egg) and three tables. Sitting at a table overhears the next one, which gives one free hint a day about the target, dealt from the run's seed. It may be a herring. It costs no time and no Spill.
+**The café:** the counter, Bram's stove, the menu board, the hidden teapot (easter egg) and three tables. Sitting at a table overhears the next one, which gives one free hint a day about the target, dealt from the run's seed. It may be a herring. It adds no Spill, and costs nothing beyond the visit.
 
-**Mistelle's cottage:** plants, shelves, photos, a desk and a kitchen doorway. On the evenings she is home in the schedule, the door is on the latch and she can be found inside; at any other time it is locked. She moves between the room and the kitchen, about nine seconds in each. Six of her belongings sit around the room: two hint at real interests, one at a herring and three at nothing. Which ones, and where, is dealt from the seed in `lib/things.ts`. Looking while she is in the room shows nothing and fills the Spill mug by 12 (the prompt warns "She's watching"). While she is in the kitchen, looking is safe. When the evening ends, the player leaves. On Sécrétte's level she keeps her door shut.
+**Mistelle's cottage:** a window garden, shelves, photos, a desk and a kitchen doorway. On the evenings she is home in the schedule, the door is on the latch and she can be found inside; at any other time it is locked. She moves between the room and the kitchen, about nine seconds in each. Six of her belongings sit around the room: one hints at a real interest, one at a herring and four at nothing. A different real interest is out on her next evening in. Which ones, and where, is dealt from the seed in `lib/things.ts`. Looking while she is in the room shows nothing and fills the Spill mug by 12 (the prompt warns "She's watching"). While she is in the kitchen, looking is safe. When the evening ends, the player leaves.
+
+**Sécrétte's flat** (her level only): minimal, tidy and reserved, with a record shelf, a fountain pen on the desk and a fern she actually keeps alive. These furnishings never say what she loves, since that changes with every run; only her four belongings do (one real, one herring, two details). The same rules apply: she is in on the evenings of days 1 and 2, in and out of the kitchen, and being seen adds 18 (12 × her 1.5). Her blind is down, so the back-window egg stays with Mistelle.
 
 ### Noticing
 
 Small belongings also turn up on three benches, in the café, the bookshop and the post office, and on the desks in the library (Sécrétte's level). Pressing E looks at one, and offers **Notice** (P, or E again), which pins a sketch in the scrapbook with the exact line that was shown. Nothing is taken. Stickers are sorted into "She'd love", "She already has" or "Not sure", and the results compare them with the truth, like notes.
 
-What lies where is dealt from the seed: on Mistelle's level, two real interests and a herring at her cottage, and one of each in the village. On Sécrétte's level, one of each at the library, and two real interests and a herring in the village. Everything else is a harmless detail. One real interest is never left lying about, so it has to come from people. Things in the village carry the owner's name tag.
+**Two looks per visit.** Indoors, the player can look closely at up to two belongings on each visit, and at most one of those can be a real clue. No room ever holds more than one real interest at a time, so nothing has to be refused in a way that gives it away. Looking again at the same thing is free, and so is anything on a bench. Furniture, windows and lamps don't count.
+
+What lies where is dealt from the seed: one real interest at a time in the target's home, one in a public room (the library on Sécrétte's level), and a herring in another. Everything else, benches included, is a harmless detail. One real interest is never left lying about, so it has to come from people. Things around the village carry the owner's name tag.
 
 ### Memories
 
 Four things are hidden on Mistelle's level: under the armchair cushion at home, inside a book at the bookshop, at the back of a pigeonhole in the post office, and in the snow behind the café. Finding one plays a short scene of the player and Mistelle years ago, which ends with one real interest from this run, preferring one not heard yet. Each is found once ever, counted on the title screen ("Memories: x/4") and can be watched again there without the hint. They are written in `lib/content/memories.ts` and drawn in `game/art/memories.ts`.
 
-The bookshop, post office and library have simple rooms to look around.
+The bookshop, post office and library are there to look around, until Stage 7 fills them in.
 
 Three scripted villagers (no AI) wander the square: Old Bram the baker, Pip the kid with a sled, and Wren who runs the post office. Each has a few cozy lines. They can also gossip about the target, which gives a strong hint but raises the Spill meter, because gossip travels.
 
@@ -144,7 +163,12 @@ Three scripted villagers (no AI) wander the square: Old Bram the baker, Pip the 
 ## Core loop
 
 1. **Title screen:** logo, level select (locked levels show a padlock), best scores, eggs found (for example "Eggs: 2/7"), a How to play panel. **Prologue:** choosing a level opens a short visual-novel prologue (5 panels for Mistelle, 3 for Sécrétte) with Continue and Skip. It ends with the tip: "Talk about her life, not about gifts."
-2. **Each day** has three time slots: Morning, Afternoon and Evening (shown as a little clock in the HUD). Walking is free. Talking to the target uses one slot and gives you **3 messages**. Gossiping with a villager uses one slot.
+2. **Each day has four moments:** Morning, Midday, Afternoon and Evening. The top bar shows them as four small bars.
+   - Walking about outside, benches, eggs and saying hello are free.
+   - **Going into a building uses one moment**, whatever is done inside. The bar half-empties on the way in, and the moment passes on the way out. A saved visit carries on indoors.
+   - **A chat with the target** uses one moment and gives **3 messages**. **Gossip with a villager** uses one.
+   - A nap, or a chat, during a visit is the moment that visit costs. It is never charged twice.
+   - The last moment of the last day is the Christmas Eve gathering, so there are 19 moments on Mistelle's level and 11 on Sécrétte's.
 3. **The target appears in different places at different times** (a simple schedule per level). Finding them is part of the game.
 4. **Chat:** a dialogue box opens with their portrait. They speak one line at a time, with a Continue button. You pick one of **3 replies** (see Guided conversations), or type your own when the AI is on. Clue lines look exactly like ordinary ones.
 5. **Spill meter:** a mug of hot chocolate in the HUD that fills as you ask directly. At 100 it overflows: "You spilled the tea. They know." The run ends with a gentle, funny screen and a Try again button.
@@ -181,7 +205,7 @@ The village is **Marshmallow Hollow**, a made-up place. No real-world places, br
 |---|---|---|---|---|
 | 1 | **Mistelle**, your best friend | 5 | 30 gold | Chatty and warm. Hints come easily. Spill rises slowly. |
 | 2 (optional, only if time allows) | **Noëlle**, your cousin | 4 | 25 gold | Polite but busy. Fewer hints, more herrings. |
-| Secret | **Sécrétte**, the new coworker you barely know | 3 | 20 gold | Formal, short replies, only at the café in the mornings and the library in the afternoons. Spill rises 1.5× faster. Gossip is her main source of hints. |
+| Secret | **Sécrétte**, the new coworker you barely know | 3 | 20 gold | Formal, short replies, at the café in the mornings, out on an errand at midday, at the library in the afternoons, and at home in the evenings. Spill rises 1.5× faster. Gossip is her main source of hints. |
 
 The number of days is set in one place, `DAYS_PER_LEVEL` in `lib/config.ts`. Schedules repeat if there are more days than rows, and the prologue, Christmas Eve and saves all follow it.
 
@@ -262,7 +286,7 @@ Input: `seed`, `level`, `giftId`, `note`. The server rebuilds the profile and as
 ```
 Code then enforces the rules: generic gifts cap at 2 hearts; a gift that matches 2 or more real interests is at least 4 hearts; a note that refers to a real hint adds 1 heart (maximum 5); a gift that matches a herring caps at 1 heart.
 
-**Every run can reach 5 hearts.** A profile is only used if some affordable gift matches 2 or more of its real interests and none of its herrings; otherwise the seed draws again. That gift earns at least 4 hearts, and a note that refers to a real hint makes it 5. `npm run check:hearts` proves this for both levels by running the real profile and scoring code over thousands of seeds. Run it again after changing gifts, prices, budgets, interests, herrings or the scoring rules.
+**Every run can reach 5 hearts.** A profile is only used if some affordable gift matches 2 or more of its real interests and none of its herrings; otherwise the seed draws again. That gift earns at least 4 hearts, and a note that refers to a real hint makes it 5. `npm run check:hearts` proves this for both levels by running the real profile and scoring code over thousands of seeds. It also plays every run through, one moment at a time, to prove that enough can be learned in the time there is, and checks that no visit could turn up two real clues. Run it again after changing gifts, prices, budgets, interests, herrings, schedules, days or the scoring rules.
 
 ### Offline engine (build this first)
 
@@ -278,7 +302,7 @@ The game uses the offline engine automatically when the AI fails, and the HUD sh
 ## Build phases (commit and push after each)
 
 1. **Village (walkable):** project structure, palette, fonts, code-drawn sprites, the tile map, movement, camera, collisions, snow, interact prompts and an empty HUD. Deploy to Vercel.
-2. **Full loop offline:** store, days and time slots, target schedule, dialogue box, the offline engine, Spill meter, journal, the market, Christmas morning, unwrapping, results, Play again, best score. **The whole game must be playable offline by the end of this phase.**
+2. **Full loop offline:** store, days and moments, target schedule, dialogue box, the offline engine, Spill meter, journal, the market, Christmas morning, unwrapping, results, Play again, best score. **The whole game must be playable offline by the end of this phase.**
 3. **AI:** `/api/chat` and `/api/judge` with Groq, the Gemini fallback, Zod validation, the gift-name guard and the retries.
 4. **Secret level and eggs:** Sécrétte, the level lock and unlock, all 7 eggs, The Cocoa Code, and the eggs counter.
 5. **Polish:** title screen, transitions, time-of-day tint, sounds, mobile controls, How to play, loading states ("Mistelle is typing…").

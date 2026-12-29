@@ -42,6 +42,12 @@ const DRAWN: Record<string, string> = {
   orange: "....pp..../...OOOO.../..OOyOOO../.OOyOOOOO./.OOOOOOOO./..OOOOeee./...OeeOe../.....O....",
   key: "...yyy..../..y...y.../..y...y.../...yyy..../....y...../....y...../....yy..../....y...../....yy....",
   top: "....l...../....l...../..rrrrr.../.rrerrrr../.yyyyyyy../..ppppp.../...ppp..../....l.....",
+  thimble: "...yaey.../...eyay.../..gggggg../..gwgwgg../..ggwgwg../..gwgwgg../..ggwgwg../.gggggggg.",
+  boat: "....e...../....ee..../....eeE.../....eeEE../eeeeeeEEEE/.eeeeEEEE./..eeeEEE..",
+  candyCane: "...rree.../..r...ee../..e....r../.......r../......ee../......rr../......ee../......rr..",
+  buttons: ".rrr....../rr.rr..DDD/rrrrrwDDDD/rr.rr.D.D./.rrr.wDDDD/...yyyw.../..yy.yy.../...yyy....",
+  robin: "...lll..../..lnlll.../.Ollllll../..rrrlll../.rrrrlllyy/..rrrll.y./...rrl..yy/....g...../...ggg....",
+  sock: "..eeeee.../..rrrrr.../..eeeee.../..rrrrr.../..eeeee.../..rrrrrr../..eeeeeee./...rrrrrr.",
   whistle: "........../.rrr....../r...r...../.DDDDDDD../DDDDDnDDDD/DDsDDDDDDD/DDDDD...../.DDD......",
 };
 

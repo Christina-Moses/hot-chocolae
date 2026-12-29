@@ -95,6 +95,9 @@ export const ICONS = {
     "ceeeeeeec",
     ".ccccccc.",
   ],
+  dawn: [
+    "....y....", ".y.....y.", "...yyy...", "..yyyyy..", "y.yyyyy.y", "sssssssss", ".wwwwwww.", "...sss...", ".........",
+  ],
   sun: [
     "....y....",
     ".y.....y.",

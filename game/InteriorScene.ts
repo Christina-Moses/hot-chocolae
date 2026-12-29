@@ -1,5 +1,5 @@
 import * as Phaser from "phaser";
-import { TIME_SLOTS, type TimeSlot } from "@/lib/content/types";
+import type { TimeSlot } from "@/lib/content/types";
 import type { Run } from "@/lib/run";
 import { getLevel, isIn } from "@/lib/levels";
 import { TARGET_ID, useGameStore } from "@/lib/store";
@@ -7,7 +7,7 @@ import { thingAt } from "@/lib/things";
 import { THING_ART } from "./art/things";
 import type { Direction } from "./art/characters";
 import { nearestOf, type Point, type Spot } from "./map";
-import { canStandIn, isLeaving, KITCHEN, POTTERING, roomEntrance, ROOMS, type Room, type RoomId, type RoomProp, type RoomSpot } from "./rooms";
+import { canStandIn, isLeaving, roomEntrance, ROOMS, type HostRoute, type Room, type RoomId, type RoomProp, type RoomSpot } from "./rooms";
 import { STEP_LENGTH, WalkScene } from "./WalkScene";
 
 const DEPTH = { floor: -1000, flat: -900, shadow: -800, hung: -700, shade: 1000, glow: 1010, outside: 1020, prompt: 1200 };
@@ -16,8 +16,8 @@ const DEPTH = { floor: -1000, flat: -900, shadow: -800, hung: -700, shade: 1000,
 const OUTSIDE = 120;
 
 /** The colour laid over the whole room at each time of day. */
-const SHADE: Record<TimeSlot, number> = { morning: 0xf2f1ff, afternoon: 0xffeedb, evening: 0xa9a3cf };
-const GLOW: Record<TimeSlot, number> = { morning: 0.08, afternoon: 0.12, evening: 0.2 };
+const SHADE: Record<TimeSlot, number> = { morning: 0xf2f1ff, midday: 0xffffff, afternoon: 0xffeedb, evening: 0xa9a3cf };
+const GLOW: Record<TimeSlot, number> = { morning: 0.08, midday: 0.05, afternoon: 0.12, evening: 0.2 };
 
 interface Piece {
   prop: RoomProp;
@@ -30,8 +30,12 @@ const HOST_SPEED = 34;
 const HOST_STAYS = 9000;
 const HOST_AWAY = 9000;
 
-/** Mistelle at home, in and out of the kitchen. */
-interface Host {
+/** Multiplies two colours, so a room keeps its own light at every hour. */
+const blend = (a: number, b: number) =>
+  [16, 8, 0].reduce((sum, shift) => sum + (Math.round((((a >> shift) & 255) * ((b >> shift) & 255)) / 255) << shift), 0);
+
+/** Whoever lives here, in and out of the kitchen. */
+interface Host extends HostRoute {
   spot: Spot;
   image: Phaser.GameObjects.Image;
   shadow: Phaser.GameObjects.Image;
@@ -71,6 +75,9 @@ export class InteriorScene extends WalkScene {
     // The light stays indoors.
     const { w, h } = this.room;
     for (const [x, y, width, height] of [[-OUTSIDE, -OUTSIDE, w + 2 * OUTSIDE, OUTSIDE], [-OUTSIDE, h, w + 2 * OUTSIDE, OUTSIDE], [-OUTSIDE, 0, OUTSIDE, h], [w, 0, OUTSIDE, h]]) {
+      this.add.rectangle(x, y, width, height, 0x1b2340).setOrigin(0).setDepth(DEPTH.outside);
+    }
+    for (const { x, y, w: width, h: height } of this.room.cuts) {
       this.add.rectangle(x, y, width, height, 0x1b2340).setOrigin(0).setDepth(DEPTH.outside);
     }
     this.addPlayer(DEPTH);
@@ -132,7 +139,7 @@ export class InteriorScene extends WalkScene {
     const depth = prop.flat ? DEPTH.flat : prop.hangs ? DEPTH.hung : prop.on !== undefined ? prop.on + 0.5 : prop.y;
     const image = this.add.image(Math.round(prop.x - prop.w / 2), prop.y - prop.h, prop.texture).setOrigin(0).setDepth(depth);
     const glow = prop.glows
-      ? this.add.image(prop.x, prop.y - prop.h / 2, "glow").setDepth(DEPTH.glow).setBlendMode(Phaser.BlendModes.ADD)
+      ? this.add.image(prop.x, prop.y - prop.h / 2, "glow").setDepth(DEPTH.glow).setBlendMode(Phaser.BlendModes.ADD).setTint(this.room.light.glow)
       : undefined;
     return { prop, image, glow };
   }
@@ -150,13 +157,14 @@ export class InteriorScene extends WalkScene {
       }];
     });
     const level = getLevel(run.levelId);
-    if (this.room.id !== "mistelle" || !isIn(level, run.day, run.slot)) return;
-    const [{ x, y }] = POTTERING;
+    const { host } = this.room;
+    if (!host || !isIn(level, run.day, run.slot)) return;
+    const [{ x, y }] = host.potters;
     this.host = {
       spot: { id: TARGET_ID, name: level.name, action: "Chat", line: "", x, y, arrowX: x, arrowY: y - 20 },
       shadow: this.add.image(x, y, "shadow").setAlpha(0.25).setDepth(DEPTH.shadow),
       image: this.add.image(x, y, level.sprite, "down-0").setOrigin(0.5, 1).setDepth(y),
-      facing: "down", walked: 0, goal: null, rest: HOST_STAYS, visits: 0,
+      ...host, facing: "down", walked: 0, goal: null, rest: HOST_STAYS, visits: 0,
     };
   }
 
@@ -172,10 +180,10 @@ export class InteriorScene extends WalkScene {
         image.setFrame(`${met ? this.directionTo(spot) : host.facing}-0`);
         return;
       }
-      if (image.visible) host.goal = KITCHEN;
+      if (image.visible) host.goal = host.away;
       else {
         host.visits++;
-        host.goal = POTTERING[host.visits % POTTERING.length];
+        host.goal = host.potters[host.visits % host.potters.length];
         image.setVisible(true);
         shadow.setVisible(true);
         useGameStore.getState().setWatched(true);
@@ -186,7 +194,7 @@ export class InteriorScene extends WalkScene {
     const across = goal.x - spot.x;
     const along = goal.y - spot.y;
     const step = (HOST_SPEED * delta) / 1000;
-    const goesAcross = goal === KITCHEN ? Math.abs(across) > 0.5 : Math.abs(along) <= 0.5;
+    const goesAcross = goal === host.away ? Math.abs(across) > 0.5 : Math.abs(along) <= 0.5;
     if (goesAcross) spot.x += Math.sign(across) * Math.min(step, Math.abs(across));
     else spot.y += Math.sign(along) * Math.min(step, Math.abs(along));
     host.facing = goesAcross ? (across > 0 ? "right" : "left") : along > 0 ? "down" : "up";
@@ -194,7 +202,7 @@ export class InteriorScene extends WalkScene {
     spot.arrowX = spot.x;
     spot.arrowY = spot.y - 20;
     if (Math.abs(goal.x - spot.x) < 0.5 && Math.abs(goal.y - spot.y) < 0.5) {
-      const away = goal === KITCHEN;
+      const away = goal === host.away;
       host.goal = null;
       host.facing = "down";
       host.rest = away ? HOST_AWAY : HOST_STAYS;
@@ -212,10 +220,10 @@ export class InteriorScene extends WalkScene {
     this.shownRun = run;
     if (!run) return;
     const { slot, items, switched } = run;
-    this.shade.setFillStyle(SHADE[slot]);
+    this.shade.setFillStyle(blend(SHADE[slot], this.room.light.air));
     for (const { prop, image, glow } of this.pieces) {
       const on = prop.switchId !== undefined && switched.includes(prop.switchId);
-      const texture = prop.window && slot === TIME_SLOTS[2] ? "windowNight" : on ? `${prop.texture}On` : prop.texture;
+      const texture = prop.window && slot === "evening" ? `${prop.texture}Night` : on ? `${prop.texture}On` : prop.texture;
       image.setTexture(texture).setVisible(!prop.item || !items.includes(prop.item));
       glow?.setVisible(on || prop.switchId === undefined).setAlpha(GLOW[slot]);
     }

@@ -36,7 +36,7 @@ export default function VillagerBox() {
           <>
             {canGossip && (
               <Button onClick={gossip}>
-                Gossip about {level.name} <span className="text-sm opacity-75">(takes time, and word gets around)</span>
+                Gossip about {level.name} <span className="text-sm opacity-75">(uses 1 moment, and word gets around)</span>
               </Button>
             )}
             <Button tone={canGossip ? "plain" : "warm"} onClick={leaveVillager}>

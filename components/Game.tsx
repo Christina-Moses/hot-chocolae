@@ -12,6 +12,7 @@ import EveStory from "./EveStory";
 import Gathering from "./Gathering";
 import Hud from "./Hud";
 import InteractPrompt from "./InteractPrompt";
+import PlaceBanner from "./PlaceBanner";
 import Prologue from "./Prologue";
 import Journal from "./Journal";
 import Logo from "./Logo";
@@ -68,6 +69,7 @@ function Village() {
         </>
       )}
       <DayCard />
+      {!panel && <PlaceBanner />}
     </>
   );
 }

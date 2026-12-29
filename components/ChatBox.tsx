@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState } from "react";
 import { MESSAGE_MAX } from "@/lib/aiContract";
 import { getLevel } from "@/lib/levels";
-import { lineToJot, MESSAGES_PER_CHAT, SPILL_MAX, useGameStore } from "@/lib/store";
+import { MESSAGES_PER_CHAT } from "@/lib/config";
+import { lineToJot, SPILL_MAX, useGameStore } from "@/lib/store";
 import Button from "./Button";
 import ContinueButton from "./ContinueButton";
 import Dialog from "./Dialog";

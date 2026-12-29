@@ -17,6 +17,8 @@ interface Mood {
 const MOODS: Record<TimeSlot, Mood> = {
   // Blue shade that a pale pink sunrise has not reached yet.
   morning: { ambient: [214, 228, 255], glow: 0.12, sun: { from: "east", colour: [255, 236, 224], reach: 1.1 } },
+  // Clear and bright, with hardly a shadow.
+  midday: { ambient: [246, 248, 255], glow: 0.05 },
   // Long golden light, on its way down.
   afternoon: { ambient: [232, 220, 232], glow: 0.4, sun: { from: "west", colour: [255, 234, 206], reach: 1.1 } },
   evening: { ambient: [122, 134, 196], glow: 1 },

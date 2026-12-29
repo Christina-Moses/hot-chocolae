@@ -2,8 +2,10 @@
 
 import { useEffect } from "react";
 import type { IconName } from "@/game/art/icons";
+import { ROOMS } from "@/game/rooms";
 import { TIME_SLOTS, type TimeSlot } from "@/lib/content/types";
 import { getLevel } from "@/lib/levels";
+import type { Run } from "@/lib/run";
 import { useSettings } from "@/lib/settings";
 import { useGameStore } from "@/lib/store";
 import { PixelIcon } from "./PixelArt";
@@ -11,13 +13,39 @@ import SpillMug from "./SpillMug";
 
 export const SLOT_LABELS: Record<TimeSlot, string> = {
   morning: "Morning",
+  midday: "Midday",
   afternoon: "Afternoon",
   evening: "Evening",
 };
-const SLOT_ICONS: Record<TimeSlot, IconName> = { morning: "sun", afternoon: "cloud", evening: "moon" };
+const SLOT_ICONS: Record<TimeSlot, IconName> = { morning: "dawn", midday: "sun", afternoon: "cloud", evening: "moon" };
+
+/** The four moments of the day: spent, being spent, and still to come. */
+function Moments({ run }: { run: Run }) {
+  const now = TIME_SLOTS.indexOf(run.slot);
+  const isSpending = run.visit !== null && !run.visit.paid;
+  return (
+    <div
+      role="img"
+      aria-label={`Moment ${now + 1} of ${TIME_SLOTS.length}${isSpending ? ", passing while you’re in here" : ""}`}
+      title={isSpending ? "This moment passes when you leave" : "Visits and chats each use one moment"}
+      className="pointer-events-auto mt-1 flex gap-1"
+    >
+      {TIME_SLOTS.map((slot, i) => (
+        <span key={slot} className="h-1.5 w-4 bg-night">
+          <span
+            className={`block h-full transition-[width] duration-700 ${i < now ? "bg-cocoa-light" : "bg-lantern"}`}
+            style={{ width: i < now || (i === now && !isSpending) ? "100%" : i === now ? "50%" : "0%" }}
+          />
+        </span>
+      ))}
+    </div>
+  );
+}
 
 export default function Hud() {
   const run = useGameStore((state) => state.run);
+  const room = useGameStore((state) => state.room);
+  const area = useGameStore((state) => state.area);
   const offlineOnly = useSettings((state) => state.offlineOnly);
   const offline = useGameStore((state) => state.offline) || offlineOnly;
   const wait = useGameStore((state) => state.wait);
@@ -48,11 +76,8 @@ export default function Hud() {
               {run.christmas ? "Christmas" : <>Day <span className="font-digits font-bold">{run.day}</span><span className="text-sm text-snow-shadow"> of <span className="font-digits font-bold">{level.days}</span></span></>}
             </p>
             <p className="text-sm leading-tight text-lantern">{SLOT_LABELS[run.slot]}</p>
-          </div>
-          <div aria-hidden className="flex flex-col gap-1">
-            {TIME_SLOTS.map((slot) => (
-              <span key={slot} className={`size-1.5 ${slot === run.slot ? "bg-lantern" : "bg-night"}`} />
-            ))}
+            {!run.christmas && <Moments run={run} />}
+            <p data-testid="place-name" className="mt-1 max-w-36 text-xs leading-tight text-snow-shadow">{room ? ROOMS[room].name : area}</p>
           </div>
         </section>
         {run.christmas ? (
@@ -60,7 +85,7 @@ export default function Hud() {
         ) : (
           <button
             type="button"
-            title="Skip to the next part of the day"
+            title="Skip to the next moment"
             className="hud-button px-3 py-1.5 text-sm"
             onClick={(event) => {
               event.currentTarget.blur(); // so Space goes back to the village

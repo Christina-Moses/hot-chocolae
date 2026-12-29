@@ -2,9 +2,10 @@ import * as Phaser from "phaser";
 import { WORLD_H, WORLD_W, isPathTile, pondDistance, TILE } from "../map";
 import { ROOMS } from "../rooms";
 import { CHARACTER_NAMES, DIRECTIONS, FRAMES_PER_DIRECTION, characterFrame } from "./characters";
-import { FURNITURE, glow, roomShell } from "./furniture";
+import { FURNITURE, glow } from "./furniture";
 import type { Grid } from "./grid";
 import { paint, RGB } from "./paint";
+import { roomShell } from "./shell";
 import { THING_ART } from "./things";
 import * as scenery from "./scenery";
 
@@ -74,6 +75,7 @@ export function createTextures(textures: Phaser.Textures.TextureManager): void {
   ground.refresh();
 
   add("cottage", scenery.cottage());
+  add("flat", scenery.flat());
   add("home", scenery.home());
   add("cafe", scenery.cafe());
   add("bookshop", scenery.bookshop());
@@ -91,6 +93,7 @@ export function createTextures(textures: Phaser.Textures.TextureManager): void {
   add("mailbox", scenery.mailbox());
   add("sled", scenery.sled());
   add("balcony", scenery.balcony());
+  add("balconyTidy", scenery.balconyTidy());
   add("arrow", scenery.arrow);
   add("footprint", scenery.footprint);
   add("flakeSmall", scenery.flakeSmall);

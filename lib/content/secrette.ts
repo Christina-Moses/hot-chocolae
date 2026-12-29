@@ -15,16 +15,16 @@ export const SECRETTE: Level = {
   unlock: { levelId: "mistelle", hearts: 4 },
   prologue: [
     { icon: "portrait", text: `${daysInWords(DAYS_PER_LEVEL.secrette, true)} to Christmas. Everyone at work drew a name from a hat, and you drew Sécrétte. You have spoken twice. One of those times, you said “sorry”.` },
-    { icon: "coin", text: "You have 20 gold. Sécrétte is at the café in the mornings and the library in the afternoons, then goes home. The villagers notice more than she says." },
+    { icon: "coin", text: "You have 20 gold. Sécrétte is at the café in the mornings and the library in the afternoons, then goes home to her flat. The villagers notice more than she says." },
     { icon: "mug", text: "She sees a direct question coming from across the room, so the Spill mug fills faster. She opens up slowly. Stay with a topic.", tip: "Talk about her life, not about gifts." },
   ],
   arrival: "Oh. Hello. Did you need something?",
   unwrapping: "Sécrétte reads the tag twice, then undoes the tape without tearing the paper.",
   spilled: "Sécrétte has left a note on your desk, titled “The gift”. It has three numbered points and a diagram.",
   schedule: [
-    { morning: "cafe", afternoon: "library", evening: null },
-    { morning: "cafe", afternoon: "library", evening: null },
-    { morning: "cafe", afternoon: "library", evening: null },
+    { morning: "cafe", midday: "bookshop", afternoon: "library", evening: "cottage" },
+    { morning: "cafe", midday: "post", afternoon: "library", evening: "cottage" },
+    { morning: "cafe", midday: "square", afternoon: "library", evening: null },
   ],
   usual: {
     order: "Juniper tea, no honey, orange peel on the side",
