@@ -29,7 +29,7 @@ Every new run hides a different answer from the one before. There are also seven
 | Jot a line down | <kbd>P</kbd> or click the pencil | Tap the pencil |
 | Open the journal | <kbd>J</kbd> | Tap **Journal** |
 
-The game saves itself as you go, in three slots. To carry on another device, open the settings (the gingerbread cookie in the top corner), choose **Saves**, and copy a save code.
+The game saves itself as you go, in three slots. To carry on another device, open the settings (the mitten in the corner), choose **Saves**, and copy a save code.
 
 ## Levels
 
@@ -99,7 +99,7 @@ flowchart TD
 - **localStorage** for saved games, best scores and settings, with no database or accounts
 - **Vercel** for hosting
 
-The village's pixel art is all drawn in code, and the music box uses the Web Audio API.
+All the pixel art is drawn in code, and the music box uses the Web Audio API.
 
 ## Run it locally
 

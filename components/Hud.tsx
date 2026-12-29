@@ -7,7 +7,6 @@ import { getLevel } from "@/lib/levels";
 import { useSettings } from "@/lib/settings";
 import { useGameStore } from "@/lib/store";
 import { PixelIcon } from "./PixelArt";
-import SettingsButton from "./SettingsButton";
 import SpillMug from "./SpillMug";
 
 export const SLOT_LABELS: Record<TimeSlot, string> = {
@@ -42,7 +41,7 @@ export default function Hud() {
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex items-start justify-between gap-2 p-3 font-pixel text-cream sm:p-4">
       <div className="flex flex-col items-start gap-2">
-        <section aria-label="Day and time" className="panel-dusk flex items-center gap-2 px-2 py-2 sm:gap-3 sm:px-3">
+        <section aria-label="Day and time" className="panel-dusk flex items-center gap-3 px-3 py-2">
           <PixelIcon name={SLOT_ICONS[run.slot]} />
           <div>
             <p className="text-lg leading-tight whitespace-nowrap">
@@ -50,7 +49,7 @@ export default function Hud() {
             </p>
             <p className="text-sm leading-tight text-lantern">{SLOT_LABELS[run.slot]}</p>
           </div>
-          <div aria-hidden className="hidden flex-col gap-1 sm:flex">
+          <div aria-hidden className="flex flex-col gap-1">
             {TIME_SLOTS.map((slot) => (
               <span key={slot} className={`size-1.5 ${slot === run.slot ? "bg-lantern" : "bg-night"}`} />
             ))}
@@ -73,9 +72,8 @@ export default function Hud() {
         )}
       </div>
 
-      <div className="flex items-start gap-2 sm:gap-3">
-        <div className="flex flex-col items-end gap-2">
-        <section aria-label="Spill meter" className="panel-dusk flex items-center gap-2 px-2 py-2 sm:gap-3 sm:px-3">
+      <div className="flex flex-col items-end gap-2">
+        <section aria-label="Spill meter" className="panel-dusk flex items-center gap-3 px-3 py-2">
           <SpillMug spill={run.spill} />
           <div>
             <p className="text-sm leading-tight">Spill</p>
@@ -85,7 +83,7 @@ export default function Hud() {
               aria-valuemin={0}
               aria-valuemax={100}
               aria-valuenow={run.spill}
-              className="mt-1 h-3 w-10 border-2 border-night bg-night sm:w-28"
+              className="mt-1 h-3 w-16 border-2 border-night bg-night sm:w-28"
             >
               <div className="h-full bg-cranberry transition-[width] duration-500" style={{ width: `${run.spill}%` }} />
             </div>
@@ -112,8 +110,6 @@ export default function Hud() {
             <PixelIcon name="snowflake" scale={2} />
           </span>
         )}
-      </div>
-      <SettingsButton />
       </div>
     </div>
   );

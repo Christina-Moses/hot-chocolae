@@ -12,7 +12,6 @@ import Dialog from "./Dialog";
 import HowToPlay, { Key } from "./HowToPlay";
 import { PixelIcon } from "./PixelArt";
 import SavesTab from "./SavesTab";
-import SettingsIcon from "./SettingsIcon";
 import Row from "./SettingsRow";
 
 type Toggle = { [K in keyof SettingValues]: SettingValues[K] extends boolean ? K : never }[keyof SettingValues];
@@ -172,7 +171,7 @@ function ComfortTab() {
 }
 
 const CREDITS = [
-  ["Village art", "Drawn by hand, in code"],
+  ["Pixel art", "Drawn by hand, in code"],
   ["Music", "“Silent Night”, Franz Gruber, 1818"],
   ["The Christmas story", "Luke 2, King James Version (public domain)"],
   ["Lettering", "Pixelify Sans and Nunito (open font licences)"],
@@ -228,7 +227,7 @@ export default function Settings() {
     <div className="absolute inset-0 z-40">
       <Dialog label="Settings" onClose={closePanel} className="max-w-lg">
         <div className="flex items-center justify-between">
-          <h2 className="flex items-center gap-3 font-pixel text-2xl text-cocoa"><SettingsIcon small /> Settings</h2>
+          <h2 className="flex items-center gap-3 font-pixel text-2xl text-cocoa"><PixelIcon name="mitten" scale={2} /> Settings</h2>
           <Button tone="plain" onClick={closePanel}>Close</Button>
         </div>
         <div ref={tabs} role="tablist" aria-label="Settings" onKeyDown={onArrow} className="mt-3 grid grid-cols-3 gap-1.5 sm:grid-cols-6">

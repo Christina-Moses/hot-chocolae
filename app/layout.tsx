@@ -11,11 +11,6 @@ export const metadata: Metadata = {
   description:
     "A cozy pixel-art Christmas village game about finding the perfect gift without spilling the surprise.",
   manifest: "/app-info.json",
-  // app/favicon.ico is added by Next.js itself.
-  icons: {
-    icon: [16, 32, 48].map((size) => ({ url: `/icons/favicon-${size}.png`, sizes: `${size}x${size}`, type: "image/png" })),
-    apple: { url: "/icons/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
-  },
   appleWebApp: { title: "Hot Chocolae" },
 };
 

@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "check:hearts": "node scripts/five-hearts.mjs"
+    "check:hearts": "node scripts/five-hearts.mjs",
+    "make:icons": "node scripts/make-icons.mjs"
   },
   "dependencies": {
     "@google/genai": "^3.12.0",
@@ -27,6 +28,7 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "jiti": "^2.7.0",
+    "sharp": "^0.35.6",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   }

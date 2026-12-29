@@ -19,6 +19,7 @@ import Market from "./Market";
 import Menu from "./Menu";
 import Results from "./Results";
 import Settings from "./Settings";
+import SettingsButton from "./SettingsButton";
 import Spilled from "./Spilled";
 import TitleScreen from "./TitleScreen";
 import Toast from "./Toast";
@@ -51,6 +52,9 @@ function Village() {
         <>
           <InteractPrompt />
           <TouchControls />
+          <div className="absolute right-4 bottom-0 z-10 touch:top-44 touch:-right-1 touch:bottom-auto touch:-rotate-90">
+            <SettingsButton />
+          </div>
         </>
       )}
       <DayCard />

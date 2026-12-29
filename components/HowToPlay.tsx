@@ -5,7 +5,6 @@ import type { IconName } from "@/game/art/icons";
 import Button from "./Button";
 import Dialog from "./Dialog";
 import { PixelIcon } from "./PixelArt";
-import SettingsIcon from "./SettingsIcon";
 
 const STEPS: { icon: IconName; title: string; text: string }[] = [
   { icon: "sun", title: "Find them", text: "The person you’re shopping for moves around all day. The villagers know where to look." },
@@ -46,8 +45,8 @@ export default function HowToPlay({ onClose }: { onClose: () => void }) {
         </p>
       </div>
       <p className="mt-3 flex items-center gap-3 text-sm">
-        <SettingsIcon small />
-        Sound, offline play and comfort options are in the settings. Look for the gingerbread cookie in the corner.
+        <PixelIcon name="mitten" scale={2} />
+        Sound, offline play and comfort options are in the settings. Look for the mitten in the corner.
       </p>
       <Button className="mt-4 w-full" onClick={onClose}>Got it</Button>
     </Dialog>

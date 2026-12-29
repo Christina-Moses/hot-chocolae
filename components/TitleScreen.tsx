@@ -40,7 +40,7 @@ export default function TitleScreen() {
   useSecretCodes();
 
   return (
-    <section aria-label="Title screen" className="screen bg-night/70! max-md:pt-20!">
+    <section aria-label="Title screen" className="screen bg-night/70! pb-20!">
       <div className="flex w-full max-w-xl flex-col items-center gap-6">
         <Logo />
         <p className="-mt-2 text-center text-snow-shadow">A few days before Christmas, in {VILLAGE}</p>
@@ -116,7 +116,7 @@ export default function TitleScreen() {
         <p className="text-center text-xs text-snow-shadow/80">{COPYRIGHT}</p>
       </div>
 
-      <div className="absolute top-3 right-3 sm:top-4 sm:right-4"><SettingsButton /></div>
+      <div className="fixed right-4 bottom-0"><SettingsButton /></div>
       {/* Fixed, so they open in view however far down the page has been scrolled. */}
       <div className="fixed inset-0 z-30 empty:hidden">
         {choosing && (

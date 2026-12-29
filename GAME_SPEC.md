@@ -15,7 +15,7 @@ This file is the source of truth for the build. Read it fully before writing cod
 1. **It must be playable end to end at all times**, from the title screen to Christmas morning to Play again, even if every AI call fails. Build the offline engine (see AI section) before the AI routes.
 2. **It must not feel like a chatbot.** Walking, places, the clock, the Spill meter, the journal, the market and the score are visible and central. Chat happens inside a cozy dialogue box, not a full-screen chat app.
 3. **API keys stay on the server.** They are read from environment variables inside API routes only. Never send them to the browser or commit them.
-4. **Original art only.** All sprites and tiles are drawn in code (see Art). The app icons and the settings cookie are original images. Don't use assets from Stardew Valley, Minecraft or any other game. The inspiration is the mood, not the pixels.
+4. **Original art only.** All sprites and tiles are drawn in code (see Art). Don't use assets from Stardew Valley, Minecraft or any other game. The inspiration is the mood, not the pixels.
 
 ---
 
@@ -65,7 +65,7 @@ Cozy winter night village with warm lights. Think "Stardew Valley meets a snowy 
 - Soft sound effects made with the Web Audio API (no audio files): a step crunch, a dialogue blip per character, a chime for a new hint, a kettle whistle when the Spill meter rises. Muted by default, and controlled from the settings.
 - Rounded, chunky UI panels in `dusk` and `cream` with `cocoa` borders. Small bounce animations on buttons.
 
-**Settings:** a gingerbread cookie shaped like a cog sits in the top-right corner of the title screen and the village, wobbles when touched, and opens one panel with tabs. Nothing else on those screens is a toggle.
+**Settings:** a small knitted mitten peeks in from the edge of the title screen and the village, and opens one panel with tabs. Nothing else on those screens is a toggle.
 
 - **Sound:** mute all (on by default) and music volume.
 - **Play:** play offline, the AI's status (online, offline or resting), and text speed (slow, normal, instant). Speech is written out letter by letter, and Continue finishes a line before moving on.
@@ -82,7 +82,7 @@ Settings live in `lib/settings.ts` and their own localStorage key, `hot-chocolae
 - A run is described and checked by `lib/run.ts`. Give every new field a default there, so older saves and codes still load.
 - A save code (`COCOA1-…`) carries one run plus best hearts, eggs and secrets. It is compressed and has a checksum. Lines already heard are stored as short fingerprints, and nothing the player typed is included. Bringing one in never lowers a best score.
 
-**Installable:** "Add to Home Screen" shows the steaming mug icon and opens the game full screen. The app info file (web app manifest) is `public/app-info.json`. The icons are Christina's own images in `public/icons`, except `app/favicon.ico`, which sits where browsers look for it. The settings button uses the `settings-icon` images there. There is no service worker, so opening the game still needs a connection.
+**Installable:** "Add to Home Screen" gives the game a pixel-art icon (a steaming mug with a tiny marshmallow) and opens it full screen. The app info file (web app manifest) is `public/app-info.json`. Every icon size is drawn by `npm run make:icons`. There is no service worker, so opening it still needs a connection.
 
 ---
 
